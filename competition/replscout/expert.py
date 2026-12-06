@@ -19,10 +19,11 @@ from sandbox import ReplSession
 CLIP_MARK = "characters omitted"
 
 OVERVIEW_HELPERS = [
-    '''def overview(module):
+    '''def overview(module, start=0, stop=None):
     doc = (module.__doc__ or "").strip().splitlines()
     print(f"## {module.__name__}: {doc[0] if doc else ''}")
-    for name in getattr(module, "__all__", None) or [n for n in dir(module) if not n.startswith("_")]:
+    names = getattr(module, "__all__", None) or [n for n in dir(module) if not n.startswith("_")]
+    for name in names[start:stop]:
         obj = getattr(module, name)
         if inspect.ismodule(obj):
             print(f"{name}  [module]")
@@ -31,16 +32,17 @@ OVERVIEW_HELPERS = [
                 sig = str(inspect.signature(obj))
             except (TypeError, ValueError):
                 sig = "(...)"
-            first = (inspect.getdoc(obj) or "(no docstring)").strip().splitlines()[0]
-            print(f"{name}{sig} -- {first[:90]}")
+            # The first paragraph, not the first line: a summary sentence often wraps.
+            first = " ".join((inspect.getdoc(obj) or "(no docstring)").strip().split("\\n\\n")[0].split())
+            print(f"{name}{sig} -- {first[:120]}")
         else:
             print(f"{name} = {obj!r}")''',
-    '''def overview(module):
-    """Every public name of a module: kind, signature, first line of its documentation."""
+    '''def overview(module, start=0, stop=None):
+    """Public names of a module (or names[start:stop] of them): kind, signature, first paragraph of the doc."""
     names = getattr(module, "__all__", None) or [n for n in dir(module) if not n.startswith("_")]
     head = (module.__doc__ or "").strip().split("\\n")[0]
     print("##", module.__name__ + ":", head)
-    for name in names:
+    for name in names[start:stop]:
         obj = getattr(module, name)
         if inspect.ismodule(obj):
             print(name, " [module]")
@@ -52,8 +54,9 @@ OVERVIEW_HELPERS = [
             signature = str(inspect.signature(obj))
         except (TypeError, ValueError):
             signature = "(...)"
-        summary = (inspect.getdoc(obj) or "(no docstring)").strip().split("\\n")[0][:90]
-        print(name + signature, "--", summary)''',
+        # A summary sentence often wraps over two lines, so take the whole first paragraph.
+        paragraph = (inspect.getdoc(obj) or "(no docstring)").strip().split("\\n\\n")[0]
+        print(name + signature, "--", " ".join(paragraph.split())[:120])''',
 ]
 OVERVIEW_NOTES = [
     "# {lib} is new to me: list what it offers before calling anything.",
@@ -159,25 +162,48 @@ def call_plan(lib: str, code: str) -> str:
     return "# Calls, in order: " + " -> ".join(name + (f" x{count}" if count > 1 else "") for name, count in merged)
 
 
-def solve_blocks(instance: dict, rng: random.Random, single: bool = False) -> list[str]:
+def grounded_plan(plan: list, docs: str) -> str:
+    """Each part of the request with the documented element that meets it and the line that documents it.
+    The line is copied from what the session printed, never from what the generator knows."""
+    lines = ["# The task, part by part, and what the documentation gives for each:"]
+    doc_lines = [line.strip() for line in docs.splitlines() if line.strip() and not line.startswith("=====")]
+    for piece, element, key in plan:
+        lines.append(f"#   - {piece}")
+        evidence = next((line for line in doc_lines if key and key in line), "")
+        lines.append(f"#       -> {element}" + (f"   [doc: {evidence[:110]}]" if evidence else ""))
+    return "\n".join(lines)
+
+
+def solve_blocks(instance: dict, rng: random.Random, single: bool = False, docs: str | None = None) -> list[str]:
     """The reference solution as one or two REPL calls, written against the library's own name. Each call
-    first lists what the task asks for and the library calls that will do it."""
+    first states what the task asks for, tied to the documentation when `docs` (what the session has printed
+    about the library) is given, and then the library calls that will do it."""
     lib = instance["library"]
     lines = [re.sub(r"\bL\.", f"{lib}.", line) for line in instance["solution"].splitlines()[1:-1]]
     goals = step_goals(instance["task"])
+    plans = instance.get("plans") or [[] for _ in goals]
+    if docs is not None and not any(plans) and instance.get("relevant") and instance["steps"] == 1:
+        names = instance["relevant"][0]
+        plans = [[[goals[0], ", ".join(names), names[0] + "("]]]
+
+    def intro(index: int) -> str:
+        if docs is not None and index < len(plans) and plans[index]:
+            return grounded_plan(plans[index], docs)
+        return task_pieces(goals[index])
+
     if instance["steps"] == 1:
         body = "\n".join(lines)
-        return [f"{task_pieces(goals[0])}\n{call_plan(lib, body)}\n{body}\nprint(r1)"]
+        return [f"{intro(0)}\n{call_plan(lib, body)}\n{body}\nprint(r1)"]
     cut = next(i for i, line in enumerate(lines) if line.startswith("r1 = ")) + 1
     first, second = "\n".join(lines[:cut]), "\n".join(lines[cut:])
     if single or rng.random() < 0.5:
         return [
-            f"# Step 1.\n{task_pieces(goals[0])}\n{call_plan(lib, first)}\n{first}\nprint('step 1:', r1)\n\n"
-            f"# Step 2 uses the result of step 1.\n{task_pieces(goals[1])}\n{call_plan(lib, second)}\n{second}\nprint('step 2:', r2)\nprint(r2)"
+            f"# Step 1.\n{intro(0)}\n{call_plan(lib, first)}\n{first}\nprint('step 1:', r1)\n\n"
+            f"# Step 2 uses the result of step 1.\n{intro(1)}\n{call_plan(lib, second)}\n{second}\nprint('step 2:', r2)\nprint(r2)"
         ]
     return [
-        f"# Step 1.\n{task_pieces(goals[0])}\n{call_plan(lib, first)}\n{first}\nprint(r1)",
-        f"# Step 2 uses r1, which is still defined in this session.\n{task_pieces(goals[1])}\n{call_plan(lib, second)}\n{second}\nprint(r2)",
+        f"# Step 1.\n{intro(0)}\n{call_plan(lib, first)}\n{first}\nprint(r1)",
+        f"# Step 2 uses r1, which is still defined in this session.\n{intro(1)}\n{call_plan(lib, second)}\n{second}\nprint(r2)",
     ]
 
 
@@ -304,22 +330,35 @@ def expert_trajectory(instance: dict, backend: str = "local", mistake: bool = Fa
             expression = instance["solution"].splitlines()[1].removeprefix("answer = ")
             output = step(f"import {lib}\n\n# {lib} is a standard-library module with a familiar API: solve directly.\nresult = {expression}\nprint(result)")
         else:
-            seen += step(overview_code(lib, rng), allow_clip=True)
-            if instance.get("submodules"):
-                seen += step(submodule_code(lib, instance["submodules"]), allow_clip=True)
+            def listing(code: str, module: str) -> str:
+                """An overview call; when its output was cut in the middle, the same listing again in two halves."""
+                output = step(code, allow_clip=True)
+                if CLIP_MARK not in output:
+                    return output
+                names = f'getattr({module}, "__all__", None) or [n for n in dir({module}) if not n.startswith("_")]'
+                first = step(f"# The listing was cut in the middle. Print it again in two halves.\nnames = {names}\noverview({module}, 0, len(names) // 2)", allow_clip=True)
+                second = step(f"overview({module}, len(names) // 2, None)", allow_clip=True)
+                return first + second
+
+            seen += listing(overview_code(lib, rng), lib)
+            for index, sub in enumerate(instance.get("submodules", [])):
+                note = "# The API is in submodules: list each of them with the same helper.\n" if index == 0 else ""
+                seen += listing(f"{note}overview({lib}.{sub})", f"{lib}.{sub}")
             names = [name for group in instance["relevant"] for name in group]
             facts = read_overview(lib, seen)
-            if step(details_code(lib, names, facts)) is None:
+            docs = step(details_code(lib, names, facts))
+            if docs is None:
                 # Too long for one reply: one name per call; the first call also defines the helper.
-                for index, name in enumerate(names):
-                    step(details_code(lib, [name], facts, define=index == 0), allow_clip=True)
+                docs = "\n".join(step(details_code(lib, [name], facts, define=index == 0), allow_clip=True) for index, name in enumerate(names))
             probes = [re.sub(r"\bL\.", f"{lib}.", probe) for probe in instance.get("probes", []) if probe]
             if probes:
-                step("# The documentation says the entries are only available at run time: ask the library.\n" + "\n".join(probes))
+                docs += "\n" + step("# The documentation says the entries are only available at run time: ask the library.\n" + "\n".join(probes))
             output = ""
             planned = None
-            good = solve_blocks(instance, rng, single=True)[0]
-            for bad, kind, check in plan_mistake(instance, good, rng)[:3] if mistake else []:
+            good = solve_blocks(instance, rng, single=True, docs=docs)[0]
+            # A slip is a hasty attempt: it lists the parts of the task but ties none of them to the documentation.
+            hasty = solve_blocks(instance, rng, single=True)[0]
+            for bad, kind, check in plan_mistake(instance, hasty, rng)[:3] if mistake else []:
                 wrong_output, failed = repl.run(bad)
                 if not failed or CLIP_MARK in wrong_output:
                     continue  # this slip raised nothing: it is not shown, and the next call redoes the work anyway
@@ -333,7 +372,7 @@ def expert_trajectory(instance: dict, backend: str = "local", mistake: bool = Fa
                 output = step("# Corrected with what the check showed.\n" + good)
                 break
             if planned is None:
-                for block in solve_blocks(instance, rng):
+                for block in solve_blocks(instance, rng, docs=docs):
                     output = step(block)
             for name in names:
                 if name.split(".")[-1] not in seen:

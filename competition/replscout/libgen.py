@@ -137,6 +137,11 @@ def {fn}({data}, *, {mode}="{modes[0]}", {start}=0):
             f"fold the integers {values} into a single code, visiting the elements {rules[order[which]][0]}, "
             f"with {start_text}"
         )
+        make_task.plan = [
+            (f"fold the integers {values} into a single code", f"{fn}({data}, *, {mode}=..., {start}=...)", f"{fn}("),
+            (f"visiting the elements {rules[order[which]][0]}", f'{mode}="{modes[which]}"', f'"{modes[which]}"'),
+            (f"with {start_text}", f"{start}=...", f"{start} is"),
+        ]
         return goal, f'L.{fn}({values}, {mode}="{modes[which]}", {start}={start_code})'
 
     return Feature("reducer", source, {fn: "fold a sequence of integers into one code"}, make_task)
@@ -196,6 +201,11 @@ def {fn}({params}):
         )
         config = f"L.{cfg}.{factory}({width_code}, {hop})"
         call = f"L.{fn}({config}, {values})" if cfg_first else f"L.{fn}({values}, {config})"
+        make_task.plan = [
+            (f"compute the windowed digest of {values}", f"{fn}({params})", "Argument order"),
+            (f"using windows with {width_text}", f"{cfg}.{factory}({width}, {stride}=1), not {cfg}() itself", f"{factory}("),
+            (f"that advance by {hop} each time", f"{stride}={hop}", f"{stride}:"),
+        ]
         return goal, call
 
     summary = {cfg: f"window settings for {fn}()", fn: "windowed digest of a sequence"}
@@ -261,6 +271,11 @@ def {opener}({label}):
         goal = f"feed the integers {values}, in that order, into an accumulator opened with {tag_text} and report its sealed result"
         tail = f"_s.{total}" if as_property else f"_s.{total}()"
         setup = [f"_s = L.{opener}({tag_code})"] + [f"_s.{push}({v})" for v in values] + [f"_s.{seal}()"]
+        make_task_statements.plan = [
+            (f"an accumulator opened with {tag_text}", f"{opener}({label})", f"{opener}("),
+            (f"feed the integers {values}, in that order", f".{push}(value), once per integer", f".{push}(value)"),
+            ("report its sealed result", f".{seal}() once, then " + (f"the attribute .{total}" if as_property else f".{total}()"), f".{seal}()"),
+        ]
         return goal, ("\n".join(setup), tail)
 
     summary = {opener: f"open a {sess} accumulator", sess: "accumulator with a push / seal / read protocol"}
@@ -327,6 +342,11 @@ def {score}({handle.lower()}, {bias}=0):
             f'parse the reading line "{line}", whose numbers are {scales[order[which]][0]}, '
             f"and compute its score with {bias_text}"
         )
+        make_task.plan = [
+            (f'parse the reading line "{line}"', f"{load}({raw}, {unit_param})", f"{load}("),
+            (f"whose numbers are {scales[order[which]][0]}", f"{unit}.{members[which]}", f"{members[which]}:"),
+            (f"compute its score with {bias_text}", f"{score}(<the parsed readings>, {bias}=...)", f"{score}("),
+        ]
         return goal, f'L.{score}(L.{load}("{line}", L.{unit}.{members[which]}), {bias_code})'
 
     summary = {unit: "meaning of the numbers in a reading line", load: f"parse a reading line into a {handle}", score: f"score of a {handle}", handle: "parsed readings"}
@@ -359,6 +379,7 @@ def {fn}({params}):
         key_code, key_text = bind(link, task_rng, 0, 25, "a key")
         goal = f'compute the integer token of the text "{word}" under {key_text}'
         call = f'L.{fn}({key_code}, "{word}")' if key_first else f'L.{fn}("{word}", {key_code})'
+        make_task.plan = [(f'the integer token of the text "{word}" under {key_text}', f"{fn}({params}), in that order", "Argument order")]
         return goal, call
 
     return Feature("token", source, {fn: "integer token of a text under a key"}, make_task)
@@ -423,6 +444,10 @@ def {getter}(name):
         which = task_rng.randrange(len(transforms))
         off_code, off_text = bind(link, task_rng, 0, 9, "an added per-value amount")
         goal = f"apply to {values} the registered transform that {transforms[which][0]}, with {off_text}"
+        make_task.plan = [
+            (f"the registered transform that {transforms[which][0]}", f'{getter}("{keys[which]}")', f"{keys[which]} ->"),
+            (f"apply it to {values} with {off_text}", f"<that callable>({data}, {extra}=...)", "The callable takes"),
+        ]
         return goal, f'L.{getter}("{keys[which]}")({values}, {off_code})'
 
     extra_doc = "Registered transforms:\n" + "\n".join(f'  "{k}": {t[0]}' for k, t in sorted(zip(keys, transforms)))
@@ -526,10 +551,11 @@ def make_instance(seed: int, steps: int | None = None) -> dict:
     rng = random.Random(seed * 104729 + 7)
     steps = steps or (1 if rng.random() < 0.5 else 2)
     used = rng.sample(library["features"], steps)
-    goals, references, link = [], [], None
+    goals, references, plans, link = [], [], [], None
     for index, feature in enumerate(used, start=1):
         goal, reference = feature.make_task(rng, link)
         goals.append(goal)
+        plans.append([list(piece) for piece in getattr(feature.make_task, "plan", [])])
         references.append(reference)
         link = Link(code=f"r{index}", text=f"the result of step {index}")
     module = load_module(library["name"], library["source"])
@@ -555,6 +581,7 @@ def make_instance(seed: int, steps: int | None = None) -> dict:
         "relevant": [sorted(f.summary) for f in used],
         "probes": [f.probe for f in used],
         "summaries": {name: text for f in used for name, text in f.summary.items()},
+        "plans": plans,
         "steps": steps,
         "helpful_errors": library["helpful"],
         "public_names": len(module.__all__),

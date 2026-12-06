@@ -92,6 +92,11 @@ class {book}:
         told = ", then ".join(f"money {'in' if is_in else 'out'} of {text}" for _, text, is_in in entries)
         goal = f'open a ledger for the currency code "{code}", record {told}, and report its audit code'
         setup = [f'_b = L.{book}("{code}")'] + [f"_b.{post}({amount}, L.{credit if is_in else debit})" for amount, _, is_in in entries]
+        make_task.plan = [
+            (f'open a ledger for the currency code "{code}"', f"{book}({currency})", "Create it directly"),
+            ("record the entries in the order given", f".{post}(amount, {credit}) for money in, .{post}(amount, {debit}) for money out", f".{post}(amount, {kind})"),
+            ("report its audit code", f".{audit}()", f".{audit}()"),
+        ]
         return goal, ("\n".join(setup), f"_b.{audit}()")
 
     summary = {book: "ledger for one currency code", credit: "marks money in", debit: "marks money out"}
@@ -153,6 +158,10 @@ class {grid}:
         else:
             goal = f"take the grid with rows {rows}, rotate it by {turns_text}, then mirror it left to right, and report the signature of the result"
             expression = f"L.{grid}.{from_rows}({rows}).{turn}({turns_code}).{flip}().{signature}()"
+        moves = [("mirror it left to right", f".{flip}(), which returns a new grid", f".{flip}()"), (f"rotate it by {turns_text}", f".{turn}(quarter_turns), which returns a new grid", f".{turn}(")]
+        make_task.plan = [(f"take the grid with rows {rows}", f"{grid}.{from_rows}(rows)", f"{from_rows}(rows)")] + (moves if flip_first else moves[::-1]) + [
+            ("report the signature of the result", f".{signature}() on the last grid", f".{signature}()")
+        ]
         return goal, expression
 
     return Feature("grid", source, {grid: "rectangular grid of integers that never changes"}, make_task)
@@ -195,6 +204,11 @@ def {rank}(words, *, {key}, {salt}=0):
         which = task_rng.randrange(3)
         salt_code, salt_text = bind(link, task_rng, 0, 9, "a per-word added amount")
         goal = f"order the words {words} {rules[order[which]][0]} (ties alphabetically) and report the code of that order, with {salt_text}"
+        make_task.plan = [
+            (f"order the words {words} {rules[order[which]][0]} (ties alphabetically)", f"{key}={selectors[which]}", f"{selectors[which]}("),
+            ("report the code of that order", f"{rank}(words, *, {key}, {salt}=0)", f"{rank}("),
+            (f"with {salt_text}", f"{salt}=...", f"{salt} (default"),
+        ]
         return goal, f"L.{rank}({words}, {key}=L.{selectors[which]}, {salt}={salt_code})"
 
     summary = {rank: "order words with a selector and return the order's code", **{s: f"selector for {rank}()" for s in selectors}}
@@ -424,6 +438,11 @@ def {combine}(stamps):
         values = int_list(rng, 7, 10)
         size_code, size_text = bind(link, rng, 2, 4, "a batch size")
         goal = f"split {values} into consecutive batches with {size_text}, stamp every batch, and fold the stamps in order into one integer"
+        make_task.plan = [
+            (f"split {values} into consecutive batches with {size_text}", f"{split}({data}, {size}), a generator", f"{split}("),
+            ("stamp every batch", f"{stamp}(batch) for each batch", f"{stamp}("),
+            ("fold the stamps in order into one integer", f"{combine}(<list of stamps>)", f"{combine}("),
+        ]
         return goal, f"L.{combine}([L.{stamp}(batch) for batch in L.{split}({values}, {size_code})])"
 
     summary = {split: "yield consecutive batches of a sequence", stamp: "integer stamp of one batch", combine: "fold batch stamps into one integer"}
@@ -476,6 +495,13 @@ def {checksum}(fields):
         said += ", with every field turned to upper case" if upper else ", leaving the case of the fields as it is"
         arguments = [f'{sep}="{separator}"'] + ([f"{keep}=True"] if keep_blank else []) + ([f"{fold_case}=True"] if upper else [])
         goal = f"compute the checksum of the fields obtained by {said}"
+        make_task.plan = [
+            (f'fields separated by "{separator}"', f'{options}({sep}="{separator}", ...)', f"{sep}:"),
+            (f"{'keeping' if keep_blank else 'dropping'} empty fields", f"{keep}=True" if keep_blank else f"{keep} left at its default, False", f"{keep}:"),
+            ("every field turned to upper case" if upper else "the case of the fields left as it is", f"{fold_case}=True" if upper else f"{fold_case} left at its default, False", f"{fold_case}:"),
+            (f'read the line "{line}" into fields', f"{parse}(line, <the options>)", f"{parse}("),
+            ("compute the checksum of the fields", f"{checksum}(<the fields>)", f"{checksum}("),
+        ]
         return goal, f'L.{checksum}(L.{parse}("{line}", L.{options}({", ".join(arguments)})))'
 
     summary = {options: f"how {parse}() reads a line", parse: "split a line into trimmed fields", checksum: "integer checksum of a list of fields"}
@@ -525,6 +551,10 @@ def {score}(rule, {data}, {lift}=0):
         lift_code, lift_text = bind(link, rng, 0, 9, "an added amount per value")
         goal = f"score {values} with a rule whose weight for a value is {text}, with {lift_text}"
         setup = f"class _Rule(L.{base}):\n    def {weight}(self, value):\n        return {expression}"
+        make_task.plan = [
+            (f"a rule whose weight for a value is {text}", f"a subclass of {base} that defines .{weight}(self, value)", f".{weight}("),
+            (f"score {values} with it, with {lift_text}", f"{score}(<an instance of the subclass>, {data}, {lift}=...)", f"{score}("),
+        ]
         return goal, (setup, f"L.{score}(_Rule(), {values}, {lift_code})")
 
     summary = {base: f"base class of scoring rules for {score}()", score: "score a sequence with a rule"}
@@ -584,6 +614,11 @@ def {opener}({label}):
             tag_code, tag_text = f"str({link.code})", f"a text label that is the decimal digits of {link.text}"
         goal = f"collect the integers {values}, in that order, in a collector opened with {tag_text}, and report its result"
         adds = "\n".join(f"    _c.{add}({value})" for value in values)
+        make_task.plan = [
+            (f"a collector opened with {tag_text}", f"with {opener}({label}) as c:", f"{opener}("),
+            (f"collect the integers {values}, in that order", f"c.{add}(value) inside the with-block", f".{add}("),
+            ("report its result", f"the attribute .{result}, read after the with-block has ended", f".{result}"),
+        ]
         return goal, (f"with L.{opener}({tag_code}) as _c:\n{adds}", f"_c.{result}")
 
     summary = {opener: f"return a {collector} for a with-statement", collector: "collector of integers, a context manager"}
@@ -737,10 +772,11 @@ def make_instance(seed: int, suite: str = "train", steps: int | None = None) -> 
         body = "\n".join(source for source, _ in blocks)
         files = {f"{ctx.lib}.py": f'"""{module_doc}"""\n\nimport dataclasses\nimport enum\n\n__all__ = {public + [ctx.error]!r}\n\n\n{error}\n\n{core}{body}'}
 
-    goals, references, link = [], [], None
+    goals, references, plans, link = [], [], [], None
     for index, feature in enumerate(used, start=1):
         goal, reference = feature.make_task(task_rng, link)
         goals.append(goal)
+        plans.append([list(piece) for piece in getattr(feature.make_task, "plan", [])])
         if isinstance(reference, tuple):
             reference = (qualify(reference[0], mapping), qualify(reference[1], mapping))
         else:
@@ -783,6 +819,8 @@ def make_instance(seed: int, suite: str = "train", steps: int | None = None) -> 
         "submodules": submodules, "undocumented": [mapping[name] for name in undocumented],
         "helpful_errors": ctx.helpful, "public_names": len(summary),
         "hallucinations": {mapping[name]: plausible_name(name, text) for f in used for name, text in f.summary.items() if not name.isupper()},
+        # Per step: (a part of the request, the documented element that meets it, text to find its documentation by).
+        "plans": plans,
     }
 
 
