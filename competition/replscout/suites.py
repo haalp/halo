@@ -8,7 +8,6 @@ from pathlib import Path
 import known
 import libgen
 import libgen2
-import realtrain
 import renamed
 
 SUITES = {
@@ -24,17 +23,21 @@ SUITES = {
 }
 
 
-def _real(seed: int) -> dict:
-    """A task on a real third-party package, from the file build_real.py wrote inside the sandbox image."""
-    if not _REAL:
-        path = Path(__file__).with_name("realpkg_tasks.jsonl")
-        _REAL.update({task["seed"]: task for task in map(json.loads, path.read_text().splitlines())})
-    return dict(_REAL[seed])
+def _from_file(name: str):
+    """Tasks on real third-party packages, from the file build_real.py wrote inside the sandbox image."""
+    cache: dict[int, dict] = {}
+
+    def make(seed: int) -> dict:
+        if not cache:
+            path = Path(__file__).with_name(name)
+            cache.update({task["seed"]: task for task in map(json.loads, path.read_text().splitlines())})
+        return dict(cache[seed])
+
+    return make
 
 
-_REAL: dict[int, dict] = {}
-SUITES["real-train"] = realtrain.make_task  # other real packages; training rows only
-SUITES["real"] = _real  # real PyPI packages under their own names, in the image of Dockerfile.real
+SUITES["real"] = _from_file("realpkg_tasks.jsonl")  # real PyPI packages under their own names (Dockerfile.real)
+SUITES["real-train"] = _from_file("realtrain_tasks.jsonl")  # other real packages; training rows only
 EVAL_SUITES = ["lib", "mix", "heldout", "renamed", "known", "final", "real"]
 
 

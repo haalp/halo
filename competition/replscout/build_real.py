@@ -1,14 +1,15 @@
-"""Write the tasks of the `real` suite with their answers. Run inside the sandbox image, where the pinned
-packages are installed:  python build_real.py START END > realpkg_tasks.jsonl"""
+"""Write tasks on real packages with their answers. Run inside the sandbox image that has the pinned packages:
+    python build_real.py realpkg 8000 8234 > realpkg_tasks.jsonl          (image replscout-real:1)
+    python build_real.py realtrain 0 1620 > realtrain_tasks.jsonl        (image replscout-realtrain:1)
+"""
 
+import importlib
 import json
 import sys
 
-import realpkg
-
-start, end = int(sys.argv[1]), int(sys.argv[2])
-for seed in range(start, end):
-    task = realpkg.make_task(seed)
+module = importlib.import_module(sys.argv[1])
+for seed in range(int(sys.argv[2]), int(sys.argv[3])):
+    task = module.make_task(seed)
     scope: dict = {}
     exec(task["solution"], scope)
     answer = scope["answer"]

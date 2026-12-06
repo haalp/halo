@@ -32,7 +32,7 @@ OVERVIEW_HELPERS = [
             print(f"{name}  [module]")
         elif callable(obj):
             try:
-                sig = str(inspect.signature(obj))
+                sig = str(inspect.signature(obj))[:160]
             except (TypeError, ValueError):
                 sig = "(...)"
             # The first paragraph, not the first line: a summary sentence often wraps.
@@ -57,7 +57,7 @@ OVERVIEW_HELPERS = [
             print(name, "=", repr(obj)[:80])
             continue
         try:
-            signature = str(inspect.signature(obj))
+            signature = str(inspect.signature(obj))[:160]
         except (TypeError, ValueError):
             signature = "(...)"
         # A summary sentence often wraps over two lines, so take the whole first paragraph.
@@ -69,16 +69,23 @@ OVERVIEW_NOTES = [
     "# I have not used {lib} before, so first an overview of its public names.",
     "# Unfamiliar library. Look before using it: names, signatures, one-line summaries.",
 ]
-DESCRIBE_HELPER = '''def describe(obj):
+DESCRIBE_HELPER = '''def signature(obj):
+    try:
+        return str(inspect.signature(obj))[:200]  # a default value can be very long
+    except (TypeError, ValueError):
+        return "(...)"  # compiled code may carry no signature
+
+
+def describe(obj):
     print("=" * 60)
     name = getattr(obj, "__name__", repr(obj))
-    if not callable(obj):
-        print(name)
+    if inspect.ismodule(obj):
+        print(name, "is a module; its public names:", [n for n in dir(obj) if not n.startswith("_")][:40])
         return
-    try:
-        print(name + str(inspect.signature(obj)))
-    except (TypeError, ValueError):
-        print(name + "(...)")
+    if not callable(obj):
+        print(name, "=", repr(obj)[:200])
+        return
+    print(name + signature(obj))
     doc = inspect.getdoc(obj)
     if doc:
         print(doc)
@@ -97,9 +104,9 @@ DESCRIBE_HELPER = '''def describe(obj):
             if isinstance(raw, property):
                 print(f"  .{attr} [property] -- {inspect.getdoc(raw)}")
             elif callable(member):
-                print(f"  .{attr}{inspect.signature(member)} -- {inspect.getdoc(member)}")
+                print(f"  .{attr}{signature(member)} -- {inspect.getdoc(member)}")
             else:
-                print(f"  .{attr} = {member!r}")'''
+                print(f"  .{attr} = {repr(member)[:120]}")'''
 PIECE_BREAKS = re.compile(
     r",\s+(?=(?:then|and|with|visiting|express|keeping|leaving|dropping|stamp|record)\b)"
     r"|\s+(?=(?:and report|and compute|and give|and fold|under the|using windows)\b)"
