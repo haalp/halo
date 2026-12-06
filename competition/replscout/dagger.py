@@ -129,24 +129,115 @@ def correction(record: dict, instance: dict, backend: str) -> dict | None:
     return {"id": instance["id"] + "-fix", "messages": prefix, "kind": "corrected"}
 
 
+def second_correction(record: dict, instance: dict, backend: str) -> dict | None:
+    """A later round: the record is of a model that already corrects itself once. Where it fails again after it
+    has read documentation, it tends to start the whole search over. The expert continues from that state
+    instead: it looks at the members that really exist, reads only what was not read yet, and solves."""
+    messages = [clean(m) for m in record["messages"]]
+    lib, names = instance["library"], instance["names"]
+    prefix, python_calls, cut, has_helper, read = [], 0, None, False, ""
+    for message in messages:
+        prefix.append(message)
+        if message["role"] == "assistant":
+            calls = message["tool_calls"]
+            if len(calls) != 1 or calls[0]["function"]["name"] != "python" or "code" not in calls[0]["function"]["arguments"]:
+                return None
+            code = calls[0]["function"]["arguments"]["code"]
+        if message["role"] == "tool":
+            python_calls += 1
+            bad = failed(message["content"])
+            if "def describe(" in code and not bad:
+                has_helper = True
+            if "describe(" in code and not bad:
+                read += code.split("def describe(")[-1]
+            if bad and (has_helper or "def describe(" in code):
+                cut = len(prefix)
+                break
+            if python_calls > 7:
+                return None
+    if cut is None:
+        return None
+    error_line = prefix[-1]["content"].strip().splitlines()[-1][:160]
+    rng = random.Random(instance["seed"] * 2654435761 % (2**31) + 2)
+    body = instance["solution"].splitlines()
+    imports = [line for line in body[1:-1] if line.startswith("import ")]
+    setup = [line for line in body[1:-1] if not line.startswith("import ")]
+    expression = body[-1].removeprefix("answer = ")
+    submodules = sorted({line.split()[1] for line in imports if line.split()[1].startswith(lib + ".")})
+    other = [line for line in imports if line.split()[1] not in submodules and line.split()[1] != lib]
+    owners = sorted({".".join(name.split(".")[:-1]) for name in names if "." in name and name.split(".")[-2][:1].isupper()} | {name for name in names if name.split(".")[-1][:1].isupper()})
+    missing = [name for name in names if not re.search(rf"\b{re.escape(lib)}\.{re.escape(name)}\b", read)]
+
+    with ReplSession(lib, "", backend=backend, image=instance.get("image")) as repl:
+        for message in prefix:
+            if message["role"] == "assistant":
+                repl.run(message["tool_calls"][0]["function"]["arguments"]["code"])
+
+        def step(code: str) -> str:
+            output, bad = repl.run(code)
+            if bad:
+                raise RuntimeError(f"{instance['id']}: second correction step failed:\n{code[-400:]}\n---\n{output[-300:]}")
+            identifier = call_id(rng)
+            prefix.append({"role": "assistant", "content": "", "tool_calls": [{"id": identifier, "type": "function", "function": {"name": "python", "arguments": {"code": code}}}]})
+            prefix.append({"role": "tool", "tool_call_id": identifier, "name": "python", "content": output if output.strip() else "(no output)"})
+            return output
+
+        lead = f"# {error_line}\n# Starting the search over would spend the calls that are left. "
+        setup_imports = "".join(f"import {module}\n" for module in [lib] + submodules)
+        helper = "" if has_helper else f"import inspect\n\n{DESCRIBE_HELPER}\n\n"
+        if owners:
+            listing = "\n".join(f"print({owner!r}, [n for n in dir({lib}.{owner}) if not n.startswith('_')][:80])" for owner in owners)
+            step(f"{lead}Look at the members that really exist instead of naming them from memory.\n{setup_imports}{listing}")
+            lead = "# "
+        if missing:
+            picked = ", ".join(f"{lib}.{name}" for name in missing)
+            step(f"{lead}Read only what has not been read yet.\n{setup_imports if not owners else ''}{helper}for obj in ({picked},):\n    describe(obj)")
+            lead = "# "
+        code_setup = "\n".join(other + setup)
+        variables = []
+        for line in setup:
+            match = re.match(r"^((?:_\w+)(?:, _\w+)*) = ", line)
+            if match:
+                variables.extend(v.strip() for v in match.group(1).split(","))
+        variables = list(dict.fromkeys(variables))
+        goal = step_goals(instance["task"])[0]
+        opening = lead + ("Use what the documentation above says, on the task's own data.\n" if lead != "# " else "Now with the documented names, on the task's own data.\n")
+        if setup and variables:
+            shown = "\n".join(f"print({v!r}, '=', repr({v})[:300])" for v in variables[-2:])
+            step(f"{opening}# The task: {goal}\n{call_plan(lib, code_setup)}\n{setup_imports if not (owners or missing) else ''}{code_setup}\n{shown}")
+            output = step(f"# That is the shape expected. Now the number the task asks for.\nr1 = {expression}\nprint(r1)")
+        else:
+            block = (code_setup + "\n" if code_setup else "") + f"r1 = {expression}\nprint(r1)"
+            output = step(f"{opening}# The task: {goal}\n{call_plan(lib, block)}\n{setup_imports if not (owners or missing) else ''}{block}")
+    answer = int(output.strip().splitlines()[-1])
+    if answer != instance["answer"]:
+        raise RuntimeError(f"{instance['id']}: the second correction answered {answer}, expected {instance['answer']}")
+    identifier = call_id(rng)
+    prefix.append({"role": "assistant", "content": "", "tool_calls": [{"id": identifier, "type": "function", "function": {"name": "submit", "arguments": {"answer": answer}}}]})
+    prefix.append({"role": "tool", "tool_call_id": identifier, "name": "submit", "content": "Answer recorded."})
+    return {"id": instance["id"] + "-fix2", "messages": prefix, "kind": "corrected"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--records", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--backend", choices=["local", "docker", "baseten"], default="docker")
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--suite", default="real-train", help="the suite the records are of")
+    parser.add_argument("--round", type=int, default=1, help="2: the records are of a model trained on round 1 (see second_correction)")
     parser.add_argument("--max-direct", type=int, default=100000, help="keep at most this many of the model's own clean solutions")
     args = parser.parse_args()
     records = [json.loads(line) for line in Path(args.records).read_text().splitlines()]
 
     def work(record: dict) -> dict | None:
-        instance = suites.make_instance("real-train", int(record["id"][1:]))
+        instance = suites.make_instance(args.suite, int(record["id"][1:]))
         try:
-            if record["success"] and record["failed_calls"] == 0 and record["python_calls"] <= 3 and record["end"] == "submitted":
+            if args.round == 1 and record["success"] and record["failed_calls"] == 0 and record["python_calls"] <= 3 and record["end"] == "submitted":
                 return {"id": instance["id"] + "-own", "messages": [clean(m) for m in record["messages"]], "kind": "direct", "kinds": instance["kinds"]}
             if record["failed_calls"] == 0:
                 return None
-            row = correction(record, instance, args.backend)
+            row = correction(record, instance, args.backend) if args.round == 1 else second_correction(record, instance, args.backend)
         except (RuntimeError, KeyError, ValueError, json.JSONDecodeError) as error:
             print(str(error)[:300], file=sys.stderr)
             return None

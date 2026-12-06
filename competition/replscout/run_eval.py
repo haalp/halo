@@ -83,7 +83,7 @@ def main() -> None:
             sys.exit(f"{args.api_key_env} is not set")
         start, end = map(int, args.seeds.split(":"))
         finished = {key(r) for r in mine if not r["end"].startswith("model_error")}
-        prefix = {"lib": "s", "known": "k", "mix": "t", "heldout": "h", "final": "f", "real": "p", "real-train": "q", "renamed": "r", "renamed-train": "r"}[args.suite]
+        prefix = {"lib": "s", "known": "k", "mix": "t", "heldout": "h", "final": "f", "real": "p", "real-train": "q", "real-train2": "u", "renamed": "r", "renamed-train": "r"}[args.suite]
         todo = [s for s in range(start, end) if (f"{prefix}{s}", args.model, args.condition) not in finished]
         lock = threading.Lock()
 

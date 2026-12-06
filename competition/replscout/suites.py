@@ -38,6 +38,7 @@ def _from_file(name: str):
 
 SUITES["real"] = _from_file("realpkg_tasks.jsonl")  # real PyPI packages under their own names (Dockerfile.real)
 SUITES["real-train"] = _from_file("realtrain_tasks.jsonl")  # other real packages; training rows only
+SUITES["real-train2"] = _from_file("realtrain2_tasks.jsonl")  # a third set of packages, for the second correction round
 EVAL_SUITES = ["lib", "mix", "heldout", "renamed", "known", "final", "real"]
 
 
