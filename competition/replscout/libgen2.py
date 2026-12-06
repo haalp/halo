@@ -386,7 +386,215 @@ def {compute}({data}, {pad}=0):
     return Feature("configure", source, summary, make_task)
 
 
+def feature_batches(ctx: Context) -> Feature:
+    n = ctx.names
+    split, stamp, combine = n.word(), n.word(), n.word()
+    data, size = n.pick(DATA_PARAMS), n.pick(["size", "width", "count", "per"])
+    source = f'''
+def {split}({data}, {size}):
+    """Yield consecutive batches of a sequence as tuples of {size} elements; the last batch may be shorter.
+
+    This is a generator: iterate over it, or pass it to list().
+    """
+    if {size} < 1:
+        raise {ctx.error}("{size} must be positive")
+    for start in range(0, len({data}), {size}):
+        yield tuple({data}[start:start + {size}])
+
+
+def {stamp}(batch):
+    """Integer stamp of one batch (a tuple from {split}())."""
+    if not isinstance(batch, tuple):
+        raise TypeError("{stamp}() takes one batch, a tuple from {split}()")
+    acc = len(batch)
+    for x in batch:
+        acc = {ctx.mix}(acc, x)
+    return acc
+
+
+def {combine}(stamps):
+    """Fold a list of batch stamps, in order, into one integer."""
+    acc = 41
+    for value in stamps:
+        acc = {ctx.mix}(acc, value % 1000)
+    return acc
+'''
+
+    def make_task(rng: random.Random, link: Link | None):
+        values = int_list(rng, 7, 10)
+        size_code, size_text = bind(link, rng, 2, 4, "a batch size")
+        goal = f"split {values} into consecutive batches with {size_text}, stamp every batch, and fold the stamps in order into one integer"
+        return goal, f"L.{combine}([L.{stamp}(batch) for batch in L.{split}({values}, {size_code})])"
+
+    summary = {split: "yield consecutive batches of a sequence", stamp: "integer stamp of one batch", combine: "fold batch stamps into one integer"}
+    return Feature("batches", source, summary, make_task)
+
+
+def feature_options(ctx: Context) -> Feature:
+    n = ctx.names
+    options, parse, checksum = n.cls(), n.word(), n.word()
+    sep, keep, fold_case = n.pick(["sep", "delimiter", "split_on", "cut"]), n.pick(["keep_blank", "blanks", "keep_empty", "allow_empty"]), n.pick(["upper", "shout", "capitals", "loud"])
+    source = f'''
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class {options}:
+    """How {parse}() reads a line. Every field is keyword-only.
+
+    {sep}: the text that separates two fields (default ",").
+    {keep}: keep fields that are empty after trimming spaces (default False: they are dropped).
+    {fold_case}: turn every field to upper case (default False).
+    """
+
+    {sep}: str = ","
+    {keep}: bool = False
+    {fold_case}: bool = False
+
+
+def {parse}(line, options):
+    """Split a line into trimmed fields as options (a {options}) says; returns a list of str."""
+    if not isinstance(options, {options}):
+        raise TypeError("options must be a {options}")
+    fields = [field.strip() for field in line.split(options.{sep})]
+    if not options.{keep}:
+        fields = [field for field in fields if field]
+    return [field.upper() for field in fields] if options.{fold_case} else fields
+
+
+def {checksum}(fields):
+    """Integer checksum of a list of fields, in order."""
+    acc = len(fields)
+    for field in fields:
+        acc = {ctx.mix}(acc, sum(ord(ch) for ch in field) % 997)
+    return acc
+'''
+
+    def make_task(rng: random.Random, link: Link | None):
+        separator = rng.choice([";", "|", "/", ":"])
+        fields = [rng.choice(WORDS) if rng.random() < 0.8 else "" for _ in range(rng.randint(4, 6))]
+        line = f" {separator} ".join(fields)
+        keep_blank, upper = rng.random() < 0.5, rng.random() < 0.5
+        said = f'reading the line "{line}" as fields separated by "{separator}", {"keeping" if keep_blank else "dropping"} empty fields'
+        said += ", with every field turned to upper case" if upper else ", leaving the case of the fields as it is"
+        arguments = [f'{sep}="{separator}"'] + ([f"{keep}=True"] if keep_blank else []) + ([f"{fold_case}=True"] if upper else [])
+        goal = f"compute the checksum of the fields obtained by {said}"
+        return goal, f'L.{checksum}(L.{parse}("{line}", L.{options}({", ".join(arguments)})))'
+
+    summary = {options: f"how {parse}() reads a line", parse: "split a line into trimmed fields", checksum: "integer checksum of a list of fields"}
+    return Feature("options", source, summary, make_task)
+
+
+def feature_subclass(ctx: Context) -> Feature:
+    n = ctx.names
+    base, weight, score = n.cls(), n.word(1, 2), n.word()
+    data, lift = n.pick(DATA_PARAMS), n.pick(["lift", "bonus", "extra", "raise_"])
+    source = f'''
+class {base}:
+    """Base class of scoring rules. Subclass it and define .{weight}(self, value), which returns an integer
+    for one integer; then pass an instance of your subclass to {score}().
+
+    {base} itself cannot be used as a rule: its .{weight}() raises NotImplementedError.
+    """
+
+    def {weight}(self, value):
+        """The integer weight of one value. Define this in a subclass."""
+        raise NotImplementedError("define {weight}(self, value) in a subclass of {base}")
+
+
+def {score}(rule, {data}, {lift}=0):
+    """Score a sequence of integers with a rule (an instance of a {base} subclass).
+
+    Each value contributes rule.{weight}(value) plus {lift} (default 0), folded in order into one integer.
+    """
+    if not isinstance(rule, {base}):
+        raise TypeError("rule must be an instance of a {base} subclass")
+    acc = 53
+    for value in {data}:
+        acc = {ctx.mix}(acc, int(rule.{weight}(value)) + {lift})
+    return acc
+'''
+    rules = [
+        ("twice the value", "2 * value"),
+        ("the value plus 3", "value + 3"),
+        ("the remainder of the value divided by 7", "value % 7"),
+        ("the square of the value", "value * value"),
+        ("1 for an even value and 0 for an odd one", "1 if value % 2 == 0 else 0"),
+    ]
+
+    def make_task(rng: random.Random, link: Link | None):
+        values = int_list(rng, 4, 7)
+        text, expression = rng.choice(rules)
+        lift_code, lift_text = bind(link, rng, 0, 9, "an added amount per value")
+        goal = f"score {values} with a rule whose weight for a value is {text}, with {lift_text}"
+        setup = f"class _Rule(L.{base}):\n    def {weight}(self, value):\n        return {expression}"
+        return goal, (setup, f"L.{score}(_Rule(), {values}, {lift_code})")
+
+    summary = {base: f"base class of scoring rules for {score}()", score: "score a sequence with a rule"}
+    return Feature("subclass", source, summary, make_task)
+
+
+def feature_scope(ctx: Context) -> Feature:
+    n = ctx.names
+    opener, collector, add, result = n.word(), n.cls(), n.word(1, 2), n.word(1, 2)
+    label = n.pick(["label", "tag", "title", "name_"])
+    source = f'''
+class {collector}:
+    """Collector of integers, used as a context manager: `with {opener}({label}) as c: c.{add}(value)`.
+
+    The result exists only after the with-block has ended: read the attribute .{result} then.
+    Reading .{result} inside the block, or adding after it, raises. The label changes the result.
+    """
+
+    def __init__(self, {label}):
+        self._acc = 7 + sum(ord(ch) for ch in str({label}))
+        self._state = "new"
+
+    def __enter__(self):
+        self._state = "open"
+        return self
+
+    def __exit__(self, *exc):
+        self._state = "closed"
+        self._acc = {ctx.mix}(self._acc, 13)
+        return False
+
+    def {add}(self, value):
+        """Add one integer. Only inside the with-block."""
+        if self._state != "open":
+            raise {ctx.error}("{add}() works only inside the with-block")
+        self._acc = {ctx.mix}(self._acc, int(value))
+
+    @property
+    def {result}(self):
+        """The collected result, available after the with-block."""
+        if self._state != "closed":
+            raise {ctx.error}("the result exists only after the with-block has ended")
+        return self._acc
+
+
+def {opener}({label}):
+    """Return a {collector} for the given text label, to be used in a with-statement."""
+    return {collector}({label})
+'''
+
+    def make_task(rng: random.Random, link: Link | None):
+        values = int_list(rng, 3, 6)
+        if link is None:
+            tag = "".join(rng.choice("abcdefghjkmnpqrstuvwxyz") for _ in range(4))
+            tag_code, tag_text = repr(tag), f'the text label "{tag}"'
+        else:
+            tag_code, tag_text = f"str({link.code})", f"a text label that is the decimal digits of {link.text}"
+        goal = f"collect the integers {values}, in that order, in a collector opened with {tag_text}, and report its result"
+        adds = "\n".join(f"    _c.{add}({value})" for value in values)
+        return goal, (f"with L.{opener}({tag_code}) as _c:\n{adds}", f"_c.{result}")
+
+    summary = {opener: f"return a {collector} for a with-statement", collector: "collector of integers, a context manager"}
+    return Feature("scope", source, summary, make_task)
+
+
+
 TRAIN_KINDS = [feature_reducer, feature_window, feature_session, feature_units, feature_token, feature_registry, feature_ledger, feature_grid, feature_selector]
+# Four more kinds for training rows only (the `wide` suite). The `train` and `heldout` suites keep drawing from
+# TRAIN_KINDS, so the libraries of their seeds, and every number measured on them, stay what they were.
+WIDE_KINDS = TRAIN_KINDS + [feature_batches, feature_options, feature_subclass, feature_scope]
 HELDOUT_KINDS = [feature_quantity, feature_chain, feature_configure]
 # Plain functions whose behaviour can be read off their source, so their docstring may be withheld.
 STRIPPABLE = {"reducer", "token", "window", "selector", "configure"}
@@ -440,14 +648,17 @@ def import_library(name: str, files: dict[str, str]):
 
 
 def make_instance(seed: int, suite: str = "train", steps: int | None = None) -> dict:
-    """One task of the second profile. suite: `train` (the nine training kinds) or `heldout`."""
-    rng = random.Random(seed * 7919 + (101 if suite == "train" else 211))
+    """One task of the second profile. suite: `train` (nine kinds), `wide` (thirteen, for training rows) or `heldout`."""
+    rng = random.Random(seed * 7919 + {"train": 101, "heldout": 211, "wide": 307}[suite])
     names = Names(rng)
     ctx = Context(rng, names, lib=names.word(2, 3), error=names.cls() + "Error", mix="_" + names.word(1, 2), helpful=rng.random() < 0.7)
     a, b, m = rng.randrange(3, 99, 2), rng.randrange(1, 999), rng.choice(PRIMES)
     if suite == "train":
         makers = rng.sample(TRAIN_KINDS, rng.randint(3, 5))
         required: list = []
+    elif suite == "wide":
+        makers = rng.sample(WIDE_KINDS, rng.randint(3, 5))
+        required = []
     elif suite == "heldout":
         required = rng.sample(HELDOUT_KINDS, rng.randint(1, 2))
         makers = required + rng.sample(TRAIN_KINDS, rng.randint(2, 3))
@@ -507,7 +718,7 @@ def make_instance(seed: int, suite: str = "train", steps: int | None = None) -> 
                 mapping[name] = f"{sub}.{name}"
             body = "\n".join(source for source, _ in buckets[sub])
             files[f"{ctx.lib}/{sub}.py"] = (
-                f'"""{ctx.lib}.{sub}: {topics[index]}."""\n\nimport enum\n\nfrom ._core import {ctx.error}, {ctx.mix}\n\n__all__ = {public!r}\n{body}'
+                f'"""{ctx.lib}.{sub}: {topics[index]}."""\n\nimport dataclasses\nimport enum\n\nfrom ._core import {ctx.error}, {ctx.mix}\n\n__all__ = {public!r}\n{body}'
             )
         imports = ", ".join(submodules)
         files[f"{ctx.lib}/__init__.py"] = (
@@ -524,7 +735,7 @@ def make_instance(seed: int, suite: str = "train", steps: int | None = None) -> 
         else:
             module_doc = f"{tagline}\n"
         body = "\n".join(source for source, _ in blocks)
-        files = {f"{ctx.lib}.py": f'"""{module_doc}"""\n\nimport enum\n\n__all__ = {public + [ctx.error]!r}\n\n\n{error}\n\n{core}{body}'}
+        files = {f"{ctx.lib}.py": f'"""{module_doc}"""\n\nimport dataclasses\nimport enum\n\n__all__ = {public + [ctx.error]!r}\n\n\n{error}\n\n{core}{body}'}
 
     goals, references, link = [], [], None
     for index, feature in enumerate(used, start=1):
@@ -560,7 +771,7 @@ def make_instance(seed: int, suite: str = "train", steps: int | None = None) -> 
         task = f"Using the library, {goals[0]}. Submit the resulting integer."
     else:
         task = f"Step 1: using the library, {goals[0]}.\nStep 2: then {goals[1]}.\nSubmit the integer that step 2 produces."
-    prefix = {"train": "t", "heldout": "h"}[suite]
+    prefix = {"train": "t", "heldout": "h", "wide": "w"}[suite]
     return {
         "id": f"{prefix}{seed}", "seed": seed, "suite": suite, "library": ctx.lib, "source": "", "files": files,
         "task": task, "answer": int(answer), "solution": "\n".join(lines),

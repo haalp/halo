@@ -10,6 +10,7 @@ import renamed
 SUITES = {
     "lib": libgen.make_instance,  # first profile: six API kinds, one flat module
     "mix": lambda seed: libgen2.make_instance(seed, "train"),  # second profile, the nine training kinds
+    "wide": lambda seed: libgen2.make_instance(seed, "wide"),  # the nine kinds and four more; training rows only
     "heldout": lambda seed: libgen2.make_instance(seed, "heldout"),  # kinds no training row holds
     "renamed": lambda seed: renamed.make_instance(seed, "eval"),  # real stdlib APIs renamed, modules no training row holds
     "renamed-train": lambda seed: renamed.make_instance(seed, "train"),

@@ -62,9 +62,14 @@ OVERVIEW_NOTES = [
 ]
 DESCRIBE_HELPER = '''def describe(obj):
     print("=" * 60)
-    print(getattr(obj, "__name__", repr(obj)))
+    name = getattr(obj, "__name__", repr(obj))
     if not callable(obj):
+        print(name)
         return
+    try:
+        print(name + str(inspect.signature(obj)))
+    except (TypeError, ValueError):
+        print(name + "(...)")
     doc = inspect.getdoc(obj)
     print(doc if doc else inspect.getsource(obj))  # no docstring: read the source instead
     if hasattr(obj, "__members__"):
@@ -73,11 +78,31 @@ DESCRIBE_HELPER = '''def describe(obj):
         for attr, raw in vars(obj).items():
             if attr.startswith("_"):
                 continue
+            member = getattr(obj, attr, raw)
             if isinstance(raw, property):
                 print(f"  .{attr} [property] -- {inspect.getdoc(raw)}")
+            elif callable(member):
+                print(f"  .{attr}{inspect.signature(member)} -- {inspect.getdoc(member)}")
             else:
-                member = getattr(obj, attr)
-                print(f"  .{attr}{inspect.signature(member)} -- {inspect.getdoc(member)}")'''
+                print(f"  .{attr} = {member!r}")'''
+PIECE_BREAKS = re.compile(
+    r",\s+(?=(?:then|and|with|visiting|express|keeping|leaving|dropping|stamp|record)\b)"
+    r"|\s+(?=(?:and report|and compute|and give|and fold|under the|using windows)\b)"
+)
+
+
+def task_pieces(goal: str) -> str:
+    """A goal sentence as a list of its parts, one comment line each: stated before the code that meets them,
+    so that no part of the request is skipped."""
+    pieces = [re.sub(r"^(?:then|and)\s+", "", piece.strip()) for piece in PIECE_BREAKS.split(goal) if piece.strip()]
+    return "# The task asks to:\n" + "\n".join(f"#   - {piece}" for piece in pieces)
+
+
+def step_goals(task: str) -> list[str]:
+    single = re.match(r"Using the library, (.*)\. Submit the resulting integer\.$", task, re.S)
+    if single:
+        return [single.group(1)]
+    return [re.sub(r"^(?:using the library, |then )", "", match) for match in re.findall(r"Step \d: (.*)\.\n", task)]
 
 
 def overview_code(lib: str, rng: random.Random) -> str:
@@ -90,10 +115,28 @@ def submodule_code(lib: str, submodules: list[str]) -> str:
     return f"# The API is in submodules: list each of them with the same helper.\nfor module in ({picked},):\n    overview(module)"
 
 
-def details_code(lib: str, names: list[str], summaries: dict[str, str], undocumented: list[str], define: bool = True) -> str:
-    why = "\n".join(
-        f"#   {name}: {summaries.get(name) or ''}" + ("  (no docstring: its source will show)" if name in undocumented else "") for name in names
-    )
+def read_overview(lib: str, output: str) -> dict[str, str]:
+    """What the overview printed for each name, keyed by its path below the library: the only facts the
+    notes of the next step may state, since a note that knew more would teach guessing."""
+    facts: dict[str, str] = {}
+    prefix = ""
+    for line in output.splitlines():
+        if line.startswith("## "):
+            module = line[3:].split(":")[0].strip()
+            prefix = module[len(lib) + 1 :] + "." if module.startswith(lib + ".") else ""
+            continue
+        constant = re.match(r"^(\w+) = (.*)$", line)
+        documented = re.match(r"^(\w+)(?:\(.*?)? -- (.*)$", line)
+        if constant:
+            facts[prefix + constant.group(1)] = f"= {constant.group(2)}  (a constant: what uses it should say what it means)"
+        elif documented:
+            text = documented.group(2)
+            facts[prefix + documented.group(1)] = "(no docstring)  nothing documented fits better, so read its source" if text == "(no docstring)" else text
+    return facts
+
+
+def details_code(lib: str, names: list[str], facts: dict[str, str], define: bool = True) -> str:
+    why = "\n".join(f"#   {name}: {facts.get(name, '')}" for name in names)
     picked = ", ".join(f"{lib}.{name}" for name in names)
     helper = f"{DESCRIBE_HELPER}\n\n" if define else ""
     return (
@@ -103,17 +146,73 @@ def details_code(lib: str, names: list[str], summaries: dict[str, str], undocume
     )
 
 
+def call_plan(lib: str, code: str) -> str:
+    """The library calls of a piece of code in order, as one comment line: the plan stated before acting."""
+    calls = re.findall(rf"\b{re.escape(lib)}(?:\.\w+)+(?=\()|(?<=[\w)\]])\.\w+(?=\()", code)
+    merged: list[list] = []
+    for call in calls:
+        call = call[len(lib) + 1 :] if call.startswith(lib + ".") else call
+        if merged and merged[-1][0] == call:
+            merged[-1][1] += 1
+        else:
+            merged.append([call, 1])
+    return "# Calls, in order: " + " -> ".join(name + (f" x{count}" if count > 1 else "") for name, count in merged)
+
+
 def solve_blocks(instance: dict, rng: random.Random, single: bool = False) -> list[str]:
-    """The reference solution as one or two REPL calls, written against the library's own name."""
+    """The reference solution as one or two REPL calls, written against the library's own name. Each call
+    first lists what the task asks for and the library calls that will do it."""
     lib = instance["library"]
     lines = [re.sub(r"\bL\.", f"{lib}.", line) for line in instance["solution"].splitlines()[1:-1]]
+    goals = step_goals(instance["task"])
     if instance["steps"] == 1:
-        return ["# Solve with the documented calls.\n" + "\n".join(lines) + "\nprint(r1)"]
+        body = "\n".join(lines)
+        return [f"{task_pieces(goals[0])}\n{call_plan(lib, body)}\n{body}\nprint(r1)"]
     cut = next(i for i, line in enumerate(lines) if line.startswith("r1 = ")) + 1
     first, second = "\n".join(lines[:cut]), "\n".join(lines[cut:])
     if single or rng.random() < 0.5:
-        return [f"# Step 1.\n{first}\nprint('step 1:', r1)\n\n# Step 2 uses the result of step 1.\n{second}\nprint('step 2:', r2)\nprint(r2)"]
-    return [f"# Step 1.\n{first}\nprint(r1)", f"# Step 2 uses r1, which is still defined in this session.\n{second}\nprint(r2)"]
+        return [
+            f"# Step 1.\n{task_pieces(goals[0])}\n{call_plan(lib, first)}\n{first}\nprint('step 1:', r1)\n\n"
+            f"# Step 2 uses the result of step 1.\n{task_pieces(goals[1])}\n{call_plan(lib, second)}\n{second}\nprint('step 2:', r2)\nprint(r2)"
+        ]
+    return [
+        f"# Step 1.\n{task_pieces(goals[0])}\n{call_plan(lib, first)}\n{first}\nprint(r1)",
+        f"# Step 2 uses r1, which is still defined in this session.\n{task_pieces(goals[1])}\n{call_plan(lib, second)}\n{second}\nprint(r2)",
+    ]
+
+
+def split_arguments(text: str) -> list[str]:
+    """Top-level arguments of a call's argument text."""
+    parts, depth, quote, start = [], 0, "", 0
+    for index, ch in enumerate(text):
+        if quote:
+            quote = "" if ch == quote else quote
+        elif ch in "\"'":
+            quote = ch
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(text[start:index].strip())
+            start = index + 1
+    parts.append(text[start:].strip())
+    return parts
+
+
+def swapped_call(lib: str, line: str) -> tuple[str, str] | None:
+    """`line` with the two positional arguments of its first library call exchanged, and that callee."""
+    match = re.search(rf"\b{re.escape(lib)}(?:\.\w+)+\(", line)
+    if not match:
+        return None
+    depth, end = 1, match.end()
+    while end < len(line) and depth:
+        depth += {"(": 1, ")": -1}.get(line[end], 0)
+        end += 1
+    arguments = split_arguments(line[match.end() : end - 1])
+    if len(arguments) != 2 or any(re.match(r"^[a-z_]+=(?!=)", argument) for argument in arguments):
+        return None
+    return line[: match.end()] + f"{arguments[1]}, {arguments[0]}" + line[end - 1 :], match.group(0)[:-1]
 
 
 KEYWORD_GUESSES = ["mode", "method", "order", "kind", "option", "strategy", "how", "initial", "offset"]
@@ -121,11 +220,13 @@ MISTAKE_NOTES = {
     "name": "# I wrote a name from memory, not one the library defines. Check the real names before retrying.",
     "keyword": "# I guessed a keyword. Check the real signature instead of guessing another one.",
     "protocol": "# I skipped part of how this object is meant to be used. Re-read its documentation.",
+    "order": "# The call did not take its arguments as I passed them. Check the real signature before retrying.",
 }
 
 
-def plan_mistake(instance: dict, code: str, rng: random.Random) -> tuple[str, str, str] | None:
-    """A realistic slip in the solving code: (the wrong code, the kind of slip, the check that exposes it)."""
+def plan_mistake(instance: dict, code: str, rng: random.Random) -> list[tuple[str, str, str]]:
+    """Realistic slips in the solving code, in random order: (the wrong code, the kind of slip, the check that
+    exposes it). Some may not fail when run (two arguments of one type exchanged); the caller tries them in turn."""
     lib = instance["library"]
     options = []
     for name, wrong in instance.get("hallucinations", {}).items():
@@ -147,7 +248,21 @@ def plan_mistake(instance: dict, code: str, rng: random.Random) -> tuple[str, st
         seal = [line for line in code.splitlines() if re.fullmatch(r"_s\.\w+\(\)", line)]
         if seal:
             options.append((code.replace(seal[-1] + "\n", "", 1), "protocol", "print(inspect.getdoc(type(_s)))"))
-    return rng.choice(options) if options else None
+    for line in code.splitlines():
+        swapped = None if line.lstrip().startswith(("#", "print")) else swapped_call(lib, line)
+        if swapped:
+            options.append((code.replace(line, swapped[0], 1), "order", f"print(inspect.signature({swapped[1]}))"))
+    rng.shuffle(options)
+    # The plan line of a wrong call names what that call really does.
+    fixed = []
+    for bad, kind, check in options:
+        lines = bad.splitlines()
+        for index, line in enumerate(lines):
+            if line.startswith("# Calls, in order: "):
+                body = "\n".join(lines[index + 1 :]).split("\n\n# Step 2")[0]
+                lines[index] = call_plan(lib, body)
+        fixed.append(("\n".join(lines), kind, check))
+    return fixed
 
 
 def call_id(rng: random.Random) -> str:
@@ -193,30 +308,30 @@ def expert_trajectory(instance: dict, backend: str = "local", mistake: bool = Fa
             if instance.get("submodules"):
                 seen += step(submodule_code(lib, instance["submodules"]), allow_clip=True)
             names = [name for group in instance["relevant"] for name in group]
-            undocumented = instance.get("undocumented", [])
-            if step(details_code(lib, names, instance["summaries"], undocumented)) is None:
+            facts = read_overview(lib, seen)
+            if step(details_code(lib, names, facts)) is None:
                 # Too long for one reply: one name per call; the first call also defines the helper.
                 for index, name in enumerate(names):
-                    step(details_code(lib, [name], instance["summaries"], undocumented, define=index == 0), allow_clip=True)
+                    step(details_code(lib, [name], facts, define=index == 0), allow_clip=True)
             probes = [re.sub(r"\bL\.", f"{lib}.", probe) for probe in instance.get("probes", []) if probe]
             if probes:
                 step("# The documentation says the entries are only available at run time: ask the library.\n" + "\n".join(probes))
             output = ""
-            planned = plan_mistake(instance, solve_blocks(instance, rng, single=True)[0], rng) if mistake else None
-            if planned is not None:
-                good = solve_blocks(instance, rng, single=True)[0]
-                bad, kind, check = planned
+            planned = None
+            good = solve_blocks(instance, rng, single=True)[0]
+            for bad, kind, check in plan_mistake(instance, good, rng)[:3] if mistake else []:
                 wrong_output, failed = repl.run(bad)
-                if failed and CLIP_MARK not in wrong_output:
-                    identifier = call_id(rng)
-                    skip_turns.append(len(messages))
-                    messages.append({"role": "assistant", "content": "", "tool_calls": [{"id": identifier, "type": "function", "function": {"name": "python", "arguments": {"code": bad}}}]})
-                    messages.append({"role": "tool", "tool_call_id": identifier, "name": "python", "content": wrong_output})
-                    error_line = wrong_output.strip().splitlines()[-1]
-                    step(f"# {error_line}\n{MISTAKE_NOTES[kind]}\n{check}", allow_clip=True)
-                    output = step("# Corrected with what the check showed.\n" + good.split("\n", 1)[1] if good.startswith("#") else good)
-                else:
-                    planned = None
+                if not failed or CLIP_MARK in wrong_output:
+                    continue  # this slip raised nothing: it is not shown, and the next call redoes the work anyway
+                planned = kind
+                identifier = call_id(rng)
+                skip_turns.append(len(messages))
+                messages.append({"role": "assistant", "content": "", "tool_calls": [{"id": identifier, "type": "function", "function": {"name": "python", "arguments": {"code": bad}}}]})
+                messages.append({"role": "tool", "tool_call_id": identifier, "name": "python", "content": wrong_output})
+                error_line = wrong_output.strip().splitlines()[-1]
+                step(f"# {error_line}\n{MISTAKE_NOTES[kind]}\n{check}", allow_clip=True)
+                output = step("# Corrected with what the check showed.\n" + good)
+                break
             if planned is None:
                 for block in solve_blocks(instance, rng):
                     output = step(block)
