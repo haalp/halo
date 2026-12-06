@@ -1,4 +1,7 @@
-# Sandbox image for the `real` suite: the stock Python image plus the pinned third-party packages.
+# Sandbox image for tasks on real third-party packages: the stock Python image plus pinned packages.
+#   docker build -f Dockerfile.real --build-arg REQUIREMENTS=realpkg_requirements.txt -t replscout-real:1 .
+#   docker build -f Dockerfile.real --build-arg REQUIREMENTS=realtrain_requirements.txt -t replscout-realtrain:1 .
 FROM python:3.12-slim
-COPY realpkg_requirements.txt /tmp/requirements.txt
+ARG REQUIREMENTS=realpkg_requirements.txt
+COPY ${REQUIREMENTS} /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt

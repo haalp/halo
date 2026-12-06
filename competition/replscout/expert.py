@@ -24,7 +24,10 @@ OVERVIEW_HELPERS = [
     print(f"## {module.__name__}: {doc[0] if doc else ''}")
     names = getattr(module, "__all__", None) or [n for n in dir(module) if not n.startswith("_")]
     for name in names[start:stop]:
-        obj = getattr(module, name)
+        try:
+            obj = getattr(module, name)
+        except AttributeError:
+            continue  # listed, but not really there
         if inspect.ismodule(obj):
             print(f"{name}  [module]")
         elif callable(obj):
@@ -36,19 +39,22 @@ OVERVIEW_HELPERS = [
             first = " ".join((inspect.getdoc(obj) or "(no docstring)").strip().split("\\n\\n")[0].split())
             print(f"{name}{sig} -- {first[:120]}")
         else:
-            print(f"{name} = {obj!r}")''',
+            print(f"{name} = {repr(obj)[:80]}")''',
     '''def overview(module, start=0, stop=None):
     """Public names of a module (or names[start:stop] of them): kind, signature, first paragraph of the doc."""
     names = getattr(module, "__all__", None) or [n for n in dir(module) if not n.startswith("_")]
     head = (module.__doc__ or "").strip().split("\\n")[0]
     print("##", module.__name__ + ":", head)
     for name in names[start:stop]:
-        obj = getattr(module, name)
+        try:
+            obj = getattr(module, name)
+        except AttributeError:
+            continue  # listed, but not really there
         if inspect.ismodule(obj):
             print(name, " [module]")
             continue
         if not callable(obj):
-            print(name, "=", repr(obj))
+            print(name, "=", repr(obj)[:80])
             continue
         try:
             signature = str(inspect.signature(obj))
@@ -74,7 +80,13 @@ DESCRIBE_HELPER = '''def describe(obj):
     except (TypeError, ValueError):
         print(name + "(...)")
     doc = inspect.getdoc(obj)
-    print(doc if doc else inspect.getsource(obj))  # no docstring: read the source instead
+    if doc:
+        print(doc)
+    else:
+        try:
+            print(inspect.getsource(obj))  # no docstring: read the source instead
+        except (OSError, TypeError):
+            print("(no docstring, and no Python source: compiled code. Try it on a small input.)")
     if hasattr(obj, "__members__"):
         print("members:", ", ".join(obj.__members__))
     elif inspect.isclass(obj):
@@ -352,6 +364,91 @@ def is_unfamiliar(instance: dict) -> bool:
     return bool(instance.get("source") or instance.get("files"))
 
 
+def real_trajectory(instance: dict, backend: str = "local") -> dict:
+    """The expert on a real third-party package: list it, read what the task needs, try the calls on the task's
+    own data and look at what comes back, and only then compute the answer. The answer is whatever the pinned
+    package returns in the session."""
+    rng = random.Random(instance["seed"] * 2654435761 % (2**31))
+    lib, names = instance["library"], instance["names"]
+    user = f"A Python library named `{lib}` is installed (import {lib}).\n\n{instance['task']}"
+    messages = [{"role": "system", "content": BASE_PROMPT}, {"role": "user", "content": user}]
+    body = instance["solution"].splitlines()
+    imports = [line for line in body[1:-1] if line.startswith("import ")]
+    setup = [line for line in body[1:-1] if not line.startswith("import ")]
+    expression = body[-1].removeprefix("answer = ")
+    submodules = sorted({line.split()[1] for line in imports if line.split()[1].startswith(lib + ".")})
+
+    with ReplSession(lib, "", backend=backend, image=instance.get("image")) as repl:
+
+        def step(code: str) -> str:
+            output, failed = repl.run(code)
+            if failed:
+                raise RuntimeError(f"{instance['id']}: expert step failed:\n{code}\n---\n{output}")
+            identifier = call_id(rng)
+            messages.append({"role": "assistant", "content": "", "tool_calls": [{"id": identifier, "type": "function", "function": {"name": "python", "arguments": {"code": code}}}]})
+            messages.append({"role": "tool", "tool_call_id": identifier, "name": "python", "content": output if output.strip() else "(no output)"})
+            return output
+
+        seen = step(overview_code(lib, rng))
+        if CLIP_MARK in seen:
+            words = sorted({part for name in names for part in re.split(r"[._]", name.lower()) if len(part) > 2})
+            seen += step(
+                "# The listing is too long to read whole. Search the names for words from the task instead.\n"
+                f"names = [n for n in dir({lib}) if not n.startswith('_')]\n"
+                f"print(len(names), [n for n in names if any(word in n.lower() for word in {words!r})])"
+            )
+        if submodules:
+            seen += step(
+                f"# The top level of {lib} holds little: list its submodules.\nimport pkgutil\n"
+                f"print([m.name for m in pkgutil.iter_modules({lib}.__path__)])"
+            )
+        facts = read_overview(lib, seen)
+        why = []
+        for name in names:
+            note = facts.get(name, "")
+            if name == lib:
+                note = (note + "  " if note else "") + f"(it has the module's own name: call it as {lib}.{lib})"
+            why.append(f"#   {name}" + (f": {note}" if note else ""))
+        picked = ", ".join(f"{lib}.{name}" for name in names)
+        lead = "".join(f"import {sub}\n" for sub in submodules)
+        head = "# What this task may need, from what was listed:\n" + "\n".join(why) + "\n# Read the documentation before calling anything.\n"
+        docs, failed = repl.run(f"{lead}{DESCRIBE_HELPER}\n\nfor obj in ({picked},):\n    describe(obj)")
+        if failed:
+            raise RuntimeError(f"{instance['id']}: describe failed: {docs}")
+        if CLIP_MARK in docs and len(names) > 1:
+            for index, name in enumerate(names):
+                prefix = (head + lead + DESCRIBE_HELPER + "\n\n") if index == 0 else ""
+                step(f"{prefix}describe({lib}.{name})")
+        else:
+            step(f"{head}{lead}{DESCRIBE_HELPER}\n\nfor obj in ({picked},):\n    describe(obj)")
+
+        other = [line for line in imports if line.split()[1] not in submodules and line.split()[1] != lib]
+        code_setup = "\n".join(other + setup)
+        variables = []
+        for line in setup:
+            match = re.match(r"^((?:_\w+)(?:, _\w+)*) = ", line)
+            if match:
+                variables.extend(v.strip() for v in match.group(1).split(","))
+        variables = list(dict.fromkeys(variables))
+        goal = step_goals(instance["task"])[0]
+        if setup and variables:
+            shown = "\n".join(f"print({v!r}, '=', repr({v})[:300])" for v in variables[-2:])
+            step(
+                f"# The task: {goal}\n{call_plan(lib, code_setup)}\n"
+                "# Make the calls on the task's own data and look at what comes back before building on it.\n"
+                f"{code_setup}\n{shown}"
+            )
+            output = step(f"# That is the shape expected. Now the number the task asks for.\nr1 = {expression}\nprint(r1)")
+        else:
+            block = (code_setup + "\n" if code_setup else "") + f"r1 = {expression}\nprint(r1)"
+            output = step(f"# The task: {goal}\n{call_plan(lib, block)}\n{block}")
+    answer = int(output.strip().splitlines()[-1])
+    identifier = call_id(rng)
+    messages.append({"role": "assistant", "content": "", "tool_calls": [{"id": identifier, "type": "function", "function": {"name": "submit", "arguments": {"answer": answer}}}]})
+    messages.append({"role": "tool", "tool_call_id": identifier, "name": "submit", "content": "Answer recorded."})
+    return {"id": instance["id"], "messages": messages, "tools": TOOLS, "kinds": instance["kinds"], "steps": 1, "skip_turns": []}
+
+
 def expert_trajectory(instance: dict, backend: str = "local", mistake: bool = False) -> dict:
     """Run the expert on one instance. Raises if a step fails or the answer is wrong.
 
@@ -359,6 +456,8 @@ def expert_trajectory(instance: dict, backend: str = "local", mistake: bool = Fa
     a skipped step), and the trajectory shows the recovery: read the error, check the fact, then fix. The
     wrong call is context only; its index is in `skip_turns`, and no training row ends on it.
     """
+    if instance.get("names") is not None and instance.get("image"):
+        return real_trajectory(instance, backend=backend)
     rng = random.Random(instance["seed"] * 2654435761 % (2**31))
     lib = instance["library"]
     user = f"A Python library named `{lib}` is installed (import {lib}).\n\n{instance['task']}"

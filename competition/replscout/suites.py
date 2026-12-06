@@ -8,6 +8,7 @@ from pathlib import Path
 import known
 import libgen
 import libgen2
+import realtrain
 import renamed
 
 SUITES = {
@@ -32,6 +33,7 @@ def _real(seed: int) -> dict:
 
 
 _REAL: dict[int, dict] = {}
+SUITES["real-train"] = realtrain.make_task  # other real packages; training rows only
 SUITES["real"] = _real  # real PyPI packages under their own names, in the image of Dockerfile.real
 EVAL_SUITES = ["lib", "mix", "heldout", "renamed", "known", "final", "real"]
 
