@@ -1,0 +1,4 @@
+# Sandbox image for the `real` suite: the stock Python image plus the pinned third-party packages.
+FROM python:3.12-slim
+COPY realpkg_requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt

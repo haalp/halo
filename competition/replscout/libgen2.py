@@ -626,11 +626,771 @@ def {opener}({label}):
 
 
 
+def feature_vector(ctx: Context) -> Feature:
+    n = ctx.names
+    vec, make, scale, code = n.cls(), n.word(), n.word(1, 2), n.word()
+    source = f"""
+class {vec}:
+    \"\"\"A fixed-length vector of integers. Create one with {make}(components).
+
+    Vectors of equal length add with + and subtract with -, component by component; both return a new vector.
+    .{scale}(factor) returns a new vector with every component multiplied by factor.
+    .{code}() is the integer code of the vector's components, in order.
+    \"\"\"
+
+    def __init__(self, components):
+        self._c = tuple(int(x) for x in components)
+
+    def _check(self, other):
+        if not isinstance(other, {vec}) or len(other._c) != len(self._c):
+            raise {ctx.error}("vectors must have equal length")
+
+    def __add__(self, other):
+        self._check(other)
+        return {vec}(a + b for a, b in zip(self._c, other._c))
+
+    def __sub__(self, other):
+        self._check(other)
+        return {vec}(a - b for a, b in zip(self._c, other._c))
+
+    def {scale}(self, factor):
+        \"\"\"A new vector, every component multiplied by factor.\"\"\"
+        return {vec}(a * factor for a in self._c)
+
+    def {code}(self):
+        \"\"\"Integer code of the components.\"\"\"
+        acc = len(self._c)
+        for a in self._c:
+            acc = {ctx.mix}(acc, a % 997)
+        return acc
+
+    def __repr__(self):
+        return "<{vec} %r>" % (self._c,)
+
+
+def {make}(components):
+    \"\"\"Create a {vec} from a sequence of integers.\"\"\"
+    return {vec}(components)
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        size = rng.randint(3, 4)
+        a, b = [rng.randint(1, 30) for _ in range(size)], [rng.randint(1, 30) for _ in range(size)]
+        factor_code, factor_text = bind(link, rng, 2, 6, "a factor")
+        minus = rng.random() < 0.5
+        scale_first = rng.random() < 0.5
+        verb, sign = ("subtract", "-") if minus else ("add", "+")
+        if link is None and rng.random() < 0.35:
+            goal = f"{verb} the vector {b} {'from' if minus else 'to'} the vector {a}, and report the code of the result"
+            expression = f"(L.{make}({a}) {sign} L.{make}({b})).{code}()"
+            steps = [(f"{verb} the vector {b} {'from' if minus else 'to'} the vector {a}", f"<vector> {sign} <vector>", "add with +")]
+        elif scale_first:
+            goal = f"multiply the vector {a} by {factor_text}, then {verb} the vector {b} {'from' if minus else 'to'} it, and report the code of the result"
+            expression = f"(L.{make}({a}).{scale}({factor_code}) {sign} L.{make}({b})).{code}()"
+            steps = [(f"multiply the vector {a} by {factor_text}", f".{scale}(factor), which returns a new vector", f".{scale}(factor)"), (f"{verb} the vector {b}", f"<vector> {sign} <vector>", "add with +")]
+        else:
+            goal = f"{verb} the vector {b} {'from' if minus else 'to'} the vector {a}, then multiply the result by {factor_text}, and report the code of the result"
+            expression = f"(L.{make}({a}) {sign} L.{make}({b})).{scale}({factor_code}).{code}()"
+            steps = [(f"{verb} the vector {b} {'from' if minus else 'to'} the vector {a}", f"<vector> {sign} <vector>", "add with +"), (f"multiply the result by {factor_text}", f".{scale}(factor), which returns a new vector", f".{scale}(factor)")]
+        make_task.plan = [("make the two vectors", f"{make}(components)", f"{make}(")] + steps + [("report the code of the result", f".{code}() on the final vector", f".{code}()")]
+        return goal, expression
+
+    summary = {make: f"create a {vec} from a sequence of integers", vec: "a fixed-length vector of integers"}
+    return Feature("vector", source, summary, make_task)
+
+
+def feature_meter(ctx: Context) -> Feature:
+    n, rng = ctx.names, ctx.rng
+    meter, set_mode, feed, read = n.cls(), n.word(), n.word(1, 2), n.word(1, 2)
+    modes = [n.word(1, 2) for _ in range(3)]
+    rules = [("every reading counts as it is", "x"), ("every reading is capped at 20", "min(x, 20)"), ("every reading counts double", "2 * x")]
+    order = list(range(3))
+    rng.shuffle(order)
+    default = next(i for i in range(3) if order[i] == 0)
+    lines = "\n".join(f'      "{modes[i]}" - {rules[order[i]][0]}' for i in range(3))
+    branches = "\n".join(f'        {"if" if i == 0 else "elif"} self._mode == "{modes[i]}":\n            x = {rules[order[i]][1]}' for i in range(3))
+    source = f"""
+class {meter}:
+    \"\"\"A meter that takes integer readings. Create it with {meter}().
+
+    .{set_mode}(name) chooses how the readings that follow are counted; it applies to later readings only:
+{lines}
+    A new meter starts in mode "{modes[default]}".
+    .{feed}(value) takes one reading. .{read}() is the integer the meter shows.
+    \"\"\"
+
+    def __init__(self):
+        self._mode = "{modes[default]}"
+        self._acc = 31
+
+    def {set_mode}(self, name):
+        \"\"\"Choose how later readings are counted.\"\"\"
+        if name not in ({", ".join(repr(m) for m in modes)}):
+            raise {ctx.error}("unknown mode %r" % (name,))
+        self._mode = name
+
+    def {feed}(self, value):
+        \"\"\"Take one integer reading, counted as the current mode says.\"\"\"
+        x = int(value)
+{branches}
+        self._acc = {ctx.mix}(self._acc, x)
+
+    def {read}(self):
+        \"\"\"The integer the meter shows.\"\"\"
+        return self._acc
+"""
+
+    def make_task(task_rng: random.Random, link: Link | None):
+        values = int_list(task_rng, 4, 6)
+        which = task_rng.choice([i for i in range(3) if order[i] != 0])
+        first_code, first_text = bind(link, task_rng, 1, 40, "a first reading")
+        if link is None and task_rng.random() < 0.3:
+            goal = f"take {first_text} and then the readings {values}, in that order, on a new meter where {rules[0][0]}, and report what the meter shows"
+            setup = [f"_m = L.{meter}()", f"_m.{feed}({first_code})"] + [f"_m.{feed}({v})" for v in values]
+            make_task.plan = [
+                (f"a new meter where {rules[0][0]}", f'{meter}() alone: a new meter is already in mode "{modes[default]}", which is that one', "A new meter starts"),
+                ("take the readings in the order given", f".{feed}(value), once per reading", f".{feed}(value)"),
+                ("report what the meter shows", f".{read}()", f".{read}()"),
+            ]
+            return goal, ("\n".join(setup), f"_m.{read}()")
+        goal = f"take {first_text} and then the readings {values}, in that order, on a meter set so that {rules[order[which]][0]}, and report what the meter shows"
+        setup = [f"_m = L.{meter}()", f'_m.{set_mode}("{modes[which]}")', f"_m.{feed}({first_code})"] + [f"_m.{feed}({v})" for v in values]
+        make_task.plan = [
+            (f"a meter set so that {rules[order[which]][0]}", f'{meter}(), then .{set_mode}("{modes[which]}") before any reading', f'"{modes[which]}" -'),
+            ("take the readings in the order given", f".{feed}(value), once per reading", f".{feed}(value)"),
+            ("report what the meter shows", f".{read}()", f".{read}()"),
+        ]
+        return goal, ("\n".join(setup), f"_m.{read}()")
+
+    return Feature("meter", source, {meter: "a meter that takes integer readings"}, make_task)
+
+
+def feature_builder(ctx: Context) -> Feature:
+    n = ctx.names
+    builder, product, start, set_size, set_tag, build, stamp = n.cls(), n.cls(), n.word(), n.word(), n.word(), n.word(1, 2), n.word()
+    source = f"""
+class {product}:
+    \"\"\"A finished label. Made by {builder}.{build}(); it cannot be created directly.
+
+    .{stamp}(values) is the integer stamp of a sequence of integers under this label.
+    \"\"\"
+
+    def __init__(self, size, tag, _token=None):
+        if _token is not {builder}:
+            raise TypeError("a {product} comes from {builder}.{build}()")
+        self._size, self._tag = size, tag
+
+    def {stamp}(self, values):
+        \"\"\"Integer stamp of a sequence of integers under this label.\"\"\"
+        acc = self._size * 7 + sum(ord(ch) for ch in self._tag)
+        for x in values:
+            acc = {ctx.mix}(acc, x)
+        return acc
+
+
+class {builder}:
+    \"\"\"Step-by-step maker of a {product}. Get one from {start}().
+
+    Call .{set_size}(n) and .{set_tag}(text), in either order, then .{build}() to get the {product}.
+    The setters return nothing. .{build}() raises until both have been called.
+    \"\"\"
+
+    def __init__(self):
+        self._size = self._tag = None
+
+    def {set_size}(self, n):
+        \"\"\"Set the label's size, a positive integer.\"\"\"
+        self._size = int(n)
+
+    def {set_tag}(self, text):
+        \"\"\"Set the label's tag, a text.\"\"\"
+        self._tag = str(text)
+
+    def {build}(self):
+        \"\"\"Return the finished {product}.\"\"\"
+        if self._size is None or self._tag is None:
+            raise {ctx.error}("set the size and the tag before building")
+        return {product}(self._size, self._tag, _token={builder})
+
+
+def {start}():
+    \"\"\"Return a new {builder}.\"\"\"
+    return {builder}()
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        values = int_list(rng, 4, 6)
+        tag = "".join(rng.choice("abcdefghjkmnpqrstuvwxyz") for _ in range(4))
+        size_code, size_text = bind(link, rng, 1, 9, "a size")
+        goal = f'make a label with {size_text} and the tag "{tag}", and report the stamp of {values} under that label'
+        setup = f'_k = L.{start}()\n_k.{set_size}({size_code})\n_k.{set_tag}("{tag}")\n_label = _k.{build}()'
+        make_task.plan = [
+            (f'make a label with {size_text} and the tag "{tag}"', f"{start}(), .{set_size}(n), .{set_tag}(text), then .{build}()", f".{set_size}(n)"),
+            (f"report the stamp of {values} under that label", f".{stamp}(values) on what .{build}() returned", f".{stamp}(values)"),
+        ]
+        return goal, (setup, f"_label.{stamp}({values})")
+
+    summary = {start: f"return a new {builder}", builder: f"step-by-step maker of a {product}", product: "a finished label"}
+    return Feature("builder", source, summary, make_task)
+
+
+def feature_relay(ctx: Context) -> Feature:
+    n = ctx.names
+    pack, shift, unpack, packet = n.word(), n.word(), n.word(), n.cls()
+    data, amount = n.pick(DATA_PARAMS), n.pick(["amount", "by", "delta", "steps"])
+    source = f"""
+class {packet}:
+    \"\"\"A packed sequence. Made by {pack}(); changed by {shift}(); turned back into a list by {unpack}().\"\"\"
+
+    def __init__(self, cells):
+        self._cells = tuple(cells)
+
+    def __repr__(self):
+        return "<{packet} of %d cells>" % len(self._cells)
+
+
+def {pack}({data}):
+    \"\"\"Pack a sequence of integers into a {packet}.\"\"\"
+    return {packet}({ctx.mix}(index, int(x)) for index, x in enumerate({data}))
+
+
+def {shift}(packet, {amount}):
+    \"\"\"Return a new {packet} whose cells moved {amount} places to the right, wrapping around. Takes a {packet}, not a list.\"\"\"
+    if not isinstance(packet, {packet}):
+        raise TypeError("{shift}() takes a {packet} from {pack}()")
+    k = {amount} % len(packet._cells) if packet._cells else 0
+    return {packet}(packet._cells[-k:] + packet._cells[:-k] if k else packet._cells)
+
+
+def {unpack}(packet):
+    \"\"\"Turn a {packet} back into a list of integers (not the original values: the packed ones).\"\"\"
+    if not isinstance(packet, {packet}):
+        raise TypeError("{unpack}() takes a {packet}")
+    return list(packet._cells)
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        values = int_list(rng, 5, 8)
+        k_code, k_text = bind(link, rng, 1, 4, "a number of places")
+        position = rng.choice(["first", "last"])
+        goal = f"pack {values}, move the packed cells to the right by {k_text}, unpack the result, and report its {position} element"
+        index = 0 if position == "first" else -1
+        make_task.plan = [
+            (f"pack {values}", f"{pack}({data})", f"{pack}("),
+            (f"move the packed cells to the right by {k_text}", f"{shift}(<the packet>, {amount})", f"{shift}("),
+            ("unpack the result", f"{unpack}(<the shifted packet>), a list", f"{unpack}("),
+            (f"report its {position} element", f"index [{index}] of that list", ""),
+        ]
+        return goal, f"L.{unpack}(L.{shift}(L.{pack}({values}), {k_code}))[{index}]"
+
+    summary = {pack: f"pack a sequence into a {packet}", shift: f"move the cells of a {packet} to the right", unpack: f"turn a {packet} back into a list", packet: "a packed sequence"}
+    return Feature("relay", source, summary, make_task)
+
+
+def feature_pager(ctx: Context) -> Feature:
+    n = ctx.names
+    fetch, page, items, cursor = n.word(), n.cls(), n.word(1, 2), n.word(1, 2)
+    source_name, per = n.pick(["source", "feed", "stream", "origin"]), n.pick(["per_page", "limit", "chunk", "batch"])
+    source = f"""
+class {page}:
+    \"\"\"One page of results from {fetch}().
+
+    .{items} is the list of integers on this page.
+    .{cursor} is the cursor of the following page, or None when this is the last page.
+    \"\"\"
+
+    def __init__(self, values, following):
+        self.{items} = values
+        self.{cursor} = following
+
+
+def {fetch}({source_name}, {cursor}=None, *, {per}=3):
+    \"\"\"Return one {page} of the results for a source name (a text).
+
+    Pass no cursor for the first page, then the .{cursor} of each page to get the next one, until it is None.
+    {per} is keyword-only: how many integers a page holds (default 3).
+    \"\"\"
+    seed = sum(ord(ch) for ch in str({source_name}))
+    total = 5 + seed % 6
+    start = 0 if {cursor} is None else int({cursor})
+    if not 0 <= start < total:
+        raise {ctx.error}("bad cursor %r" % ({cursor},))
+    values = [{ctx.mix}(seed, index) % 500 for index in range(start, min(start + {per}, total))]
+    return {page}(values, start + {per} if start + {per} < total else None)
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        name = "".join(rng.choice("abcdefghjkmnpqrstuvwxyz") for _ in range(5))
+        per_code, per_text = bind(link, rng, 2, 4, "a page size")
+        goal = f'read every page of the results for the source "{name}", with {per_text}, and report the sum of all the integers on all the pages'
+        setup = (
+            f'_total, _cursor = 0, None\nwhile True:\n    _page = L.{fetch}("{name}", _cursor, {per}={per_code})\n'
+            f"    _total += sum(_page.{items})\n    _cursor = _page.{cursor}\n    if _cursor is None:\n        break"
+        )
+        make_task.plan = [
+            (f'read every page of the results for the source "{name}"', f"{fetch}({source_name}, {cursor}) again and again, passing each page's .{cursor}, until it is None", f".{cursor} is"),
+            (f"with {per_text}", f"{per}=... (keyword-only)", f"{per} is keyword-only"),
+            ("report the sum of all the integers on all the pages", f"add up .{items} of every page", f".{items} is"),
+        ]
+        return goal, (setup, "_total")
+
+    summary = {fetch: f"return one {page} of the results for a source", page: f"one page of results from {fetch}()"}
+    return Feature("pager", source, summary, make_task)
+
+
+def feature_lookup(ctx: Context) -> Feature:
+    n = ctx.names
+    table, load, get, missing, default = n.cls(), n.word(), n.word(1, 2), n.cls() + "Missing", n.pick(["default", "fallback", "otherwise", "instead"])
+    source = f"""
+class {missing}({ctx.error}):
+    \"\"\"Raised by {table}.{get}() for a key the table does not hold, when no {default} was given.\"\"\"
+
+
+class {table}:
+    \"\"\"A table from text keys to integer codes. Build it with {load}(pairs).
+
+    .{get}(key) returns the code stored for key and raises {missing} for a key the table does not hold.
+    .{get}(key, {default}=n) returns n for such a key instead of raising.
+    \"\"\"
+
+    def __init__(self, pairs):
+        self._codes = {{str(key): {ctx.mix}(len(str(key)), int(value)) for key, value in pairs}}
+
+    def {get}(self, key, **options):
+        \"\"\"The code stored for key; see the class documentation for what happens to an unknown key.\"\"\"
+        unknown = set(options) - {{"{default}"}}
+        if unknown:
+            raise TypeError("{get}() got an unexpected keyword argument %r" % sorted(unknown)[0])
+        if key in self._codes:
+            return self._codes[key]
+        if "{default}" in options:
+            return options["{default}"]
+        raise {missing}(key)
+
+
+def {load}(pairs):
+    \"\"\"Build a {table} from (key, value) pairs: text keys, integer values.\"\"\"
+    return {table}(pairs)
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        keys = rng.sample(WORDS, 4)
+        pairs = [(key, rng.randint(1, 90)) for key in keys[:3]]
+        asked = [keys[0], keys[3], keys[2]]
+        rng.shuffle(asked)
+        fallback_code, fallback_text = bind(link, rng, 1, 50, "the number")
+        goal = f"build a table from the pairs {pairs}, look up the keys {asked} counting {fallback_text} for any key the table does not hold, and report the sum of the three results"
+        make_task.plan = [
+            (f"build a table from the pairs {pairs}", f"{load}(pairs)", f"{load}("),
+            (f"look up the keys {asked}", f".{get}(key)", f".{get}(key) returns"),
+            (f"counting {fallback_text} for any key the table does not hold", f".{get}(key, {default}=n), which returns n instead of raising", f"{default}=n"),
+            ("report the sum of the three results", "sum(...)", ""),
+        ]
+        return goal, (f"_t = L.{load}({pairs})", f"sum(_t.{get}(key, {default}={fallback_code}) for key in {asked})")
+
+    summary = {load: f"build a {table} from (key, value) pairs", table: "a table from text keys to integer codes", missing: f"raised by {table}.{get}() for an unknown key"}
+    return Feature("lookup", source, summary, make_task)
+
+
+
+def feature_seeded(ctx: Context) -> Feature:
+    n = ctx.names
+    reseed, draw, state = n.word(), n.word(), n.word(1, 2)
+    param = n.pick(["seed", "start", "state", "origin"])
+    source = f"""
+_position = [1]
+
+
+def {reseed}({param}):
+    \"\"\"Move the library-wide generator to a position (a positive integer). It stays there until moved or drawn from.\"\"\"
+    if int({param}) < 1:
+        raise {ctx.error}("the position must be positive")
+    _position[0] = int({param})
+
+
+def {draw}(count=1):
+    \"\"\"Draw count integers from the library-wide generator and return their sum. Every draw advances the generator.
+
+    What is drawn depends on where the generator stands: call {reseed}() first for a known starting position.
+    At import time the generator stands at position 1.
+    \"\"\"
+    total = 0
+    for _ in range(count):
+        _position[0] = {ctx.mix}(_position[0], 7) + 1
+        total += _position[0] % 1000
+    return total
+
+
+def {state}():
+    \"\"\"The generator's current position.\"\"\"
+    return _position[0]
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        seed_code, seed_text = bind(link, rng, 1, 90, "the position")
+        first, second = rng.randint(1, 4), rng.randint(1, 4)
+        twice = rng.random() < 0.5
+        if twice:
+            goal = f"move the library's generator to {seed_text}, draw {first} integers, then draw {second} more, and report the sum of that second draw only"
+            setup = f"L.{reseed}({seed_code})\nL.{draw}({first})"
+            expression = f"L.{draw}({second})"
+            steps = [(f"draw {first} integers", f"{draw}({first}), which advances the generator; its result is not wanted", "Every draw advances"), (f"then draw {second} more and report the sum of that second draw only", f"{draw}({second})", f"{draw}(")]
+        else:
+            goal = f"move the library's generator to {seed_text}, draw {first} integers from it, and report their sum"
+            setup, expression = f"L.{reseed}({seed_code})", f"L.{draw}({first})"
+            steps = [(f"draw {first} integers and report their sum", f"{draw}({first})", "return their sum")]
+        make_task.plan = [(f"move the library's generator to {seed_text}", f"{reseed}({param}), as its own statement, before any draw", f"call {reseed}() first")] + steps
+        return goal, (setup, expression)
+
+    summary = {reseed: "move the library-wide generator to a position", draw: "draw integers from the library-wide generator", state: "the generator's current position"}
+    return Feature("seeded", source, summary, make_task)
+
+
+def feature_record(ctx: Context) -> Feature:
+    n = ctx.names
+    record, make, change, code = n.cls(), n.word(), n.word(1, 2), n.word(1, 2)
+    fields = [n.word(1, 2) for _ in range(3)]
+    source = f"""
+class {record}:
+    \"\"\"An unchangeable record with three integer fields: {fields[0]}, {fields[1]}, {fields[2]}. Create one with {make}().
+
+    The fields can be read as attributes but not assigned: assigning raises.
+    .{change}(**fields) returns a NEW record with the named fields replaced; the record it is called on stays as it was.
+    .{code}() is the integer code of the record.
+    \"\"\"
+
+    __slots__ = ("_values",)
+
+    def __init__(self, values):
+        object.__setattr__(self, "_values", dict(values))
+
+    def __getattr__(self, name):
+        values = object.__getattribute__(self, "_values")
+        if name in values:
+            return values[name]
+        raise AttributeError(name)
+
+    def __setattr__(self, name, value):
+        raise {ctx.error}("a {record} cannot be changed in place; use .{change}()")
+
+    def {change}(self, **fields):
+        \"\"\"A new record with the named fields replaced.\"\"\"
+        unknown = set(fields) - set(self._values)
+        if unknown:
+            raise TypeError("unknown field %r" % sorted(unknown)[0])
+        return {record}({{**self._values, **{{key: int(value) for key, value in fields.items()}}}})
+
+    def {code}(self):
+        \"\"\"Integer code of the record.\"\"\"
+        acc = 17
+        for key in ({fields[0]!r}, {fields[1]!r}, {fields[2]!r}):
+            acc = {ctx.mix}(acc, self._values[key])
+        return acc
+
+
+def {make}({fields[0]}, {fields[1]}, {fields[2]}):
+    \"\"\"Create a {record} from its three integer fields, in this order.\"\"\"
+    return {record}({{{fields[0]!r}: int({fields[0]}), {fields[1]!r}: int({fields[1]}), {fields[2]!r}: int({fields[2]})}})
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        values = [rng.randint(1, 60) for _ in range(3)]
+        which = rng.randrange(3)
+        new_code, new_text = bind(link, rng, 1, 80, "the value")
+        original = link is None and rng.random() < 0.3
+        described = ", ".join(f"{name} {value}" for name, value in zip(fields, values))
+        if original:
+            other = rng.randrange(3)
+            goal = f"make a record with {described}, make a second record from it in which {fields[which]} is {new_text}, and report the code of the first record plus the {fields[other]} of the second"
+            setup = f"_a = L.{make}({values[0]}, {values[1]}, {values[2]})\n_b = _a.{change}({fields[which]}={new_code})"
+            expression = f"_a.{code}() + _b.{fields[other]}"
+            last = (f"report the code of the first record plus the {fields[other]} of the second", f".{code}() on the first, the attribute .{fields[other]} of the second", "read as attributes")
+        else:
+            goal = f"make a record with {described}, change its {fields[which]} to {new_text}, and report the code of the changed record"
+            setup = f"_a = L.{make}({values[0]}, {values[1]}, {values[2]})\n_b = _a.{change}({fields[which]}={new_code})"
+            expression = f"_b.{code}()"
+            last = ("report the code of the changed record", f".{code}() on what .{change}() returned, not on the first record", f".{code}() is")
+        make_task.plan = [
+            (f"make a record with {described}", f"{make}({fields[0]}, {fields[1]}, {fields[2]})", f"{make}("),
+            (f"{fields[which]} becomes {new_text}", f".{change}({fields[which]}=...), which returns a new record", "returns a NEW record"),
+            last,
+        ]
+        return goal, (setup, expression)
+
+    return Feature("record", source, {make: f"create a {record} from its three integer fields", record: "an unchangeable record with three integer fields"}, make_task)
+
+
+def feature_stack(ctx: Context) -> Feature:
+    n = ctx.names
+    stack, push, pop, peek = n.cls(), n.word(1, 2), n.word(1, 2), n.word(1, 2)
+    source = f"""
+class {stack}:
+    \"\"\"A pile of integers. Create it with {stack}().
+
+    .{push}(value) puts a value on top and returns nothing.
+    .{pop}() removes the top value and returns its code; an empty pile raises.
+    .{peek}() returns the code of the whole pile, bottom to top, without changing it.
+    \"\"\"
+
+    def __init__(self):
+        self._items = []
+
+    def {push}(self, value):
+        \"\"\"Put an integer on top.\"\"\"
+        self._items.append(int(value))
+
+    def {pop}(self):
+        \"\"\"Remove the top value and return its code.\"\"\"
+        if not self._items:
+            raise {ctx.error}("the pile is empty")
+        return {ctx.mix}(len(self._items), self._items.pop())
+
+    def {peek}(self):
+        \"\"\"Code of the whole pile, bottom to top.\"\"\"
+        acc = 29
+        for value in self._items:
+            acc = {ctx.mix}(acc, value)
+        return acc
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        values = int_list(rng, 3, 5)
+        last_code, last_text = bind(link, rng, 1, 60, "the value")
+        removed = rng.randint(1, 2)
+        whole = rng.random() < 0.5
+        if whole:
+            goal = f"put the values {values} and then {last_text} on a new pile, in that order, remove the top {removed}, and report the code of the pile that is left"
+            setup = [f"_p = L.{stack}()"] + [f"_p.{push}({v})" for v in values] + [f"_p.{push}({last_code})"] + [f"_p.{pop}()"] * removed
+            expression = f"_p.{peek}()"
+            tail = [(f"remove the top {removed}", f".{pop}(), {removed} time(s); what it returns is not wanted here", f".{pop}() removes"), ("report the code of the pile that is left", f".{peek}()", f".{peek}() returns")]
+        else:
+            goal = f"put the values {values} and then {last_text} on a new pile, in that order, remove the top {removed} values one at a time, and report the code returned by the last removal"
+            setup = [f"_p = L.{stack}()"] + [f"_p.{push}({v})" for v in values] + [f"_p.{push}({last_code})"] + [f"_p.{pop}()"] * (removed - 1)
+            expression = f"_p.{pop}()"
+            tail = [(f"remove the top {removed} values one at a time and report the code returned by the last removal", f".{pop}() {removed} time(s), keeping the last return value", f".{pop}() removes")]
+        make_task.plan = [("put the values on a new pile, in that order", f"{stack}(), then .{push}(value) once per value", f".{push}(value)")] + tail
+        return goal, ("\n".join(setup), expression)
+
+    return Feature("stack", source, {stack: "a pile of integers"}, make_task)
+
+
+
 TRAIN_KINDS = [feature_reducer, feature_window, feature_session, feature_units, feature_token, feature_registry, feature_ledger, feature_grid, feature_selector]
 # Four more kinds for training rows only (the `wide` suite). The `train` and `heldout` suites keep drawing from
 # TRAIN_KINDS, so the libraries of their seeds, and every number measured on them, stay what they were.
 WIDE_KINDS = TRAIN_KINDS + [feature_batches, feature_options, feature_subclass, feature_scope]
+# Six further kinds, also for training rows only (the `broad` suite).
+BROAD_KINDS = WIDE_KINDS + [feature_vector, feature_meter, feature_builder, feature_relay, feature_pager, feature_lookup, feature_seeded, feature_record, feature_stack]
 HELDOUT_KINDS = [feature_quantity, feature_chain, feature_configure]
+# ---------------------------------------------------------------------------------------------------------
+# Kinds of the final test (`final` suite). Written after the training kinds were fixed and never used for
+# training rows or for choosing what to train on.
+
+def feature_style(ctx: Context) -> Feature:
+    n, rng = ctx.names, ctx.rng
+    style, render = n.cls(), n.word()
+    members = [n.word(1, 2).upper() for _ in range(3)]
+    rules = [("in the order given", "list(values)"), ("in reversed order", "list(values)[::-1]"), ("in ascending order", "sorted(values)")]
+    order = list(range(3))
+    rng.shuffle(order)
+    lines = "\n".join(f"      {members[i]}: the values are taken {rules[order[i]][0]}" for i in range(3))
+    branches = "\n".join(f"    {'if' if i == 0 else 'elif'} style is {style}.{members[i]}:\n        seq = {rules[order[i]][1]}" for i in range(3))
+    body = "\n".join(f"    {members[i]} = {i + 1}" for i in range(3))
+    source = f"""
+class {style}(enum.Enum):
+    \"\"\"How {render}() takes its values.
+
+{lines}
+    \"\"\"
+
+{body}
+
+
+def {render}(values, style):
+    \"\"\"Integer code of a sequence of integers. style must be a member of {style}; a text is not accepted.\"\"\"
+    if not isinstance(style, {style}):
+        raise TypeError("style must be a {style} member, not %s" % type(style).__name__)
+{branches}
+    acc = 3
+    for x in seq:
+        acc = {ctx.mix}(acc, x)
+    return acc
+"""
+
+    def make_task(task_rng: random.Random, link: Link | None):
+        values = int_list(task_rng, 4, 6)
+        which = task_rng.randrange(3)
+        first_code, first_text = bind(link, task_rng, 1, 60, "a leading value")
+        goal = f"compute the code of the sequence made of {first_text} followed by {values}, with the values taken {rules[order[which]][0]}"
+        make_task.plan = [(goal, f"{render}(values, {style}.{members[which]})", f"{members[which]}:")]
+        return goal, f"L.{render}([{first_code}] + {values}, L.{style}.{members[which]})"
+
+    return Feature("style", source, {render: "integer code of a sequence of integers", style: f"how {render}() takes its values"}, make_task)
+
+
+def feature_span(ctx: Context) -> Feature:
+    n = ctx.names
+    span, parse, join, width, code = n.cls(), n.word(), n.word(1, 2), n.word(1, 2), n.word(1, 2)
+    source = f"""
+class {span}:
+    \"\"\"A closed range of integers. Create one from a text with {span}.{parse}("low..high").
+
+    .{join}(other) returns the smallest {span} that covers both.
+    .{width} (an attribute, not a method) is how many integers the range holds.
+    .{code} (an attribute, not a method) is the integer code of the range.
+    \"\"\"
+
+    def __init__(self, low, high, _token=None):
+        if _token is not {span}:
+            raise TypeError('create a {span} with {span}.{parse}("low..high")')
+        self._low, self._high = low, high
+
+    @classmethod
+    def {parse}(cls, text):
+        \"\"\"Create a {span} from a text such as "3..9".\"\"\"
+        low, _, high = str(text).partition("..")
+        low, high = int(low), int(high)
+        if low > high:
+            raise {ctx.error}("low is above high in %r" % (text,))
+        return cls(low, high, _token={span})
+
+    def {join}(self, other):
+        \"\"\"The smallest {span} covering this one and other.\"\"\"
+        return {span}(min(self._low, other._low), max(self._high, other._high), _token={span})
+
+    @property
+    def {width}(self):
+        \"\"\"How many integers the range holds.\"\"\"
+        return self._high - self._low + 1
+
+    @property
+    def {code}(self):
+        \"\"\"Integer code of the range.\"\"\"
+        return {ctx.mix}({ctx.mix}(11, self._low), self._high)
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        a_low, b_low = rng.randint(1, 30), rng.randint(40, 70)
+        a_high, b_high = a_low + rng.randint(2, 9), b_low + rng.randint(2, 9)
+        extra_code, extra_text = bind(link, rng, 1, 20, "the number")
+        wanted = rng.choice(["width", "code"])
+        if wanted == "width":
+            goal = f'take the ranges "{a_low}..{a_high}" and "{b_low}..{b_high}", find the smallest range covering both, and report how many integers it holds plus {extra_text}'
+            expression = f'L.{span}.{parse}("{a_low}..{a_high}").{join}(L.{span}.{parse}("{b_low}..{b_high}")).{width} + {extra_code}'
+        else:
+            goal = f'take the ranges "{a_low}..{a_high}" and "{b_low}..{b_high}", find the smallest range covering both, and report its code plus {extra_text}'
+            expression = f'L.{span}.{parse}("{a_low}..{a_high}").{join}(L.{span}.{parse}("{b_low}..{b_high}")).{code} + {extra_code}'
+        make_task.plan = [(goal, f"{span}.{parse}(text), .{join}(other), then the attribute", f".{join}(other)")]
+        return goal, expression
+
+    return Feature("span", source, {span: "a closed range of integers"}, make_task)
+
+
+def feature_hub(ctx: Context) -> Feature:
+    n = ctx.names
+    hub, on, emit, digest = n.cls(), n.word(1, 2), n.word(), n.word()
+    source = f"""
+class {hub}:
+    \"\"\"Calls the handlers registered for a topic. Create it with {hub}().
+
+    .{on}(topic, handler) registers handler, a function of one integer that returns an integer, for a topic (a text).
+    .{emit}(topic, value) calls every handler registered for the topic with value; a topic without handlers raises.
+    .{digest}() is the integer code of everything the handlers have returned so far, in order.
+    \"\"\"
+
+    def __init__(self):
+        self._handlers, self._acc = {{}}, 5
+
+    def {on}(self, topic, handler):
+        \"\"\"Register a handler (a function of one integer) for a topic.\"\"\"
+        if not callable(handler):
+            raise TypeError("handler must be callable")
+        self._handlers.setdefault(str(topic), []).append(handler)
+
+    def {emit}(self, topic, value):
+        \"\"\"Call the topic's handlers with value. Returns nothing.\"\"\"
+        if topic not in self._handlers:
+            raise {ctx.error}("no handler for topic %r" % (topic,))
+        for handler in self._handlers[topic]:
+            self._acc = {ctx.mix}(self._acc, int(handler(value)))
+
+    def {digest}(self):
+        \"\"\"Integer code of what the handlers returned so far.\"\"\"
+        return self._acc
+"""
+
+    def make_task(rng: random.Random, link: Link | None):
+        values = int_list(rng, 3, 5)
+        topic = rng.choice(WORDS)
+        k_code, k_text = bind(link, rng, 2, 9, "the number")
+        times = rng.random() < 0.5
+        what = f"returns its argument multiplied by {k_text}" if times else f"returns its argument plus {k_text}"
+        op = "*" if times else "+"
+        goal = f'on a new hub, register for the topic "{topic}" a handler that {what}, send the values {values} to that topic one at a time, in that order, and report the hub\'s code of what the handlers returned'
+        setup = f'_h = L.{hub}()\n_h.{on}("{topic}", lambda x: x {op} {k_code})\n' + "\n".join(f'_h.{emit}("{topic}", {v})' for v in values)
+        make_task.plan = [(goal, f"{hub}(), .{on}(topic, handler), .{emit}(topic, value) per value, .{digest}()", f".{on}(topic, handler)")]
+        return goal, (setup, f"_h.{digest}()")
+
+    return Feature("hub", source, {hub: "calls the handlers registered for a topic"}, make_task)
+
+
+def feature_tree(ctx: Context) -> Feature:
+    n, rng = ctx.names, ctx.rng
+    node, root, child, names, weight = n.cls(), n.word(), n.word(1, 2), n.word(1, 2), n.word(1, 2)
+    labels = rng.sample(WORDS, 6)
+    tree = {labels[0]: {labels[2]: {}, labels[3]: {}}, labels[1]: {labels[4]: {}, labels[5]: {}}}
+    source = f"""
+_TREE = {tree!r}
+
+
+class {node}:
+    \"\"\"A node of the library's built-in tree. Get the top node from {root}().
+
+    .{names}() lists the names of the nodes directly below this one, sorted.
+    .{child}(name) returns the node of that name directly below this one; it goes one level down only.
+    .{weight}(bonus=0) is the node's integer weight, which depends on the whole path from the top.
+    \"\"\"
+
+    def __init__(self, below, path):
+        self._below, self._path = below, path
+
+    def {names}(self):
+        \"\"\"Sorted names of the nodes directly below.\"\"\"
+        return sorted(self._below)
+
+    def {child}(self, name):
+        \"\"\"The node called name, one level down.\"\"\"
+        if name not in self._below:
+            raise {ctx.error}("no node %r below %r" % (name, "/".join(self._path) or "<top>"))
+        return {node}(self._below[name], self._path + (name,))
+
+    def {weight}(self, bonus=0):
+        \"\"\"Integer weight of this node; bonus is added to the result.\"\"\"
+        acc = 13
+        for part in self._path:
+            acc = {ctx.mix}(acc, sum(ord(ch) for ch in part))
+        return acc + bonus
+
+
+def {root}():
+    \"\"\"Return the top {node} of the built-in tree.\"\"\"
+    return {node}(_TREE, ())
+"""
+
+    def make_task(task_rng: random.Random, link: Link | None):
+        top = task_rng.choice(labels[:2])
+        leaf = task_rng.choice(sorted(tree[top]))
+        bonus_code, bonus_text = bind(link, task_rng, 1, 30, "a bonus")
+        goal = f'in the library\'s built-in tree, go from the top node to the node "{top}" and from there to the node "{leaf}" below it, and report that node\'s weight with {bonus_text}'
+        make_task.plan = [(goal, f'{root}().{child}("{top}").{child}("{leaf}").{weight}(bonus)', f".{child}(name)")]
+        return goal, f'L.{root}().{child}("{top}").{child}("{leaf}").{weight}({bonus_code})'
+
+    return Feature("tree", source, {root: f"return the top {node} of the built-in tree", node: "a node of the library's built-in tree"}, make_task)
+
+
+FINAL_KINDS = [feature_style, feature_span, feature_hub, feature_tree]
+
+
 # Plain functions whose behaviour can be read off their source, so their docstring may be withheld.
 STRIPPABLE = {"reducer", "token", "window", "selector", "configure"}
 MAIN_FUNCTION_SUMMARIES = ("fold a sequence", "integer token", "windowed digest", "order words", "digest of a sequence under")
@@ -684,18 +1444,18 @@ def import_library(name: str, files: dict[str, str]):
 
 def make_instance(seed: int, suite: str = "train", steps: int | None = None) -> dict:
     """One task of the second profile. suite: `train` (nine kinds), `wide` (thirteen, for training rows) or `heldout`."""
-    rng = random.Random(seed * 7919 + {"train": 101, "heldout": 211, "wide": 307}[suite])
+    rng = random.Random(seed * 7919 + {"train": 101, "heldout": 211, "wide": 307, "broad": 401, "final": 503}[suite])
     names = Names(rng)
     ctx = Context(rng, names, lib=names.word(2, 3), error=names.cls() + "Error", mix="_" + names.word(1, 2), helpful=rng.random() < 0.7)
     a, b, m = rng.randrange(3, 99, 2), rng.randrange(1, 999), rng.choice(PRIMES)
     if suite == "train":
         makers = rng.sample(TRAIN_KINDS, rng.randint(3, 5))
         required: list = []
-    elif suite == "wide":
-        makers = rng.sample(WIDE_KINDS, rng.randint(3, 5))
+    elif suite in ("wide", "broad"):
+        makers = rng.sample(WIDE_KINDS if suite == "wide" else BROAD_KINDS, rng.randint(3, 5))
         required = []
-    elif suite == "heldout":
-        required = rng.sample(HELDOUT_KINDS, rng.randint(1, 2))
+    elif suite in ("heldout", "final"):
+        required = rng.sample(HELDOUT_KINDS if suite == "heldout" else FINAL_KINDS, rng.randint(1, 2))
         makers = required + rng.sample(TRAIN_KINDS, rng.randint(2, 3))
         rng.shuffle(makers)
     else:
@@ -807,7 +1567,7 @@ def make_instance(seed: int, suite: str = "train", steps: int | None = None) -> 
         task = f"Using the library, {goals[0]}. Submit the resulting integer."
     else:
         task = f"Step 1: using the library, {goals[0]}.\nStep 2: then {goals[1]}.\nSubmit the integer that step 2 produces."
-    prefix = {"train": "t", "heldout": "h", "wide": "w"}[suite]
+    prefix = {"train": "t", "heldout": "h", "wide": "w", "broad": "b", "final": "f"}[suite]
     return {
         "id": f"{prefix}{seed}", "seed": seed, "suite": suite, "library": ctx.lib, "source": "", "files": files,
         "task": task, "answer": int(answer), "solution": "\n".join(lines),

@@ -143,10 +143,63 @@ def details_code(lib: str, names: list[str], facts: dict[str, str], define: bool
     picked = ", ".join(f"{lib}.{name}" for name in names)
     helper = f"{DESCRIBE_HELPER}\n\n" if define else ""
     return (
-        f"# From the overview, the names this task needs:\n{why}\n"
+        f"# From the overview, the names this task may need (reading one too many costs less than missing one):\n{why}\n"
         f"# Read their full documentation before using them.\n"
         f"{helper}for obj in ({picked},):\n    describe(obj)"
     )
+
+
+STOP_WORDS = set("a an the of to in for with and or from by on is it its as at be this that one each into not no all any".split())
+
+
+def near_candidate(task: str, names: list[str], facts: dict[str, str]) -> str | None:
+    """A name from the overview that the task does not need but whose summary reads close to it: the expert
+    reads it too, and then says it is not needed, so that reading candidates and choosing among them is shown."""
+    def words(text: str) -> set[str]:
+        return {w for w in re.findall(r"[a-z]{3,}", text.lower())} - STOP_WORDS
+
+    target = words(task) | set().union(*(words(facts.get(name, "")) for name in names))
+    best, best_score = None, 1
+    for name, fact in sorted(facts.items()):
+        if name in names or fact.startswith("=") or "Removed in" in fact or "Raised" in fact or "(no docstring)" in fact:
+            continue
+        score = len(words(fact) & target)
+        if score > best_score:
+            best, best_score = name, score
+    return best
+
+
+def unused_notes(lib: str, docs: str, code: str, extra: str | None = None) -> str:
+    """What the session read in full and the solution does not use, each with the line that documents it."""
+    notes = []
+    for block in re.split(r"^=+$", docs, flags=re.M):
+        lines = [line for line in block.splitlines() if line.strip()]
+        if not lines:
+            continue
+        top = re.match(r"\w+", lines[0])
+        if not top:
+            continue
+        members = [re.match(r"^  \.(\w+)(\(.*?\))?(?: \[property\])? -- (.*)$", line) for line in lines[1:]]
+        members = [m for m in members if m]
+        used_top = re.search(rf"\b{re.escape(top.group(0))}\b", code) is not None
+        used = [m for m in members if re.search(rf"\b{re.escape(m.group(1))}\b", code)]
+        mentioned = set(re.findall(r"\.(\w+)", block))
+        if not used_top and not used and any(re.search(rf"\.{re.escape(name)}\b", code) for name in mentioned):
+            continue  # used through attributes that its documentation names
+        if not used_top and not used:
+            # A class that the code never names is usually what a factory returns: only a class read as an
+            # extra candidate is reported; functions and constants read and left out always are.
+            if top.group(0)[0].isupper() and top.group(0) != extra:
+                continue
+            summary = lines[1].strip() if len(lines) > 1 else ""
+            notes.append(f"#   {top.group(0)} -- {summary[:90]}")
+            continue
+        for m in members:
+            if m not in used:
+                notes.append(f"#   .{m.group(1)} of {top.group(0)} -- {m.group(3)[:90]}")
+    if not notes:
+        return ""
+    return "# Read above, checked against the task, and not needed for it:\n" + "\n".join(notes) + "\n"
 
 
 def call_plan(lib: str, code: str) -> str:
@@ -346,10 +399,16 @@ def expert_trajectory(instance: dict, backend: str = "local", mistake: bool = Fa
                 seen += listing(f"{note}overview({lib}.{sub})", f"{lib}.{sub}")
             names = [name for group in instance["relevant"] for name in group]
             facts = read_overview(lib, seen)
-            docs = step(details_code(lib, names, facts))
+            read = list(names)
+            extra = near_candidate(instance["task"], names, facts) if rng.random() < 0.6 else None
+            if extra:
+                read.insert(rng.randrange(len(read) + 1), extra)
+            docs = step(details_code(lib, read, facts))
             if docs is None:
                 # Too long for one reply: one name per call; the first call also defines the helper.
-                docs = "\n".join(step(details_code(lib, [name], facts, define=index == 0), allow_clip=True) for index, name in enumerate(names))
+                docs = "\n".join(step(details_code(lib, [name], facts, define=index == 0), allow_clip=True) for index, name in enumerate(read))
+            solution_code = re.sub(r"\bL\.", f"{lib}.", instance["solution"])
+            leftover = unused_notes(lib, docs, solution_code, extra.split(".")[-1] if extra else None)
             probes = [re.sub(r"\bL\.", f"{lib}.", probe) for probe in instance.get("probes", []) if probe]
             if probes:
                 docs += "\n" + step("# The documentation says the entries are only available at run time: ask the library.\n" + "\n".join(probes))
@@ -372,8 +431,8 @@ def expert_trajectory(instance: dict, backend: str = "local", mistake: bool = Fa
                 output = step("# Corrected with what the check showed.\n" + good)
                 break
             if planned is None:
-                for block in solve_blocks(instance, rng, docs=docs):
-                    output = step(block)
+                for index, block in enumerate(solve_blocks(instance, rng, docs=docs)):
+                    output = step((leftover if index == 0 else "") + block)
             for name in names:
                 if name.split(".")[-1] not in seen:
                     raise RuntimeError(f"{instance['id']}: {name} is missing from the overview")

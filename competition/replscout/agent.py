@@ -126,7 +126,7 @@ def run_episode(
     seen_code: set[str] = set()
     seed_key = "random_seed" if "mistral.ai" in base_url else "seed"
     started = time.time()
-    with ReplSession(instance["library"], instance["source"], backend=backend, files=instance.get("files")) as repl:
+    with ReplSession(instance["library"], instance["source"], backend=backend, files=instance.get("files"), image=instance.get("image")) as repl:
         for _ in range(max_turns):
             payload = {
                 "model": model, "messages": messages, "tools": TOOLS, "tool_choice": "auto",

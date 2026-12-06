@@ -1,0 +1,17 @@
+bidict==0.24.1
+bigtree==1.5.3
+boltons==26.2.0
+croniter==7.0.0
+glom==25.12.0
+inflect==7.6.0
+intervaltree==3.2.1
+multiset==3.2.0
+natsort==8.4.0
+ordered-set==4.1.0
+parse==1.22.4
+portion==2.6.3
+pyrsistent==0.20.0
+quantiphy==2.23
+sqids==0.5.2
+textdistance==4.6.3
+whenever==0.11.0

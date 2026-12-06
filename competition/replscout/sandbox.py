@@ -26,7 +26,7 @@ class SandboxError(RuntimeError):
 
 
 class ReplSession:
-    def __init__(self, library: str, source: str, backend: str = "docker", files: dict[str, str] | None = None):
+    def __init__(self, library: str, source: str, backend: str = "docker", files: dict[str, str] | None = None, image: str | None = None):
         self.backend = backend
         self.dir = Path(tempfile.mkdtemp(prefix="replscout-"))
         os.chmod(self.dir, 0o755)
@@ -47,7 +47,7 @@ class ReplSession:
                 "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                 "-v", f"{self.dir}:/opt/replscout:ro", "-w", "/work",
                 "-e", "PYTHONPATH=/opt/replscout/lib", "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "HOME=/work",
-                DOCKER_IMAGE, "python3", "-u", "/opt/replscout/repl_server.py",
+                image or DOCKER_IMAGE, "python3", "-u", "/opt/replscout/repl_server.py",
             ]
             env = None
         elif backend == "local":
