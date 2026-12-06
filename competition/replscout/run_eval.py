@@ -64,7 +64,7 @@ def main() -> None:
     parser.add_argument("--out", required=True)
     parser.add_argument("--base-url", default="https://api.mistral.ai/v1")
     parser.add_argument("--api-key-env", default="MISTRAL_API_KEY")
-    parser.add_argument("--backend", choices=["docker", "local"], default="docker")
+    parser.add_argument("--backend", choices=["docker", "baseten", "local"], default="docker")
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--max-turns", type=int, default=12)
     parser.add_argument("--temperature", type=float, default=0.0)

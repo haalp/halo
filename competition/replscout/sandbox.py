@@ -1,7 +1,12 @@
 """One REPL session per episode: a repl_server.py process with the task's library importable.
 
 `docker` runs the server in a throwaway container with no network, a read-only root and small limits;
+`baseten` runs it in a Baseten sandbox (one per episode, deleted at the end), reached over HTTP;
 `local` runs it as a plain subprocess and is for trusted code only (the generator's own tests).
+
+The Baseten backend needs BASETEN_API_KEY. Its sandboxes are isolated from this machine but do have outbound
+network unless REPLSCOUT_BASETEN_IMAGE names an image and policy that say otherwise: `docker` is the stricter one.
+`python sandbox.py --sweep` deletes any sandbox this module left behind.
 """
 
 from __future__ import annotations
@@ -12,6 +17,10 @@ import select
 import shutil
 import subprocess
 import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -21,8 +30,52 @@ STARTUP_SECONDS = 60
 GRACE_SECONDS = 8
 
 
+BASETEN_API = "https://api.baseten.co/v1"
+BASETEN_PORT = 8811
+_token: dict = {"value": "", "until": 0.0}
+_token_lock = threading.Lock()
+
+
 class SandboxError(RuntimeError):
     """The sandbox itself failed; never the model's code."""
+
+
+def _http(method: str, url: str, bearer: str, body: dict | None = None, timeout: float = 60.0):
+    request = urllib.request.Request(
+        url, method=method, data=json.dumps(body).encode() if body is not None else None,
+        headers={"Authorization": f"Bearer {bearer}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as error:
+        raise SandboxError(f"{method} {url.split('?')[0]}: HTTP {error.code} {error.read().decode(errors='replace')[:300]}") from None
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        raise SandboxError(f"{method} {url.split('?')[0]}: {error}") from None
+
+
+def _baseten_token() -> str:
+    """A sandbox access token, minted from the API key and reused until shortly before it expires (two hours)."""
+    with _token_lock:
+        if time.time() > _token["until"]:
+            key = os.environ.get("BASETEN_API_KEY", "")
+            if not key:
+                raise SandboxError("BASETEN_API_KEY is not set")
+            _token["value"] = _http("POST", f"{BASETEN_API}/token", key, {"scopes": ["sandboxes"]})["token"]
+            _token["until"] = time.time() + 90 * 60
+        return _token["value"]
+
+
+def sweep() -> int:
+    """Delete every sandbox whose name starts with replscout-. Returns how many were asked to go."""
+    token = _baseten_token()
+    listed = _http("GET", f"{BASETEN_API}/sandboxes/instances", token)
+    records = listed if isinstance(listed, list) else next((v for v in listed.values() if isinstance(v, list)), [])
+    names = [r["name"] for r in records if r.get("name", "").startswith("replscout-") and r.get("status") not in ("TERMINATED", "DELETING")]
+    for name in names:
+        _http("DELETE", f"{BASETEN_API}/sandboxes/instances/{name}", token)
+    return len(names)
 
 
 class ReplSession:
@@ -50,6 +103,10 @@ class ReplSession:
                 image or DOCKER_IMAGE, "python3", "-u", "/opt/replscout/repl_server.py",
             ]
             env = None
+        elif backend == "baseten":
+            self.process = None
+            self._start_baseten(image)
+            return
         elif backend == "local":
             command = ["python3", "-u", str(self.dir / "repl_server.py")]
             env = {**os.environ, "PYTHONPATH": str(self.dir / "lib"), "PYTHONDONTWRITEBYTECODE": "1"}
@@ -61,6 +118,31 @@ class ReplSession:
         )
         ready = self._read(STARTUP_SECONDS)
         if not ready.get("ready"):
+            raise SandboxError(f"REPL did not start: {ready}")
+
+    def _start_baseten(self, image: str | None) -> None:
+        token = _baseten_token()
+        body = {"name": self.name, "memory": 1024, "cpu": 1, "labels": {"project": "replscout"}}
+        image = os.environ.get("REPLSCOUT_BASETEN_IMAGE") or (image if image and image.startswith("sandbox/") else None)
+        if image:
+            body["image"] = image
+        try:
+            record = _http("POST", f"{BASETEN_API}/sandboxes/instances", token, body, timeout=180)
+            self.url = record["url"].rstrip("/")
+            for path in sorted(p for p in self.dir.rglob("*") if p.is_file()):
+                relative = path.relative_to(self.dir).as_posix()
+                _http("PUT", f"{self.url}/filesystem//opt/replscout/{relative}", token, {"content": path.read_text()})
+            _http("PUT", f"{self.url}/filesystem//opt/replscout/repl_http.py", token, {"content": (HERE / "repl_http.py").read_text()})
+            _http("POST", f"{self.url}/process", token, {
+                "command": f"cd /tmp && PYTHONPATH=/opt/replscout/lib PYTHONDONTWRITEBYTECODE=1 python3 -u /opt/replscout/repl_http.py {BASETEN_PORT}",
+                "name": "repl", "keepAlive": True, "waitForPorts": [BASETEN_PORT],
+            }, timeout=STARTUP_SECONDS)
+            ready = _http("GET", f"{self.url}/port/{BASETEN_PORT}/", token)
+        except SandboxError:
+            self.close()
+            raise
+        if not ready.get("ready"):
+            self.close()
             raise SandboxError(f"REPL did not start: {ready}")
 
     def _read(self, timeout: float) -> dict:
@@ -75,6 +157,12 @@ class ReplSession:
 
     def run(self, code: str, timeout: float = 10.0) -> tuple[str, bool]:
         """Execute code in the session. Returns (output, failed)."""
+        if self.backend == "baseten":
+            try:
+                reply = _http("POST", f"{self.url}/port/{BASETEN_PORT}/", _baseten_token(), {"code": code, "timeout": timeout}, timeout=timeout + GRACE_SECONDS + 10)
+            except SandboxError:
+                return "The REPL process died (out of memory or killed). Its state is lost.", True
+            return reply["output"], bool(reply["error"])
         try:
             self.process.stdin.write((json.dumps({"code": code, "timeout": timeout}) + "\n").encode())
             self.process.stdin.flush()
@@ -85,6 +173,13 @@ class ReplSession:
         return reply["output"], bool(reply["error"])
 
     def close(self) -> None:
+        if self.backend == "baseten":
+            try:
+                _http("DELETE", f"{BASETEN_API}/sandboxes/instances/{self.name}", _baseten_token())
+            except SandboxError:
+                pass  # `python sandbox.py --sweep` removes what is left
+            shutil.rmtree(self.dir, ignore_errors=True)
+            return
         if self.process.poll() is None:
             if self.backend == "docker":
                 subprocess.run(["docker", "kill", self.name], capture_output=True)
@@ -105,3 +200,10 @@ class ReplSession:
 
     def __exit__(self, *exc):
         self.close()
+
+
+if __name__ == "__main__":
+    import sys
+
+    if "--sweep" in sys.argv:
+        print(f"asked {sweep()} sandbox(es) to stop")
