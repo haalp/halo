@@ -26,13 +26,17 @@ class SandboxError(RuntimeError):
 
 
 class ReplSession:
-    def __init__(self, library: str, source: str, backend: str = "docker"):
+    def __init__(self, library: str, source: str, backend: str = "docker", files: dict[str, str] | None = None):
         self.backend = backend
         self.dir = Path(tempfile.mkdtemp(prefix="replscout-"))
         os.chmod(self.dir, 0o755)
         (self.dir / "lib").mkdir()
         if source:
             (self.dir / "lib" / f"{library}.py").write_text(source)
+        for relative, content in (files or {}).items():
+            target = self.dir / "lib" / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content)
         shutil.copy(HERE / "repl_server.py", self.dir / "repl_server.py")
         self.name = f"replscout-{uuid.uuid4().hex[:12]}"
         if backend == "docker":

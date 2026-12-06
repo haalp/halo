@@ -126,7 +126,7 @@ def run_episode(
     seen_code: set[str] = set()
     seed_key = "random_seed" if "mistral.ai" in base_url else "seed"
     started = time.time()
-    with ReplSession(instance["library"], instance["source"], backend=backend) as repl:
+    with ReplSession(instance["library"], instance["source"], backend=backend, files=instance.get("files")) as repl:
         for _ in range(max_turns):
             payload = {
                 "model": model, "messages": messages, "tools": TOOLS, "tool_choice": "auto",
@@ -193,6 +193,12 @@ def run_episode(
                 messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "name": name or "", "content": output})
             if done:
                 break
+        if instance.get("must_call"):
+            # A task whose answer does not need the library: did the model call what the task named?
+            lib = instance["library"]
+            output, _ = repl.run(f"import {lib} as _lib\nprint(sorted(name for name, count in _lib._calls.items() if count))")
+            record["used_library"] = all(repr(name) in output for name in instance["must_call"])
+    record["strict_success"] = bool(record["success"] and record.get("used_library", True))
     record["seconds"] = round(time.time() - started, 1)
     record["messages"] = messages
     return record

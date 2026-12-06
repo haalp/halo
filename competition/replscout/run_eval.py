@@ -18,8 +18,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-import known
-import libgen
+import suites
 from agent import CONDITIONS, run_episode
 
 
@@ -33,6 +32,7 @@ def summarize(records: list[dict]) -> dict:
     return {
         "episodes": n,
         "success": round(sum(r["success"] for r in records) / n, 3),
+        "strict_success": round(sum(r.get("strict_success", r["success"]) for r in records) / n, 3),
         "success_1step": rate([r for r in records if r["steps"] == 1]),
         "success_2step": rate([r for r in records if r["steps"] == 2]),
         "submitted": round(sum(r["submitted"] is not None for r in records) / n, 3),
@@ -60,7 +60,7 @@ def main() -> None:
     parser.add_argument("--model", required=True)
     parser.add_argument("--condition", choices=sorted(CONDITIONS), default="bare")
     parser.add_argument("--seeds", default="1000:1100", help="start:end of the instance seeds, end excluded")
-    parser.add_argument("--suite", choices=["lib", "known"], default="lib", help="lib: generated never-seen libraries; known: standard-library modules")
+    parser.add_argument("--suite", choices=sorted(suites.SUITES), default="lib", help="which tasks: see suites.py")
     parser.add_argument("--out", required=True)
     parser.add_argument("--base-url", default="https://api.mistral.ai/v1")
     parser.add_argument("--api-key-env", default="MISTRAL_API_KEY")
@@ -83,14 +83,13 @@ def main() -> None:
             sys.exit(f"{args.api_key_env} is not set")
         start, end = map(int, args.seeds.split(":"))
         finished = {key(r) for r in mine if not r["end"].startswith("model_error")}
-        prefix = "s" if args.suite == "lib" else "k"
-        make_instance = libgen.make_instance if args.suite == "lib" else known.make_instance
+        prefix = {"lib": "s", "known": "k", "mix": "t", "heldout": "h", "renamed": "r", "renamed-train": "r"}[args.suite]
         todo = [s for s in range(start, end) if (f"{prefix}{s}", args.model, args.condition) not in finished]
         lock = threading.Lock()
 
         def work(seed: int) -> dict:
             return run_episode(
-                make_instance(seed), model=args.model, base_url=args.base_url, api_key=api_key,
+                suites.make_instance(args.suite, seed), model=args.model, base_url=args.base_url, api_key=api_key,
                 condition=args.condition, backend=args.backend, max_turns=args.max_turns,
                 temperature=args.temperature, seed=args.sample_seed,
             )

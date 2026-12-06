@@ -96,8 +96,15 @@ def check(size: str = "3b", show: int = 2, sample: int = 1500) -> None:
 
 
 @app.function(image=image, gpu="H100", volumes={"/mnt/halo": volume}, secrets=secrets, timeout=4 * 3600)
-def train(size: str = "3b", run: str = "v1", epochs: float = 2.0, max_steps: int = -1, max_length: int = 4096) -> int:
-    """LoRA SFT on the expert trajectories; the adapter is saved on the volume."""
+def train(
+    size: str = "3b", run: str = "v1", epochs: float = 2.0, max_steps: int = -1, max_length: int = 4096,
+    dataset: str = DATASET, last_turn_only: bool = False,
+) -> int:
+    """LoRA SFT on the expert trajectories; the adapter is saved on the volume.
+
+    `last_turn_only` is for a dataset with one row per assistant turn: only the turn a row ends on trains,
+    so a row may hold a wrong call earlier on as context without teaching it.
+    """
     prepare_dirs()
     import whitehalo as wh
 
@@ -106,6 +113,7 @@ def train(size: str = "3b", run: str = "v1", epochs: float = 2.0, max_steps: int
         "tools_field": "tools",
         "assistant_message_template": MARKER,
         "train_on_completions_only": True,
+        "train_on_last_assistant_only": last_turn_only,
         "use_liger_kernel": False,
         "use_peft": True,
         "lora_r": 64,
@@ -136,7 +144,7 @@ def train(size: str = "3b", run: str = "v1", epochs: float = 2.0, max_steps: int
     config = wh.InlineConfig(
         model_name_or_path=MODELS[size],
         output_dir=Path(f"/mnt/halo/checkpoints/replscout-{size}-{run}"),
-        dataset=(f"{DATASET}@train",),
+        dataset=(f"{dataset}@train",),
         extra=tuple(wh.ConfigEntry(key=key, value=value) for key, value in entries.items()),
     )
     result = wh.sft(config)
