@@ -31,7 +31,8 @@ class ReplSession:
         self.dir = Path(tempfile.mkdtemp(prefix="replscout-"))
         os.chmod(self.dir, 0o755)
         (self.dir / "lib").mkdir()
-        (self.dir / "lib" / f"{library}.py").write_text(source)
+        if source:
+            (self.dir / "lib" / f"{library}.py").write_text(source)
         shutil.copy(HERE / "repl_server.py", self.dir / "repl_server.py")
         self.name = f"replscout-{uuid.uuid4().hex[:12]}"
         if backend == "docker":

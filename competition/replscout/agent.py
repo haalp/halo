@@ -143,7 +143,8 @@ def run_episode(
             message = reply["choices"][0]["message"]
             calls = message.get("tool_calls") or []
             record["turns"] += 1
-            assistant = {"role": "assistant", "content": message.get("content") or ""}
+            # An assistant turn with neither text nor a call is refused by the Mistral API on the next request.
+            assistant = {"role": "assistant", "content": message.get("content") or ("" if calls else "(empty reply)")}
             if calls:
                 assistant["tool_calls"] = calls
             messages.append(assistant)

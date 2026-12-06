@@ -61,6 +61,7 @@ class Feature:
     summary: dict[str, str]  # public name -> one-line summary, for the module overview
     make_task: callable  # (rng, link) -> (goal text, reference code that ends in an int expression)
     extra_doc: str = ""  # facts only reachable at run time, added to the reference in the docs condition
+    probe: str = ""  # code that asks the library for those facts, written against the alias L
 
 
 @dataclass
@@ -426,7 +427,8 @@ def {getter}(name):
 
     extra_doc = "Registered transforms:\n" + "\n".join(f'  "{k}": {t[0]}' for k, t in sorted(zip(keys, transforms)))
     summary = {lister: "names of the registered transforms", describe: "what a registered transform does", getter: "a registered transform as a callable"}
-    return Feature("registry", source, summary, make_task, extra_doc)
+    probe = f"for name in L.{lister}():\n    print(name, \"->\", L.{describe}(name))"
+    return Feature("registry", source, summary, make_task, extra_doc, probe)
 
 
 FEATURES = [feature_reducer, feature_window, feature_session, feature_units, feature_token, feature_registry]
@@ -550,6 +552,9 @@ def make_instance(seed: int, steps: int | None = None) -> dict:
         "solution": solution,
         "api_reference": api_reference(module, library["features"]),
         "kinds": [f.kind for f in used],
+        "relevant": [sorted(f.summary) for f in used],
+        "probes": [f.probe for f in used],
+        "summaries": {name: text for f in used for name, text in f.summary.items()},
         "steps": steps,
         "helpful_errors": library["helpful"],
         "public_names": len(module.__all__),
