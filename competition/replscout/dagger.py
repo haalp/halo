@@ -183,6 +183,17 @@ def second_correction(record: dict, instance: dict, backend: str) -> dict | None
             return output
 
         lead = f"# {error_line}\n# Starting the search over would spend the calls that are left. "
+        missing_name = re.search(r"module '([\w.]+)' has no attribute '(\w+)'", error_line)
+        if missing_name and missing_name.group(1).split(".")[0] == lib:
+            module, wrong = missing_name.groups()
+            parts = sorted({p.lower() for p in re.split(r"(?<=[a-z])(?=[A-Z])|_", wrong) if len(p) > 2})
+            step(
+                f"{lead}{wrong} is not in this version of {module}, however familiar it looks. Find what is there under a similar name.\n"
+                f"import difflib\nimport {module}\nnames = [n for n in dir({module}) if not n.startswith('_')]\n"
+                f"print(difflib.get_close_matches({wrong!r}, names, n=6, cutoff=0.3))\n"
+                f"print([n for n in names if any(part in n.lower() for part in {parts!r})])"
+            )
+            lead = "# "
         setup_imports = "".join(f"import {module}\n" for module in [lib] + submodules)
         helper = "" if has_helper else f"import inspect\n\n{DESCRIBE_HELPER}\n\n"
         if owners:
@@ -226,12 +237,22 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--suite", default="real-train", help="the suite the records are of")
     parser.add_argument("--round", type=int, default=1, help="2: the records are of a model trained on round 1 (see second_correction)")
+    parser.add_argument("--keep-successes", action="store_true", help="instead of corrections: keep the model's own successful episodes (rejection sampling), at most --max-calls python calls, no call repeated")
+    parser.add_argument("--max-calls", type=int, default=7)
     parser.add_argument("--max-direct", type=int, default=100000, help="keep at most this many of the model's own clean solutions")
     args = parser.parse_args()
     records = [json.loads(line) for line in Path(args.records).read_text().splitlines()]
 
     def work(record: dict) -> dict | None:
         instance = suites.make_instance(args.suite, int(record["id"][1:]))
+        if args.keep_successes:
+            if record["success"] and record["end"] == "submitted" and record["python_calls"] <= args.max_calls and record["repeated_calls"] == 0 and record["bad_tool_calls"] == 0:
+                try:
+                    messages = [clean(m) for m in record["messages"]]
+                except (KeyError, ValueError, json.JSONDecodeError):
+                    return None
+                return {"id": instance["id"] + "-own", "messages": messages, "kind": "recovered" if record["failed_calls"] else "direct", "kinds": instance["kinds"]}
+            return None
         try:
             if args.round == 1 and record["success"] and record["failed_calls"] == 0 and record["python_calls"] <= 3 and record["end"] == "submitted":
                 return {"id": instance["id"] + "-own", "messages": [clean(m) for m in record["messages"]], "kind": "direct", "kinds": instance["kinds"]}
@@ -249,7 +270,7 @@ def main() -> None:
         rows = [row for row in pool.map(work, records) if row]
     direct = [row for row in rows if row["kind"] == "direct"]
     random.Random(0).shuffle(direct)
-    rows = [row for row in rows if row["kind"] == "corrected"] + direct[: args.max_direct]
+    rows = [row for row in rows if row["kind"] in ("corrected", "recovered")] + direct[: args.max_direct]
     random.Random(1).shuffle(rows)
     with open(args.out, "w") as sink:
         for row in rows:
@@ -257,7 +278,7 @@ def main() -> None:
                 if message["role"] == "tool" and len(message["content"]) > 4000:
                     message["content"] = message["content"][:3000] + "\n...\n" + message["content"][-800:]
             sink.write(json.dumps({"id": row["id"], "suite": "real-" + row["kind"], "steps": 1, "kinds": ",".join(row["kinds"]), "messages": json.dumps(row["messages"]), "tools": json.dumps(TOOLS)}) + "\n")
-    counts = {kind: sum(row["kind"] == kind for row in rows) for kind in ("corrected", "direct")}
+    counts = {kind: sum(row["kind"] == kind for row in rows) for kind in ("corrected", "recovered", "direct")}
     print(f"{len(records)} records -> {counts} rows -> {args.out}", file=sys.stderr)
 
 
