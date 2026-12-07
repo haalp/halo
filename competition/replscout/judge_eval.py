@@ -1,19 +1,22 @@
-"""Score one model on the generated-library suites, for one seed. The eval_command of submission.yaml.
+"""Score one model on the four test suites, for one seed. The eval_command of submission.yaml.
 
     python competition/replscout/judge_eval.py --model <Hub ID or path> --seed 1      (seeds 1, 2, 3)
 
-It starts `vllm serve` for the model on this machine (or uses --base-url), runs three suites of 100 tasks each,
-prints one JSON line with the scores, and stops the server. Seed N picks the N-th block of 100 tasks of each
-suite, so seeds 1 to 3 are disjoint task sets; decoding is greedy.
+It starts `vllm serve` for the model on this machine (or uses --base-url), runs four suites, prints one JSON line
+with the scores, and stops the server. Seed N picks the N-th block of tasks of each suite (100 tasks per block of
+a generated suite, a third of the 280 real-package tasks), so seeds 1 to 3 are disjoint task sets; decoding is greedy.
 
   final     generated libraries of four kinds that no training row has          success
   heldout   generated libraries of three kinds that no training row has         success
   renamed   stdlib functions under random names; correct AND the renamed
             functions were really called                                        strict success
+  real      17 real PyPI packages (35 task templates) that no training row
+            uses (realtest2.py)                                                 success
 
 The model's code runs in a separate Python process per task (`--backend local`, the default here, because the
 judges' container has no Docker) with a time limit per call; `--backend docker` isolates it in a container
-without network. The suite on real PyPI packages needs those packages and is in eval_final.sh instead.
+without network. The real packages need no installing: their pinned pure-Python wheels are in vendor/realtest2
+and are unpacked once into ~/.cache/replscout (vendor.py); the answers were checked to be the same as with pip.
 Needs: vllm on PATH (the Halo vLLM image has it) and one GPU with 24 GB or more.
 """
 
@@ -31,8 +34,9 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SUITES = {"final": 7000, "heldout": 3100, "renamed": 4100}
+SUITES = {"final": 7000, "heldout": 3100, "renamed": 4100, "real": None}
 TASKS = 100
+REAL_BLOCKS = [(10000, 10093), (10093, 10186), (10186, 10280)]  # suite real-test2
 
 
 def wait_ready(url: str, key: str, server: subprocess.Popen, limit: float = 1200) -> None:
@@ -81,12 +85,16 @@ def main() -> None:
     scores = {}
     try:
         for suite, first in SUITES.items():
-            start = first + TASKS * (args.seed - 1)
-            end = start + args.tasks
+            if suite == "real":
+                start, end = REAL_BLOCKS[args.seed - 1]
+                end = min(end, start + args.tasks)
+            else:
+                start = first + TASKS * (args.seed - 1)
+                end = start + args.tasks
             path = out / f"{suite}-seed{args.seed}.jsonl"
             subprocess.run([
                 sys.executable, str(HERE / "run_eval.py"), "--model", args.served_name, "--condition", "bare",
-                "--suite", suite, "--seeds", f"{start}:{end}", "--base-url", url, "--api-key-env", key_env,
+                "--suite", "real-test2" if suite == "real" else suite, "--seeds", f"{start}:{end}", "--base-url", url, "--api-key-env", key_env,
                 "--backend", args.backend, "--concurrency", str(args.concurrency), "--out", str(path),
             ], check=True, stdout=subprocess.DEVNULL)
             records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]

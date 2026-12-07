@@ -236,3 +236,33 @@ def upload(model: str, repo: str, private: bool = True) -> str:
                                commit_message=f"{model}: merged LoRA weights (Halo SFT)")
     print(commit.commit_url)
     return commit.oid
+
+
+@app.function(image=image, volumes={"/mnt/halo": volume}, secrets=secrets, timeout=3600, cpu=8, memory=65536)
+def merge_scaled(size: str = "8b", run: str = "v10", checkpoint: str = "", scale: float = 0.5) -> int:
+    """Merge a run's LoRA adapter at a fraction of its strength (WiSE-FT style interpolation between the base model
+    and the fine-tuned one): the adapter's lora_alpha is multiplied by `scale` in a copy, then merged as usual."""
+    import json
+    import shutil
+    import subprocess
+
+    prepare_dirs()
+    adapter = Path(f"/mnt/halo/checkpoints/replscout-{size}-{run}") / checkpoint
+    scaled = Path(f"/mnt/halo/checkpoints/replscout-{size}-{run}-x{int(scale * 100)}") / checkpoint
+    if scaled.exists():
+        shutil.rmtree(scaled)
+    shutil.copytree(adapter, scaled)
+    config_path = scaled / "adapter_config.json"
+    config = json.loads(config_path.read_text())
+    config["lora_alpha"] = config["lora_alpha"] * scale
+    if config.get("alpha_pattern"):
+        config["alpha_pattern"] = {k: v * scale for k, v in config["alpha_pattern"].items()}
+    config_path.write_text(json.dumps(config, indent=2))
+    name = f"replscout-{size}-{run}-x{int(scale * 100)}" + (f"-{checkpoint}" if checkpoint else "")
+    output = Path("/mnt/halo/merged") / name
+    code = subprocess.run(
+        ["python", "scripts/after_training/merge_peft_adapters.py", "--adapter_dir", str(scaled), "--output_dir", str(output)]
+    ).returncode
+    print("merged:", name, "lora_alpha", config["lora_alpha"], "code", code)
+    volume.commit()
+    return code

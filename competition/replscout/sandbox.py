@@ -25,6 +25,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+import vendor
+
 HERE = Path(__file__).resolve().parent
 DOCKER_IMAGE = os.environ.get("REPLSCOUT_IMAGE", "python:3.12-alpine")
 STARTUP_SECONDS = 60
@@ -36,6 +38,7 @@ BASETEN_API = "https://api.baseten.co/v1"
 # Baseten sandbox (installed there when the sandbox starts).
 REQUIREMENTS = {
     "replscout-real:1": "realpkg_requirements.txt", "replscout-realtest:1": "realtest_requirements.txt",
+    "replscout-realtest2:1": "realtest2_requirements.txt",
     "replscout-realtrain:1": "realtrain_requirements.txt", "replscout-realtrain2:1": "realtrain2_requirements.txt",
     "replscout-realtrain3:1": "realtrain3_requirements.txt",
 }
@@ -129,7 +132,10 @@ class ReplSession:
             return
         elif backend == "local":
             command = ["python3", "-u", str(self.dir / "repl_server.py")]
-            env = {**os.environ, "PYTHONPATH": str(self.dir / "lib"), "PYTHONDONTWRITEBYTECODE": "1"}
+            path = [str(self.dir / "lib")]
+            if image in vendor.IMAGES:  # real packages from pinned wheels kept in the repository (vendor.py)
+                path.append(str(vendor.site_dir(vendor.IMAGES[image])))
+            env = {**os.environ, "PYTHONPATH": os.pathsep.join(path), "PYTHONDONTWRITEBYTECODE": "1"}
         else:
             raise ValueError(f"unknown sandbox backend {backend!r}")
         self.process = subprocess.Popen(
