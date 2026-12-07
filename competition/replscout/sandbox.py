@@ -16,6 +16,7 @@ import os
 import select
 import shutil
 import subprocess
+import random
 import tempfile
 import threading
 import time
@@ -31,6 +32,13 @@ GRACE_SECONDS = 8
 
 
 BASETEN_API = "https://api.baseten.co/v1"
+# Sandbox images of the real-package suites, and the pinned requirements that make the same environment in a
+# Baseten sandbox (installed there when the sandbox starts).
+REQUIREMENTS = {
+    "replscout-real:1": "realpkg_requirements.txt", "replscout-realtest:1": "realtest_requirements.txt",
+    "replscout-realtrain:1": "realtrain_requirements.txt", "replscout-realtrain2:1": "realtrain2_requirements.txt",
+    "replscout-realtrain3:1": "realtrain3_requirements.txt",
+}
 BASETEN_PORT = 8811
 _token: dict = {"value": "", "until": 0.0}
 _token_lock = threading.Lock()
@@ -55,6 +63,18 @@ def _http(method: str, url: str, bearer: str, body: dict | None = None, timeout:
         raise SandboxError(f"{method} {url.split('?')[0]}: {error}") from None
 
 
+def _http_retry(method: str, url: str, bearer, body: dict | None = None, timeout: float = 60.0, tries: int = 40):
+    """_http, waiting and trying again while Baseten answers 429 (too many sandboxes at once, or too many calls).
+    `bearer` may be a function, so that a token minted while waiting is used."""
+    for attempt in range(tries):
+        try:
+            return _http(method, url, bearer() if callable(bearer) else bearer, body, timeout)
+        except SandboxError as error:
+            if "HTTP 429" not in str(error) or attempt == tries - 1:
+                raise
+            time.sleep(min(60, 5 + 5 * attempt) + random.random() * 5)
+
+
 def _baseten_token() -> str:
     """A sandbox access token, minted from the API key and reused until shortly before it expires (two hours)."""
     with _token_lock:
@@ -62,7 +82,7 @@ def _baseten_token() -> str:
             key = os.environ.get("BASETEN_API_KEY", "")
             if not key:
                 raise SandboxError("BASETEN_API_KEY is not set")
-            _token["value"] = _http("POST", f"{BASETEN_API}/token", key, {"scopes": ["sandboxes"]})["token"]
+            _token["value"] = _http_retry("POST", f"{BASETEN_API}/token", key, {"scopes": ["sandboxes"]})["token"]
             _token["until"] = time.time() + 90 * 60
         return _token["value"]
 
@@ -122,17 +142,27 @@ class ReplSession:
 
     def _start_baseten(self, image: str | None) -> None:
         token = _baseten_token()
+        # A sandbox left behind by a killed run lives a week by default: `python sandbox.py --sweep` removes them.
         body = {"name": self.name, "memory": 1024, "cpu": 1, "labels": {"project": "replscout"}}
-        image = os.environ.get("REPLSCOUT_BASETEN_IMAGE") or (image if image and image.startswith("sandbox/") else None)
-        if image:
-            body["image"] = image
+        custom = os.environ.get("REPLSCOUT_BASETEN_IMAGE") or (image if image and image.startswith("sandbox/") else None)
+        if custom:
+            body["image"] = custom
         try:
-            record = _http("POST", f"{BASETEN_API}/sandboxes/instances", token, body, timeout=180)
+            record = _http_retry("POST", f"{BASETEN_API}/sandboxes/instances", _baseten_token, body, timeout=180)
             self.url = record["url"].rstrip("/")
             for path in sorted(p for p in self.dir.rglob("*") if p.is_file()):
                 relative = path.relative_to(self.dir).as_posix()
                 _http("PUT", f"{self.url}/filesystem//opt/replscout/{relative}", token, {"content": path.read_text()})
             _http("PUT", f"{self.url}/filesystem//opt/replscout/repl_http.py", token, {"content": (HERE / "repl_http.py").read_text()})
+            requirements = REQUIREMENTS.get(image or "")
+            if requirements:
+                _http("PUT", f"{self.url}/filesystem//opt/replscout/requirements.txt", token, {"content": (HERE / requirements).read_text()})
+                done = _http("POST", f"{self.url}/process", token, {
+                    "command": "set -o pipefail; pip install -q --no-cache-dir --disable-pip-version-check --break-system-packages -r /opt/replscout/requirements.txt 2>&1 | tail -5",
+                    "waitForCompletion": True,
+                }, timeout=600)
+                if done.get("exitCode"):
+                    raise SandboxError(f"installing {requirements} failed: {(done.get('stdout') or '')[-400:]}")
             _http("POST", f"{self.url}/process", token, {
                 "command": f"cd /tmp && PYTHONPATH=/opt/replscout/lib PYTHONDONTWRITEBYTECODE=1 python3 -u /opt/replscout/repl_http.py {BASETEN_PORT}",
                 "name": "repl", "keepAlive": True, "waitForPorts": [BASETEN_PORT],

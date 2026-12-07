@@ -223,3 +223,16 @@ def serve(model: str, minutes: int = 90, max_model_len: int = 12288) -> None:
                     pass
             time.sleep(5)
     server.terminate()
+
+
+@app.function(image=image, volumes={"/mnt/halo": volume}, secrets=secrets, timeout=3 * 3600, cpu=4, memory=16384)
+def upload(model: str, repo: str, private: bool = True) -> str:
+    """Upload a merged model of the volume to a Hugging Face model repo (created private unless told otherwise)."""
+    from huggingface_hub import HfApi
+
+    api = HfApi()
+    api.create_repo(repo, repo_type="model", private=private, exist_ok=True)
+    commit = api.upload_folder(folder_path=f"/mnt/halo/merged/{model}", repo_id=repo, repo_type="model",
+                               commit_message=f"{model}: merged LoRA weights (Halo SFT)")
+    print(commit.commit_url)
+    return commit.oid
