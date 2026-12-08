@@ -131,11 +131,16 @@ class ReplSession:
             self._start_baseten(image)
             return
         elif backend == "local":
-            command = ["python3", "-u", str(self.dir / "repl_server.py")]
+            # One interpreter per package set where a job installed them in separate environments (hf_job.py).
+            python = os.environ.get("REPLSCOUT_PYTHON_" + "".join(c if c.isalnum() else "_" for c in (image or "")), "python3")
+            command = [python, "-u", str(self.dir / "repl_server.py")]
             path = [str(self.dir / "lib")]
             if image in vendor.IMAGES:  # real packages from pinned wheels kept in the repository (vendor.py)
                 path.append(str(vendor.site_dir(vendor.IMAGES[image])))
-            env = {**os.environ, "PYTHONPATH": os.pathsep.join(path), "PYTHONDONTWRITEBYTECODE": "1"}
+            # The model's code must not see this process's environment: it holds tokens (HF_TOKEN, API keys), and
+            # whatever the code prints ends up in records that are later published.
+            env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "PYTHONPATH": os.pathsep.join(path),
+                   "PYTHONDONTWRITEBYTECODE": "1", "HOME": str(self.dir), "LANG": "C.UTF-8"}
         else:
             raise ValueError(f"unknown sandbox backend {backend!r}")
         self.process = subprocess.Popen(

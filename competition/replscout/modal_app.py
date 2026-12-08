@@ -50,6 +50,8 @@ def prepare_dirs() -> None:
 
     for subdir in ("hf", "hf/datasets", "tmp", "checkpoints"):
         (Path("/mnt/halo") / subdir).mkdir(parents=True, exist_ok=True)
+    # whitehalo picks the largest mount as scratch; Modal now mounts a read-only debug shell, so name /tmp instead.
+    os.environ["HALO_SCRATCH"] = "/tmp"
     os.chdir("/workspace")
 
 

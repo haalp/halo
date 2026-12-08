@@ -111,11 +111,16 @@ def run_episode(
     seed: int = 0,
     max_tokens: int = 1024,
     code_timeout: float = 10.0,
+    prefix: list[dict] | None = None,
 ) -> dict:
+    """Run one task. With `prefix`, the episode continues from those messages (an earlier episode cut at some turn):
+    the prefix's python calls are run again in the fresh REPL first, so its state is the one the prefix saw, and
+    the turns of the prefix count against `max_turns`. branch.py uses this to sample several next turns from one
+    state of an episode."""
     user = f"A Python library named `{instance['library']}` is installed (import {instance['library']}).\n\n{instance['task']}"
     if condition == "docs":
         user += f"\n\nAPI reference of the library:\n```\n{instance['api_reference']}\n```"
-    messages = [{"role": "system", "content": CONDITIONS[condition]}, {"role": "user", "content": user}]
+    messages = [dict(m) for m in prefix] if prefix else [{"role": "system", "content": CONDITIONS[condition]}, {"role": "user", "content": user}]
     record = {
         "id": instance["id"], "model": model, "condition": condition, "steps": instance["steps"],
         "kinds": instance["kinds"], "expected": instance["answer"], "submitted": None, "success": False,
@@ -127,7 +132,17 @@ def run_episode(
     seed_key = "random_seed" if "mistral.ai" in base_url else "seed"
     started = time.time()
     with ReplSession(instance["library"], instance["source"], backend=backend, files=instance.get("files"), image=instance.get("image")) as repl:
-        for _ in range(max_turns):
+        done_turns = 0
+        for message in prefix or []:  # rebuild the REPL state the prefix saw
+            if message["role"] == "assistant":
+                done_turns += 1
+                for call in message.get("tool_calls") or []:
+                    arguments = parse_arguments((call.get("function") or {}).get("arguments"))
+                    if (call.get("function") or {}).get("name") == "python" and arguments and isinstance(arguments.get("code"), str):
+                        repl.run(arguments["code"], timeout=code_timeout)
+                        seen_code.add(arguments["code"].strip())
+        record["prefix_messages"] = len(prefix or [])
+        for _ in range(max_turns - done_turns):
             payload = {
                 "model": model, "messages": messages, "tools": TOOLS, "tool_choice": "auto",
                 "temperature": temperature, "max_tokens": max_tokens, seed_key: seed,
