@@ -2,7 +2,8 @@
 
 Written on 8 December, after the first real-package test (realtest.py) had been used to diagnose v14, and before any
 model was run on it. None of its packages is in realpkg.py, realtrain.py, realtrain2.py, realtrain3.py or realtest.py,
-and no row of any training set comes from it. It is run once per model for the report; nothing is tuned on it.
+and no row of any training set comes from it. It is run once per model for the report; nothing is tuned on it. Before any model ran on it, two task texts were
+reworded so that they read one way only (dmp_match, hyperlink_click); their answers did not change.
 """
 
 from __future__ import annotations
@@ -149,7 +150,7 @@ def dmp_match(rng):
     i = rng.randrange(len(word) - 1)
     typo = word[:i] + word[i + 1] + word[i] + word[i + 2:]
     loc = max(0, text.index(word) + rng.randint(-3, 3))
-    return "diff_match_patch", f"use the package's fuzzy matching (default settings) to find the best location of the pattern \"{typo}\" in the text \"{text}\", expected near position {loc}, and report that location multiplied by 10, plus the length of the text modulo 10", "_m = diff_match_patch.diff_match_patch()", f"_m.match_main({text!r}, {typo!r}, {loc}) * 10 + len({text!r}) % 10"
+    return "diff_match_patch", f"use the package's fuzzy matching (default settings) to find the best location of the pattern \"{typo}\" in the text \"{text}\", expected near position {loc}, and report that location multiplied by 10, plus the remainder of the text's length divided by 10", "_m = diff_match_patch.diff_match_patch()", f"_m.match_main({text!r}, {typo!r}, {loc}) * 10 + len({text!r}) % 10"
 
 
 def voluptuous_coerce(rng):
@@ -214,7 +215,7 @@ def uritemplate_names(rng):
 def hyperlink_click(rng):
     base = f"https://{rng.choice(WORDS)}.example.com/{rng.choice(WORDS)}/{rng.choice(WORDS)}/page.html?x=1"
     rel = rng.choice(["../up.html", "./side.html?y=2", "/root/abs", "../../a/b?c=d#f", "sub/dir/"])
-    return "hyperlink", f"with the package's URL objects, resolve the relative reference \"{rel}\" against the base URL \"{base}\" (as a browser would when the link is clicked), and report the number of characters of the result multiplied by 10, plus the number of path segments of the result", f"_u = hyperlink.URL.from_text({base!r}).click({rel!r})", "len(_u.to_text()) * 10 + len(_u.path)"
+    return "hyperlink", f"with the package's URL objects, resolve the relative reference \"{rel}\" against the base URL \"{base}\" (as a browser would when the link is clicked), and report the number of characters of the result multiplied by 10, plus the number of entries in the path of the result as the package's URL object holds it (a trailing slash leaves an empty last entry)", f"_u = hyperlink.URL.from_text({base!r}).click({rel!r})", "len(_u.to_text()) * 10 + len(_u.path)"
 
 
 def geodesic_direct(rng):
