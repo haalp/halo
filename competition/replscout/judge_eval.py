@@ -70,6 +70,7 @@ def main() -> None:
     parser.add_argument("--concurrency", type=int, default=16)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--tasks", type=int, default=TASKS, help=argparse.SUPPRESS)  # smaller, for a smoke test
+    parser.add_argument("--suites", default=",".join(SUITES), help=argparse.SUPPRESS)  # a subset, for a smoke test
     parser.add_argument("--out", default=None, help="directory for the per-task records (default: a temp dir)")
     args = parser.parse_args()
 
@@ -93,6 +94,8 @@ def main() -> None:
     scores = {}
     try:
         for suite, first in SUITES.items():
+            if suite not in args.suites.split(","):
+                continue
             if suite == "real":
                 start, end = REAL_BLOCKS[args.seed - 1]
                 end = min(end, start + args.tasks)
@@ -115,7 +118,7 @@ def main() -> None:
                 server.wait(timeout=60)
             except subprocess.TimeoutExpired:
                 server.kill()
-    scores["mean"] = round(sum(scores[s] for s in SUITES) / len(SUITES), 1)
+    scores["mean"] = round(sum(scores.values()) / len(scores), 1)
     print(json.dumps({"model": args.model, "seed": args.seed, "tasks_per_suite": args.tasks, "scores": scores, "records": str(out)}))
 
 

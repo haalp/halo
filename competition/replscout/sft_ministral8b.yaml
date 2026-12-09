@@ -1,0 +1,38 @@
+# The training recipe as one Halo config: LoRA SFT of Ministral 3 8B on the published training set.
+#   halo launch sft competition/replscout/sft_ministral8b.yaml -n 1 -- --report_to=none
+# The same keys modal_app.py::train passes through whitehalo (one H100, about 1.8 hours for one epoch).
+# The dataset name is the one the final model was trained on; it is public from the final submission.
+model_name_or_path: mistralai/Ministral-3-8B-Instruct-2512-BF16
+dataset:
+  - haalp/replscout-sft18@train
+output_dir: outputs/replscout-8b
+conversation_field: messages
+tools_field: tools
+assistant_message_template: "[/INST]"
+train_on_completions_only: true
+train_on_last_assistant_only: false
+use_liger_kernel: false
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+gradient_accumulation_steps: 4
+learning_rate: 1.0e-4
+lr_scheduler_type: cosine
+warmup_steps: 20
+num_train_epochs: 1
+max_length: 8192
+packing: false
+test_size: 0.02
+eval_strategy: steps
+eval_steps: 100
+save_strategy: epoch
+save_total_limit: 3
+save_only_model: true
+logging_steps: 5
+logging_first_step: true
+dataloader_num_workers: 4
+report_to: none
+seed: 0
