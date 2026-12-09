@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import time
 import urllib.error
 import urllib.request
@@ -46,13 +47,25 @@ def rows(dataset: str, config: str, split: str, n: int, start: int = 0) -> list[
     return out[:n]
 
 
-def prompts(n_chat: int, n_math: int) -> list[tuple[str, str]]:
-    cache = f"/tmp/replay-prompts-{n_chat}-{n_math}.json"
+CONSTRAINTS = [  # plain formatting requests, so that following such requests stays part of what is replayed
+    "Answer in at most {n} words.", "Write your whole answer in lowercase letters.", "Give the answer as exactly {k} bullet points.",
+    "Reply with valid JSON only.", "Do not use any commas in your answer.", "Finish your answer with the sentence: Let me know if you need more.",
+    "Write at least {m} words.", "Put your whole answer inside double quotation marks.", "WRITE THE WHOLE ANSWER IN CAPITAL LETTERS.",
+    "Use exactly {k} paragraphs.", "Start your answer with the word Certainly.", "Do not use the words very or really.",
+]
+
+
+def prompts(n_chat: int, n_math: int, n_constrained: int = 0) -> list[tuple[str, str]]:
+    cache = f"/tmp/replay-prompts-{n_chat}-{n_math}-{n_constrained}.json"
     if os.path.exists(cache):
         return [tuple(x) for x in json.load(open(cache))]
     chat = [(f"replay-u{i}", r["prompt"]) for i, r in enumerate(rows("HuggingFaceH4/ultrachat_200k", "default", "train_sft", n_chat))]
     math = [(f"replay-g{i}", r["question"]) for i, r in enumerate(rows("openai/gsm8k", "main", "train", n_math))]
-    out = [(k, p) for k, p in chat + math if 0 < len(p) < 4000]
+    rng = random.Random(0)
+    extra = rows("HuggingFaceH4/ultrachat_200k", "default", "train_sft", n_constrained, start=n_chat + 100 - n_chat % 100) if n_constrained else []
+    constrained = [(f"replay-c{i}", r["prompt"] + " " + rng.choice(CONSTRAINTS).format(n=rng.choice([40, 80, 120]), k=rng.choice([2, 3, 4]), m=rng.choice([150, 250])))
+                   for i, r in enumerate(extra)]
+    out = [(k, p) for k, p in chat + math + constrained if 0 < len(p) < 4000]
     json.dump(out, open(cache, "w"))
     return out
 
@@ -73,11 +86,12 @@ def main() -> None:
     parser.add_argument("--api-key-env", default="VLLM_API_KEY")
     parser.add_argument("--ultrachat", type=int, default=800)
     parser.add_argument("--gsm8k", type=int, default=200)
+    parser.add_argument("--constrained", type=int, default=0, help="more chat prompts, each with one formatting request added")
     parser.add_argument("--concurrency", type=int, default=24)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     key = os.environ.get(args.api_key_env, "")
-    todo = prompts(args.ultrachat, args.gsm8k)
+    todo = prompts(args.ultrachat, args.gsm8k, args.constrained)
 
     def work(item: tuple[str, str]) -> dict | None:
         name, prompt = item
