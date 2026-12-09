@@ -32,7 +32,8 @@ VERIFY_PROMPT = BASE_PROMPT + (
 )
 # hint and verify are sampling conditions: their successful episodes are trained on with the plain prompt
 # (context distillation), so the model learns to do unprompted what it did when told.
-CONDITIONS = {"bare": BASE_PROMPT, "hint": HINT_PROMPT, "docs": BASE_PROMPT, "verify": VERIFY_PROMPT}
+CAREFUL_PROMPT = HINT_PROMPT + VERIFY_PROMPT[len(BASE_PROMPT):]  # inspect first and check before submitting
+CONDITIONS = {"bare": BASE_PROMPT, "hint": HINT_PROMPT, "docs": BASE_PROMPT, "verify": VERIFY_PROMPT, "careful": CAREFUL_PROMPT}
 
 TOOLS = [
     {

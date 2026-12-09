@@ -60,8 +60,10 @@ def job_script(model: str, name: str, evals: list[str], concurrency: int, max_mo
         var = "REPLSCOUT_PYTHON_" + "".join(c if c.isalnum() else "_" for c in image)
         env_dir = f"/opt/env-{image.split(':')[0]}"
         env_lines.append(
-            f"( [ -f {requirements} ] && uv venv -q {env_dir} --python python3 && uv pip install -q --python "
-            f"{env_dir}/bin/python -r {requirements} && echo installed {requirements} ) & PIDS=\"$PIDS $!\"")
+            # a file that is a full `pip freeze` may not resolve as a set: then install exactly what it lists
+            f"( [ -f {requirements} ] && uv venv -q {env_dir} --python python3 && ( uv pip install -q --python "
+            f"{env_dir}/bin/python -r {requirements} || uv pip install -q --no-deps --python {env_dir}/bin/python "
+            f"-r {requirements} ) && echo installed {requirements} || echo FAILED {requirements} ) & PIDS=\"$PIDS $!\"")
         env_lines.append(f"export {var}={env_dir}/bin/python")
     runs = []
     for i, spec in enumerate(evals):
