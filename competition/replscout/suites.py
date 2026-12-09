@@ -41,6 +41,8 @@ SUITES["real-train"] = _from_file("realtrain_tasks.jsonl")  # other real package
 SUITES["real-train2"] = _from_file("realtrain2_tasks.jsonl")  # a third set of packages, for the second correction round
 SUITES["real-train3"] = _from_file("realtrain3_tasks.jsonl")  # a fourth set, for the third round
 SUITES["real-test"] = _from_file("realtest_tasks.jsonl")  # first real test; used on 8 Dec to diagnose v14, so a dev set since
+SUITES["real-train4"] = _from_file("realtrain4_tasks.jsonl")  # tasks written by an LLM on new packages, answers checked by execution (gen_tasks.py)
+SUITES["real-dev2"] = _from_file("realdev2_tasks.jsonl")  # the same, on packages held out of real-train4: development only
 SUITES["real-test2"] = _from_file("realtest2_tasks.jsonl")  # the final test (8 Dec): packages in no other file; never trained or tuned on
 EVAL_SUITES = ["lib", "mix", "heldout", "renamed", "known", "final", "real"]
 

@@ -24,7 +24,15 @@ HINT_PROMPT = BASE_PROMPT + (
     "names, arguments or behaviour: inspect the library first with dir(), help() and inspect.getsource(), read "
     "what you find, and only then use it. If a call fails, inspect again instead of retrying the same thing."
 )
-CONDITIONS = {"bare": BASE_PROMPT, "hint": HINT_PROMPT, "docs": BASE_PROMPT}
+VERIFY_PROMPT = BASE_PROMPT + (
+    " Before you call `submit`: print the intermediate values your answer is built from, read the task again and "
+    "check each part of it against what you computed (every value it asks for, the order of the operations, "
+    "rounding, units), and check a library call you are unsure of on a small input whose result you know. Submit "
+    "only what the REPL printed; if anything does not match, fix it first."
+)
+# hint and verify are sampling conditions: their successful episodes are trained on with the plain prompt
+# (context distillation), so the model learns to do unprompted what it did when told.
+CONDITIONS = {"bare": BASE_PROMPT, "hint": HINT_PROMPT, "docs": BASE_PROMPT, "verify": VERIFY_PROMPT}
 
 TOOLS = [
     {
@@ -213,7 +221,12 @@ def run_episode(
             lib = instance["library"]
             output, _ = repl.run(f"import {lib} as _lib\nprint(sorted(name for name, count in _lib._calls.items() if count))")
             record["used_library"] = all(repr(name) in output for name in instance["must_call"])
-    record["strict_success"] = bool(record["success"] and record.get("used_library", True))
+        elif any(str(kind).startswith("real:") for kind in instance["kinds"]):
+            # A real package: was it imported at all? Many such tasks can be solved in plain Python without it.
+            top = instance["library"].split(".")[0]
+            output, _ = repl.run(f"import sys as _s\nprint({top!r} in _s.modules)")
+            record["imported_library"] = output.strip().endswith("True")
+    record["strict_success"] = bool(record["success"] and record.get("used_library", True) and record.get("imported_library", True))
     record["seconds"] = round(time.time() - started, 1)
     record["messages"] = messages
     return record

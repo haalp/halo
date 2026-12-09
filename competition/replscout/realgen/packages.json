@@ -1,0 +1,1332 @@
+[
+ {
+  "pypi": "abbreviations",
+  "import": "abbreviations",
+  "area": "text"
+ },
+ {
+  "pypi": "advertools",
+  "import": "advertools",
+  "area": "text"
+ },
+ {
+  "pypi": "aenum",
+  "import": "aenum",
+  "area": "data structures"
+ },
+ {
+  "pypi": "alive-progress",
+  "import": "alive_progress",
+  "area": "progress"
+ },
+ {
+  "pypi": "anyascii",
+  "import": "anyascii",
+  "area": "encodings"
+ },
+ {
+  "pypi": "astor",
+  "import": "astor",
+  "area": "parsing"
+ },
+ {
+  "pypi": "barectf",
+  "import": "barectf",
+  "area": "formats"
+ },
+ {
+  "pypi": "bcrypt",
+  "import": "bcrypt",
+  "area": "security"
+ },
+ {
+  "pypi": "beautifulsoup4",
+  "import": "bs4",
+  "area": "parsing"
+ },
+ {
+  "pypi": "bitmath",
+  "import": "bitmath",
+  "area": "units"
+ },
+ {
+  "pypi": "blessings",
+  "import": "blessings",
+  "area": "terminal"
+ },
+ {
+  "pypi": "bleach",
+  "import": "bleach",
+  "area": "text"
+ },
+ {
+  "pypi": "blist",
+  "import": "blist",
+  "area": "data structures"
+ },
+ {
+  "pypi": "cachecontrol",
+  "import": "cachecontrol",
+  "area": "caching"
+ },
+ {
+  "pypi": "cairocffi",
+  "import": "cairocffi",
+  "area": "graphics"
+ },
+ {
+  "pypi": "casefy",
+  "import": "casefy",
+  "area": "text"
+ },
+ {
+  "pypi": "cchardet",
+  "import": "cchardet",
+  "area": "encodings"
+ },
+ {
+  "pypi": "ciinfo",
+  "import": "ciinfo",
+  "area": "configuration"
+ },
+ {
+  "pypi": "cligj",
+  "import": "cligj",
+  "area": "parsing"
+ },
+ {
+  "pypi": "clint",
+  "import": "clint",
+  "area": "terminal"
+ },
+ {
+  "pypi": "colorama",
+  "import": "colorama",
+  "area": "terminal"
+ },
+ {
+  "pypi": "colourlovers",
+  "import": "colourlovers",
+  "area": "colour"
+ },
+ {
+  "pypi": "commandlines",
+  "import": "commandlines",
+  "area": "terminal"
+ },
+ {
+  "pypi": "compreffor",
+  "import": "compreffor",
+  "area": "compression"
+ },
+ {
+  "pypi": "configobj",
+  "import": "configobj",
+  "area": "configuration"
+ },
+ {
+  "pypi": "contourpy",
+  "import": "contourpy",
+  "area": "geometry"
+ },
+ {
+  "pypi": "csvdiff",
+  "import": "csvdiff",
+  "area": "diffing"
+ },
+ {
+  "pypi": "datefinder",
+  "import": "datefinder",
+  "area": "dates"
+ },
+ {
+  "pypi": "datrie",
+  "import": "datrie",
+  "area": "data structures"
+ },
+ {
+  "pypi": "dill",
+  "import": "dill",
+  "area": "serialization"
+ },
+ {
+  "pypi": "dirtyjson",
+  "import": "dirtyjson",
+  "area": "parsing"
+ },
+ {
+  "pypi": "diskcache",
+  "import": "diskcache",
+  "area": "caching"
+ },
+ {
+  "pypi": "dpath-python",
+  "import": "dpath",
+  "area": "parsing"
+ },
+ {
+  "pypi": "dynaconf",
+  "import": "dynaconf",
+  "area": "configuration"
+ },
+ {
+  "pypi": "editdistance",
+  "import": "editdistance",
+  "area": "text"
+ },
+ {
+  "pypi": "flake8-bugbear",
+  "import": "flake8_bugbear",
+  "area": "validation"
+ },
+ {
+  "pypi": "flor",
+  "import": "flor",
+  "area": "workflow"
+ },
+ {
+  "pypi": "fuzzywuzzy",
+  "import": "fuzzywuzzy",
+  "area": "text"
+ },
+ {
+  "pypi": "gmpy2",
+  "import": "gmpy2",
+  "area": "math"
+ },
+ {
+  "pypi": "growlpy",
+  "import": "growlpy",
+  "area": "notifications"
+ },
+ {
+  "pypi": "gspread",
+  "import": "gspread",
+  "area": "data"
+ },
+ {
+  "pypi": "python-dateinfer",
+  "import": "dateinfer",
+  "area": "dates"
+ },
+ {
+  "pypi": "dateparser",
+  "import": "dateparser",
+  "area": "dates"
+ },
+ {
+  "pypi": "datedelta",
+  "import": "datedelta",
+  "area": "dates"
+ },
+ {
+  "pypi": "lunardate",
+  "import": "lunardate",
+  "area": "dates"
+ },
+ {
+  "pypi": "hijri-date",
+  "import": "hijri_date",
+  "area": "dates"
+ },
+ {
+  "pypi": "persiantools",
+  "import": "persiantools.jdatetime",
+  "area": "dates"
+ },
+ {
+  "pypi": "jdatetime",
+  "import": "jdatetime",
+  "area": "dates"
+ },
+ {
+  "pypi": "korean-lunar-calendar",
+  "import": "korean_lunar_calendar",
+  "area": "dates"
+ },
+ {
+  "pypi": "textract",
+  "import": "textract",
+  "area": "parsing"
+ },
+ {
+  "pypi": "pythex",
+  "import": "pythex",
+  "area": "parsing"
+ },
+ {
+  "pypi": "parsy",
+  "import": "parsy",
+  "area": "parsing"
+ },
+ {
+  "pypi": "tatsu",
+  "import": "tatsu",
+  "area": "parsing"
+ },
+ {
+  "pypi": "pegen",
+  "import": "pegen",
+  "area": "parsing"
+ },
+ {
+  "pypi": "coconut",
+  "import": "coconut",
+  "area": "parsing"
+ },
+ {
+  "pypi": "text-unidecode",
+  "import": "text_unidecode",
+  "area": "text"
+ },
+ {
+  "pypi": "unifrac",
+  "import": "unifrac",
+  "area": "text"
+ },
+ {
+  "pypi": "pyunicode",
+  "import": "pyUnicode",
+  "area": "text"
+ },
+ {
+  "pypi": "strsimpy",
+  "import": "strsimpy",
+  "area": "text"
+ },
+ {
+  "pypi": "py4j",
+  "import": "py4j",
+  "area": "text"
+ },
+ {
+  "pypi": "pint-pandas",
+  "import": "pint_pandas",
+  "area": "units"
+ },
+ {
+  "pypi": "pq",
+  "import": "pq",
+  "area": "units"
+ },
+ {
+  "pypi": "unidiff",
+  "import": "unidiff",
+  "area": "diffing"
+ },
+ {
+  "pypi": "diffutils",
+  "import": "diffutils",
+  "area": "diffing"
+ },
+ {
+  "pypi": "pydiff",
+  "import": "pydiff",
+  "area": "diffing"
+ },
+ {
+  "pypi": "python-diff-match-patch",
+  "import": "diff_match_patch",
+  "area": "diffing"
+ },
+ {
+  "pypi": "pygraphviz",
+  "import": "pygraphviz",
+  "area": "graphs"
+ },
+ {
+  "pypi": "igraph",
+  "import": "igraph",
+  "area": "graphs"
+ },
+ {
+  "pypi": "graphviz",
+  "import": "graphviz",
+  "area": "graphs"
+ },
+ {
+  "pypi": "python-igraph",
+  "import": "igraph",
+  "area": "graphs"
+ },
+ {
+  "pypi": "pygraph",
+  "import": "pygraph",
+  "area": "graphs"
+ },
+ {
+  "pypi": "discord-py",
+  "import": "discord",
+  "area": "configuration"
+ },
+ {
+  "pypi": "pydantic",
+  "import": "pydantic",
+  "area": "validation"
+ },
+ {
+  "pypi": "pydantic-core",
+  "import": "pydantic_core",
+  "area": "validation"
+ },
+ {
+  "pypi": "colour-science",
+  "import": "colour_science",
+  "area": "colour"
+ },
+ {
+  "pypi": "colormath",
+  "import": "colormath",
+  "area": "colour"
+ },
+ {
+  "pypi": "palettable",
+  "import": "palettable",
+  "area": "colour"
+ },
+ {
+  "pypi": "algos",
+  "import": "algos",
+  "area": "math"
+ },
+ {
+  "pypi": "angr",
+  "import": "angr",
+  "area": "binary analysis"
+ },
+ {
+  "pypi": "astunparse",
+  "import": "astunparse",
+  "area": "parsing"
+ },
+ {
+  "pypi": "before",
+  "import": "before",
+  "area": "dates"
+ },
+ {
+  "pypi": "binary",
+  "import": "binary",
+  "area": "encodings"
+ },
+ {
+  "pypi": "bitstruct",
+  "import": "bitstruct",
+  "area": "encodings"
+ },
+ {
+  "pypi": "blobfile",
+  "import": "blobfile",
+  "area": "filesystem"
+ },
+ {
+  "pypi": "carrot",
+  "import": "carrot",
+  "area": "data structures"
+ },
+ {
+  "pypi": "chardet",
+  "import": "chardet",
+  "area": "encodings"
+ },
+ {
+  "pypi": "cheroot",
+  "import": "cheroot",
+  "area": "web"
+ },
+ {
+  "pypi": "chrono",
+  "import": "chrono",
+  "area": "dates"
+ },
+ {
+  "pypi": "cobalt",
+  "import": "cobalt",
+  "area": "data structures"
+ },
+ {
+  "pypi": "crontab",
+  "import": "crontab",
+  "area": "configuration"
+ },
+ {
+  "pypi": "dask",
+  "import": "dask",
+  "area": "data structures"
+ },
+ {
+  "pypi": "dataclasses-json",
+  "import": "dataclasses_json",
+  "area": "data structures"
+ },
+ {
+  "pypi": "delta",
+  "import": "delta",
+  "area": "diffing"
+ },
+ {
+  "pypi": "deprecation",
+  "import": "deprecation",
+  "area": "validation"
+ },
+ {
+  "pypi": "easygui",
+  "import": "easygui",
+  "area": "games"
+ },
+ {
+  "pypi": "faker",
+  "import": "faker",
+  "area": "text"
+ },
+ {
+  "pypi": "fastnumbers",
+  "import": "fastnumbers",
+  "area": "math"
+ },
+ {
+  "pypi": "grain",
+  "import": "grain",
+  "area": "text"
+ },
+ {
+  "pypi": "graphene",
+  "import": "graphene",
+  "area": "graphs"
+ },
+ {
+  "pypi": "hachoir-core",
+  "import": "hachoir_core",
+  "area": "parsing"
+ },
+ {
+  "pypi": "hyper",
+  "import": "hyper",
+  "area": "network"
+ },
+ {
+  "pypi": "iso8601",
+  "import": "iso8601",
+  "area": "dates"
+ },
+ {
+  "pypi": "chalk",
+  "import": "chalk",
+  "area": "text styling"
+ },
+ {
+  "pypi": "crccheck",
+  "import": "crccheck",
+  "area": "checksums"
+ },
+ {
+  "pypi": "dyped",
+  "import": "dyped",
+  "area": "type hints"
+ },
+ {
+  "pypi": "emoji-toolkit",
+  "import": "emoji_toolkit",
+  "area": "text"
+ },
+ {
+  "pypi": "expiringdict",
+  "import": "expiringdict",
+  "area": "data structures"
+ },
+ {
+  "pypi": "fakeredis",
+  "import": "fakeredis",
+  "area": "caching"
+ },
+ {
+  "pypi": "hexdump",
+  "import": "hexdump",
+  "area": "binary data"
+ },
+ {
+  "pypi": "hgvs",
+  "import": "hgvs",
+  "area": "bioinformatics"
+ },
+ {
+  "pypi": "interval",
+  "import": "interval",
+  "area": "math"
+ },
+ {
+  "pypi": "iso-639",
+  "import": "iso639",
+  "area": "validation"
+ },
+ {
+  "pypi": "json5",
+  "import": "json5",
+  "area": "formats"
+ },
+ {
+  "pypi": "kneed",
+  "import": "kneed",
+  "area": "math"
+ },
+ {
+  "pypi": "loguru",
+  "import": "loguru",
+  "area": "logging"
+ },
+ {
+  "pypi": "lru",
+  "import": "lru",
+  "area": "caching"
+ },
+ {
+  "pypi": "memory-profiler",
+  "import": "memory_profiler",
+  "area": "debugging"
+ },
+ {
+  "pypi": "minidb",
+  "import": "minidb",
+  "area": "databases"
+ },
+ {
+  "pypi": "py-money",
+  "import": "py_money",
+  "area": "finance"
+ },
+ {
+  "pypi": "pyahocorasick",
+  "import": "ahocorasick",
+  "area": "text search"
+ },
+ {
+  "pypi": "pyjson5",
+  "import": "pyjson5",
+  "area": "formats"
+ },
+ {
+  "pypi": "pylru",
+  "import": "pylru",
+  "area": "caching"
+ },
+ {
+  "pypi": "pypdf",
+  "import": "pypdf",
+  "area": "formats"
+ },
+ {
+  "pypi": "pyprimes",
+  "import": "pyprimes",
+  "area": "math"
+ },
+ {
+  "pypi": "python-benedict",
+  "import": "benedict",
+  "area": "data structures"
+ },
+ {
+  "pypi": "python-dotx",
+  "import": "dotx",
+  "area": "formats"
+ },
+ {
+  "pypi": "python-levenshtein",
+  "import": "Levenshtein",
+  "area": "text"
+ },
+ {
+  "pypi": "python-xlrd",
+  "import": "xlrd",
+  "area": "formats"
+ },
+ {
+  "pypi": "python-xlwt",
+  "import": "xlwt",
+  "area": "formats"
+ },
+ {
+  "pypi": "pytz-deprecation-shim",
+  "import": "pytz_deprecation_shim",
+  "area": "dates"
+ },
+ {
+  "pypi": "qrcode",
+  "import": "qrcode",
+  "area": "encodings"
+ },
+ {
+  "pypi": "rstr",
+  "import": "rstr",
+  "area": "text"
+ },
+ {
+  "pypi": "sqlitedict",
+  "import": "sqlitedict",
+  "area": "databases"
+ },
+ {
+  "pypi": "textwrap3",
+  "import": "textwrap3",
+  "area": "text"
+ },
+ {
+  "pypi": "abbreviate",
+  "import": "abbreviate",
+  "area": "text"
+ },
+ {
+  "pypi": "agate",
+  "import": "agate",
+  "area": "text"
+ },
+ {
+  "pypi": "algebraix",
+  "import": "algebraix",
+  "area": "math"
+ },
+ {
+  "pypi": "aniso8601",
+  "import": "aniso8601",
+  "area": "dates"
+ },
+ {
+  "pypi": "asciimatics",
+  "import": "asciimatics",
+  "area": "text"
+ },
+ {
+  "pypi": "astropy",
+  "import": "astropy",
+  "area": "science"
+ },
+ {
+  "pypi": "atpublic",
+  "import": "atpublic",
+  "area": "text"
+ },
+ {
+  "pypi": "bcdoc",
+  "import": "bcdoc",
+  "area": "formats"
+ },
+ {
+  "pypi": "bencode-py",
+  "import": "bencodepy",
+  "area": "encodings"
+ },
+ {
+  "pypi": "bintrees",
+  "import": "bintrees",
+  "area": "data structures"
+ },
+ {
+  "pypi": "blessed",
+  "import": "blessed",
+  "area": "text"
+ },
+ {
+  "pypi": "bottle",
+  "import": "bottle",
+  "area": "configuration"
+ },
+ {
+  "pypi": "brotlipy",
+  "import": "brotlipy",
+  "area": "encodings"
+ },
+ {
+  "pypi": "btree",
+  "import": "btree",
+  "area": "data structures"
+ },
+ {
+  "pypi": "c\u0431\u043e\u0440",
+  "import": "cbor",
+  "area": "encodings"
+ },
+ {
+  "pypi": "cffi",
+  "import": "cffi",
+  "area": "encodings"
+ },
+ {
+  "pypi": "chartkick",
+  "import": "chartkick",
+  "area": "visualization"
+ },
+ {
+  "pypi": "cherrypy",
+  "import": "cherrypy",
+  "area": "configuration"
+ },
+ {
+  "pypi": "chompjs",
+  "import": "chompjs",
+  "area": "parsing"
+ },
+ {
+  "pypi": "cjson",
+  "import": "cjson",
+  "area": "encodings"
+ },
+ {
+  "pypi": "clached",
+  "import": "clached",
+  "area": "data structures"
+ },
+ {
+  "pypi": "clyent",
+  "import": "clyent",
+  "area": "text"
+ },
+ {
+  "pypi": "colorlog",
+  "import": "colorlog",
+  "area": "text"
+ },
+ {
+  "pypi": "compiler",
+  "import": "compiler",
+  "area": "parsing"
+ },
+ {
+  "pypi": "configargparse",
+  "import": "configargparse",
+  "area": "configuration"
+ },
+ {
+  "pypi": "cryptography",
+  "import": "cryptography",
+  "area": "encodings"
+ },
+ {
+  "pypi": "cssselect",
+  "import": "cssselect",
+  "area": "parsing"
+ },
+ {
+  "pypi": "curlify",
+  "import": "curlify",
+  "area": "formats"
+ },
+ {
+  "pypi": "dataclassish",
+  "import": "dataclassish",
+  "area": "data structures"
+ },
+ {
+  "pypi": "defusedxml",
+  "import": "defusedxml",
+  "area": "parsing"
+ },
+ {
+  "pypi": "dis3",
+  "import": "dis3",
+  "area": "parsing"
+ },
+ {
+  "pypi": "parsedatetime",
+  "import": "parsedatetime",
+  "area": "dates"
+ },
+ {
+  "pypi": "timeago",
+  "import": "timeago",
+  "area": "dates"
+ },
+ {
+  "pypi": "humanize-plus",
+  "import": "humanize_plus",
+  "area": "dates"
+ },
+ {
+  "pypi": "python-crontab2",
+  "import": "crontab",
+  "area": "dates"
+ },
+ {
+  "pypi": "cronutils",
+  "import": "cronutils",
+  "area": "dates"
+ },
+ {
+  "pypi": "tinytim",
+  "import": "tinytim",
+  "area": "dates"
+ },
+ {
+  "pypi": "pytime",
+  "import": "pytime",
+  "area": "dates"
+ },
+ {
+  "pypi": "py-the",
+  "import": "py_the",
+  "area": "validation"
+ },
+ {
+  "pypi": "pyvalid",
+  "import": "pyvalid",
+  "area": "validation"
+ },
+ {
+  "pypi": "hyphen",
+  "import": "hyphen",
+  "area": "text"
+ },
+ {
+  "pypi": "pygments",
+  "import": "pygments",
+  "area": "formats"
+ },
+ {
+  "pypi": "pytz",
+  "import": "pytz",
+  "area": "dates"
+ },
+ {
+  "pypi": "quaternion",
+  "import": "quaternion",
+  "area": "math"
+ },
+ {
+  "pypi": "anybase",
+  "import": "anybase",
+  "area": "encodings"
+ },
+ {
+  "pypi": "base91",
+  "import": "base91",
+  "area": "encodings"
+ },
+ {
+  "pypi": "baseconv",
+  "import": "baseconv",
+  "area": "encodings"
+ },
+ {
+  "pypi": "binascii-hexify",
+  "import": "binascii_hexify",
+  "area": "encodings"
+ },
+ {
+  "pypi": "bitbox",
+  "import": "bitbox",
+  "area": "data structures"
+ },
+ {
+  "pypi": "blist2",
+  "import": "blist",
+  "area": "data structures"
+ },
+ {
+  "pypi": "bunch",
+  "import": "bunch",
+  "area": "data structures"
+ },
+ {
+  "pypi": "cached-property",
+  "import": "cached_property",
+  "area": "data structures"
+ },
+ {
+  "pypi": "chalkboard",
+  "import": "chalkboard",
+  "area": "data structures"
+ },
+ {
+  "pypi": "collections-extended",
+  "import": "collections_extended",
+  "area": "data structures"
+ },
+ {
+  "pypi": "cython-bintrees",
+  "import": "bintrees",
+  "area": "data structures"
+ },
+ {
+  "pypi": "dawg",
+  "import": "dawg",
+  "area": "data structures"
+ },
+ {
+  "pypi": "delphi",
+  "import": "delphi",
+  "area": "parsing"
+ },
+ {
+  "pypi": "duration",
+  "import": "duration",
+  "area": "dates"
+ },
+ {
+  "pypi": "easy-duration",
+  "import": "easy_duration",
+  "area": "dates"
+ },
+ {
+  "pypi": "fastecdsa",
+  "import": "fastecdsa",
+  "area": "math"
+ },
+ {
+  "pypi": "fraction",
+  "import": "fraction",
+  "area": "math"
+ },
+ {
+  "pypi": "gmpy",
+  "import": "gmpy",
+  "area": "math"
+ },
+ {
+  "pypi": "intervals",
+  "import": "intervals",
+  "area": "math"
+ },
+ {
+  "pypi": "julian",
+  "import": "julian",
+  "area": "dates"
+ },
+ {
+  "pypi": "numexpr",
+  "import": "numexpr",
+  "area": "math"
+ },
+ {
+  "pypi": "parsimony",
+  "import": "parsimony",
+  "area": "science"
+ },
+ {
+  "pypi": "pyfftw",
+  "import": "pyfftw",
+  "area": "math"
+ },
+ {
+  "pypi": "pygal",
+  "import": "pygal",
+  "area": "geometry"
+ },
+ {
+  "pypi": "pygeodesy",
+  "import": "pygeodesy",
+  "area": "geometry"
+ },
+ {
+  "pypi": "pyrato",
+  "import": "pyRato",
+  "area": "text"
+ },
+ {
+  "pypi": "pythran",
+  "import": "pythran",
+  "area": "math"
+ },
+ {
+  "pypi": "python-rapidjson",
+  "import": "rapidjson",
+  "area": "parsing"
+ },
+ {
+  "pypi": "python-simple-math",
+  "import": "simple_math",
+  "area": "math"
+ },
+ {
+  "pypi": "rapidjson",
+  "import": "rapidjson",
+  "area": "parsing"
+ },
+ {
+  "pypi": "simplejson",
+  "import": "simplejson",
+  "area": "parsing"
+ },
+ {
+  "pypi": "sorted-set",
+  "import": "sorted_set",
+  "area": "data structures"
+ },
+ {
+  "pypi": "tinylfu",
+  "import": "tinylfu",
+  "area": "data structures"
+ },
+ {
+  "pypi": "tinysegmenter",
+  "import": "tinysegmenter",
+  "area": "text"
+ },
+ {
+  "pypi": "tinytag",
+  "import": "tinytag",
+  "area": "parsing"
+ },
+ {
+  "pypi": "tokenize-rt",
+  "import": "tokenize_rt",
+  "area": "parsing"
+ },
+ {
+  "pypi": "unicodedata2",
+  "import": "unicodedata2",
+  "area": "text"
+ },
+ {
+  "pypi": "xml-sax",
+  "import": "xml.sax",
+  "area": "parsing"
+ },
+ {
+  "pypi": "yajl",
+  "import": "yajl",
+  "area": "parsing"
+ },
+ {
+  "pypi": "python-levenshtein-wheels",
+  "import": "Levenshtein",
+  "area": "text"
+ },
+ {
+  "pypi": "python-fs2",
+  "import": "fs",
+  "area": "filesystem"
+ },
+ {
+  "pypi": "numpoly",
+  "import": "numpoly",
+  "area": "math"
+ },
+ {
+  "pypi": "hyperscript",
+  "import": "hyperscript",
+  "area": "web"
+ },
+ {
+  "pypi": "pydantic-extra-types",
+  "import": "pydantic_extra_types",
+  "area": "validation"
+ },
+ {
+  "pypi": "funcparserlib",
+  "import": "funcparserlib",
+  "area": "parsing"
+ },
+ {
+  "pypi": "parse-type",
+  "import": "parse_type",
+  "area": "parsing"
+ },
+ {
+  "pypi": "pyfinance",
+  "import": "pyfinance",
+  "area": "finance"
+ },
+ {
+  "pypi": "parse-datetime",
+  "import": "parsedatetime",
+  "area": "parsing"
+ },
+ {
+  "pypi": "durationpy",
+  "import": "durationpy",
+  "area": "dates"
+ },
+ {
+  "pypi": "human-readable",
+  "import": "human_readable",
+  "area": "text"
+ },
+ {
+  "pypi": "textstat",
+  "import": "textstat",
+  "area": "text"
+ },
+ {
+  "pypi": "readability-lxml",
+  "import": "readability",
+  "area": "text"
+ },
+ {
+  "pypi": "crc16",
+  "import": "crc16",
+  "area": "encodings"
+ },
+ {
+  "pypi": "abydos",
+  "import": "abydos",
+  "area": "text"
+ },
+ {
+  "pypi": "alright",
+  "import": "alright",
+  "area": "validation"
+ },
+ {
+  "pypi": "astropy-healpix",
+  "import": "astropy_healpix",
+  "area": "science"
+ },
+ {
+  "pypi": "base62",
+  "import": "base62",
+  "area": "encodings"
+ },
+ {
+  "pypi": "bottlepy",
+  "import": "bottle",
+  "area": "web"
+ },
+ {
+  "pypi": "butter",
+  "import": "butter",
+  "area": "finance"
+ },
+ {
+  "pypi": "cashier",
+  "import": "cashier",
+  "area": "finance"
+ },
+ {
+  "pypi": "commonmark",
+  "import": "commonmark",
+  "area": "text"
+ },
+ {
+  "pypi": "comtypes",
+  "import": "comtypes",
+  "area": "data structures"
+ },
+ {
+  "pypi": "cornac",
+  "import": "cornac",
+  "area": "science"
+ },
+ {
+  "pypi": "csvkit",
+  "import": "csvkit",
+  "area": "data structures"
+ },
+ {
+  "pypi": "dataclass-wizard",
+  "import": "dataclass_wizard",
+  "area": "data structures"
+ },
+ {
+  "pypi": "deep-translator",
+  "import": "deep_translator",
+  "area": "text"
+ },
+ {
+  "pypi": "deltachat",
+  "import": "deltachat",
+  "area": "text"
+ },
+ {
+  "pypi": "easy-thumbnail",
+  "import": "easy_thumbnails",
+  "area": "formats"
+ },
+ {
+  "pypi": "fasteners",
+  "import": "fasteners",
+  "area": "concurrency"
+ },
+ {
+  "pypi": "garden",
+  "import": "garden",
+  "area": "text"
+ },
+ {
+  "pypi": "geojson",
+  "import": "geojson",
+  "area": "formats"
+ },
+ {
+  "pypi": "gravify",
+  "import": "gravify",
+  "area": "text"
+ },
+ {
+  "pypi": "halo",
+  "import": "halo",
+  "area": "text"
+ },
+ {
+  "pypi": "lark-parser",
+  "import": "lark",
+  "area": "parsing"
+ },
+ {
+  "pypi": "luhn",
+  "import": "luhn",
+  "area": "validation"
+ },
+ {
+  "pypi": "python-interval",
+  "import": "interval",
+  "area": "math"
+ },
+ {
+  "pypi": "mpegdash",
+  "import": "mpegdash",
+  "area": "formats"
+ },
+ {
+  "pypi": "portions",
+  "import": "portions",
+  "area": "math"
+ },
+ {
+  "pypi": "(tokenize-rt",
+  "import": "tokenize_rt",
+  "area": "text"
+ },
+ {
+  "pypi": "stdnum",
+  "import": "stdnum",
+  "area": "validation"
+ },
+ {
+  "pypi": "slugify",
+  "import": "slugify",
+  "area": "text"
+ },
+ {
+  "pypi": "durations",
+  "import": "durations",
+  "area": "dates"
+ },
+ {
+  "pypi": "measurement",
+  "import": "measurement",
+  "area": "units"
+ },
+ {
+  "pypi": "bnf",
+  "import": "bnf",
+  "area": "data structures"
+ },
+ {
+  "pypi": "pytreemap",
+  "import": "pytreemap",
+  "area": "data structures"
+ },
+ {
+  "pypi": "sympy",
+  "import": "sympy",
+  "area": "math"
+ },
+ {
+  "pypi": "shapely",
+  "import": "shapely",
+  "area": "geometry"
+ },
+ {
+  "pypi": "pygeoif",
+  "import": "pygeoif",
+  "area": "geometry"
+ }
+]

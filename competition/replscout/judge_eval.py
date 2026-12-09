@@ -11,7 +11,12 @@ a generated suite, a third of the 280 real-package tasks), so seeds 1 to 3 are d
   renamed   stdlib functions under random names; correct AND the renamed
             functions were really called                                        strict success
   real      17 real PyPI packages (35 task templates) that no training row
-            uses (realtest2.py)                                                 success
+            uses (realtest2.py); correct AND the package was imported            strict success
+
+Server: with --base-url or $VLLM_SERVER_URL the script uses a running server, started for example with
+    vllm serve <model> --served-model-name replscout --max-model-len 12288 --dtype bfloat16 \
+        --enable-auto-tool-choice --tool-call-parser mistral
+(and --api-key-env naming the variable that holds its key, if it has one).
 
 The model's code runs in a separate Python process per task (`--backend local`, the default here, because the
 judges' container has no Docker) with a time limit per call; `--backend docker` isolates it in a container
@@ -57,7 +62,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--model", required=True, help="Hub ID or local path of the model to score")
     parser.add_argument("--seed", type=int, choices=[1, 2, 3], required=True)
-    parser.add_argument("--base-url", help="use a running OpenAI-compatible server instead of starting vLLM")
+    parser.add_argument("--base-url", default=os.environ.get("VLLM_SERVER_URL"),
+                        help="use a running OpenAI-compatible server instead of starting vLLM (default: $VLLM_SERVER_URL)")
     parser.add_argument("--served-name", default="replscout", help="model name on that server")
     parser.add_argument("--api-key-env", default="VLLM_API_KEY", help="with --base-url: env var holding its key")
     parser.add_argument("--backend", choices=["local", "docker"], default="local")
@@ -70,6 +76,8 @@ def main() -> None:
     server = None
     if args.base_url:
         url, key_env = args.base_url.rstrip("/"), args.api_key_env
+        url = url if url.endswith("/v1") else url + "/v1"
+        os.environ.setdefault(key_env, "EMPTY")  # a server started without --api-key takes any key
     else:
         key, key_env = secrets.token_hex(16), "REPLSCOUT_JUDGE_KEY"
         os.environ[key_env] = key
@@ -98,7 +106,7 @@ def main() -> None:
                 "--backend", args.backend, "--concurrency", str(args.concurrency), "--out", str(path),
             ], check=True, stdout=subprocess.DEVNULL)
             records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-            metric = "strict_success" if suite == "renamed" else "success"
+            metric = "strict_success" if suite in ("renamed", "real") else "success"  # real: right AND the package was imported
             scores[suite] = round(100 * sum(bool(r.get(metric)) for r in records) / max(len(records), 1), 1)
     finally:
         if server:

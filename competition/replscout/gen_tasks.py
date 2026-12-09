@@ -222,7 +222,8 @@ json.dump(out, open('/w/realgen/ran.json', 'w'))
 
 
 def verify() -> None:
-    subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{HERE}:/w", IMAGE, "python", "-c", VERIFY], check=True)
+    if not (os.environ.get("REUSE_RAN") and (OUT / "ran.json").exists()):  # REUSE_RAN=1: filter the last run again
+        subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{HERE}:/w", IMAGE, "python", "-c", VERIFY], check=True)
     kept = []
     for r in json.loads((OUT / "ran.json").read_text()):
         a, b = r["answers"]
@@ -231,8 +232,10 @@ def verify() -> None:
         module = r["import"].split(".")[0]
         if not re.search(rf"\b(import|from)\s+{re.escape(module)}\b", r["solution"]):
             continue
-        if not r["task"].startswith("Using the library, ") or "Submit the resulting integer." not in r["task"]:
+        if not r["task"].startswith("Using the library, "):
             continue
+        if "Submit the resulting integer." not in r["task"]:  # the closing sentence is ours to add
+            r["task"] = r["task"].rstrip().rstrip(".") + ". Submit the resulting integer."
         kept.append({**r, "answer": int(a)})
     with (OUT / "verified.jsonl").open("w") as sink:
         sink.writelines(json.dumps(r) + "\n" for r in kept)
