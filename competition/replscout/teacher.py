@@ -6,7 +6,8 @@ successful episodes become training rows through selfdistill.py, like any other 
 student episode ended in a wrong `submit` is continued from just before that submit instead of from the start, so the
 teacher shows what to do from the state the student actually reached.
 
-    python teacher.py --ids teacher_ids.txt --model mistral-medium-latest --out teacher.jsonl [--records student.jsonl]
+    python teacher.py --ids teacher_ids.txt --out teacher.jsonl      # from the start
+    python teacher.py --records student/*.jsonl --out teacher2.jsonl  # the student's failed tasks, wrong submits continued
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ def before_submit(messages: list[dict]) -> list[dict] | None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--ids", required=True, help="file with one task id per line (q12, m3, ...)")
+    parser.add_argument("--ids", help="file with one task id per line (q12, m3, ...); default: every failed task in --records")
     parser.add_argument("--records", nargs="*", default=[], help="student records: wrong submits are continued, not restarted")
     parser.add_argument("--model", default="mistral-medium-latest")
     parser.add_argument("--base-url", default="https://api.mistral.ai/v1")
@@ -48,11 +49,13 @@ def main() -> None:
     api_key = os.environ.get(args.api_key_env, "")
     if not api_key:
         sys.exit(f"{args.api_key_env} is not set")
-    ids = [line.strip() for line in Path(args.ids).read_text().split() if line.strip()]
+    ids = [line.strip() for line in Path(args.ids).read_text().split() if line.strip()] if args.ids else []
     prefixes = {}
     for path in args.records:
         for line in Path(path).read_text().splitlines():
             record = json.loads(line)
+            if not args.ids and not record["success"] and not record["end"].startswith("model_error"):
+                ids.append(record["id"])
             if not record["success"] and record["end"] == "submitted":
                 cut = before_submit(record["messages"])
                 if cut:
