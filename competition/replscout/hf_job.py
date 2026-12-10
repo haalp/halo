@@ -24,6 +24,7 @@ import shlex
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+BASE_MODEL = "mistralai/Ministral-3-8B-Instruct-2512-BF16"
 VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"  # the 1.3.0 vLLM image the competition pins
 ENVIRONMENTS = {  # image name in the task files -> requirements file installed into its own environment
     "replscout-real:1": "realpkg_requirements.txt",
@@ -54,7 +55,8 @@ def upload_code() -> None:
     print(repo)
 
 
-def job_script(model: str, name: str, evals: list[str], concurrency: int, max_model_len: int, raw: list[str] = ()) -> str:
+def job_script(model: str, name: str, evals: list[str], concurrency: int, max_model_len: int, raw: list[str] = (),
+               alpha: float | None = None) -> str:
     env_lines = []
     for image, requirements in ENVIRONMENTS.items():
         var = "REPLSCOUT_PYTHON_" + "".join(c if c.isalnum() else "_" for c in image)
@@ -76,12 +78,17 @@ def job_script(model: str, name: str, evals: list[str], concurrency: int, max_mo
     for i, command in enumerate(raw):  # any other command, e.g. branch.py; {url} and {out} are filled in
         command = command.format(url="http://127.0.0.1:8000/v1", out=f"/out/raw{i:02d}")
         runs.append(f"REPLSCOUT_KEY_ENV=REPLSCOUT_KEY {command} > /out/raw{i:02d}.log 2>&1 & RUNS=\"$RUNS $!\"")
+    mix = []
+    if alpha is not None:  # serve base + alpha * (model - base) instead of the model itself (interpolate.py)
+        mix = [f"python3 interpolate.py --base {BASE_MODEL} --tuned {shlex.quote(model)} --alpha {alpha} --out /tmp/mix 2>&1 | tail -2"]
+        model = "/tmp/mix"
     return "\n".join([
         "set -u; PIDS=''; RUNS=''",
         "export REPLSCOUT_KEY=$(python3 -c 'import secrets;print(secrets.token_hex(16))')",
         "mkdir -p /out /code && cd /code && pip install -q uv",
         f"python3 -c \"from huggingface_hub import snapshot_download as s; s('{owner()}/replscout-code', repo_type='dataset', local_dir='/code')\"",
         *env_lines,
+        *mix,
         f"vllm serve {shlex.quote(model)} --served-model-name replscout --host 127.0.0.1 --port 8000 --api-key $REPLSCOUT_KEY "
         f"--max-model-len {max_model_len} --dtype bfloat16 --enable-auto-tool-choice --tool-call-parser mistral 2>&1 | tee /out/vllm.log &",
         # no curl in the image: ask the server with Python
@@ -99,7 +106,7 @@ def job_script(model: str, name: str, evals: list[str], concurrency: int, max_mo
 def run(args) -> None:
     from huggingface_hub import run_job
 
-    script = job_script(args.model, args.name, args.eval or [], args.concurrency, args.max_model_len, args.raw or [])
+    script = job_script(args.model, args.name, args.eval or [], args.concurrency, args.max_model_len, args.raw or [], args.alpha)
     job = run_job(image=VLLM_IMAGE, command=["bash", "-c", script], flavor=args.flavor, timeout=args.timeout,
                   secrets={"HF_TOKEN": os.environ["HF_TOKEN"]}, env={"HF_HUB_ENABLE_HF_TRANSFER": "0"})
     print(json.dumps({"id": job.id, "url": job.url, "name": args.name}))
@@ -126,6 +133,7 @@ def main() -> None:
     r.add_argument("--timeout", default="3h")
     r.add_argument("--concurrency", type=int, default=24)
     r.add_argument("--max-model-len", type=int, default=12288)
+    r.add_argument("--alpha", type=float, help="serve the interpolation base + alpha * (model - base) (interpolate.py)")
     f = sub.add_parser("fetch")
     f.add_argument("--name", required=True)
     args = parser.parse_args()
