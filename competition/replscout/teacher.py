@@ -34,10 +34,24 @@ def before_submit(messages: list[dict]) -> list[dict] | None:
     return None
 
 
+def after_turns(messages: list[dict], turns: int) -> list[dict] | None:
+    """The episode up to the end of its `turns`-th assistant turn (with that turn's tool results)."""
+    seen = 0
+    for i, message in enumerate(messages):
+        if message["role"] == "assistant":
+            seen += 1
+            if seen > turns:
+                return messages[:i]
+    return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--ids", help="file with one task id per line (q12, m3, ...); default: every failed task in --records")
     parser.add_argument("--records", nargs="*", default=[], help="student records: wrong submits are continued, not restarted")
+    parser.add_argument("--cut-step-limit", type=int, default=0,
+                        help="continue episodes that ran out of steps from the end of this turn (0: start them over)")
+    parser.add_argument("--only", choices=["submitted", "step_limit"], help="take only student failures that ended this way")
     parser.add_argument("--model", default="mistral-medium-latest")
     parser.add_argument("--base-url", default="https://api.mistral.ai/v1")
     parser.add_argument("--api-key-env", default="MISTRAL_API_KEY")
@@ -54,8 +68,14 @@ def main() -> None:
     for path in args.records:
         for line in Path(path).read_text().splitlines():
             record = json.loads(line)
+            if args.only and record["end"] != args.only:
+                continue
             if not args.ids and not record["success"] and not record["end"].startswith("model_error"):
                 ids.append(record["id"])
+            if not record["success"] and record["end"] == "step_limit" and args.cut_step_limit:
+                cut = after_turns(record["messages"], args.cut_step_limit)
+                if cut:
+                    prefixes[record["id"]] = cut
             if not record["success"] and record["end"] == "submitted":
                 cut = before_submit(record["messages"])
                 if cut:
