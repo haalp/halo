@@ -84,7 +84,7 @@ def main() -> None:
             sys.exit(f"{args.api_key_env} is not set")
         start, end = map(int, args.seeds.split(":"))
         finished = {key(r) for r in mine if not r["end"].startswith("model_error")}
-        prefix = {"lib": "s", "known": "k", "mix": "t", "heldout": "h", "final": "f", "real": "p", "real-train": "q", "real-train2": "u", "real-train3": "w", "real-test": "z", "real-test2": "y", "real-train4": "x", "real-dev2": "d", "broad": "b", "wide": "w", "renamed": "r", "renamed-train": "r"}[args.suite]
+        prefix = {"lib": "s", "known": "k", "mix": "t", "heldout": "h", "final": "f", "real": "p", "real-train": "q", "real-train2": "u", "real-train3": "w", "real-test": "z", "real-test2": "y", "real-train4": "x", "real-dev2": "d", "real-train5": "m", "real-dev3": "e", "broad": "b", "wide": "w", "renamed": "r", "renamed-train": "r"}[args.suite]
         todo = [s for s in range(start, end) if (f"{prefix}{s}", args.model, args.condition) not in finished]
         if args.seed_file:
             wanted = {int(line) for line in Path(args.seed_file).read_text().split()}

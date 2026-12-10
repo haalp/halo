@@ -176,17 +176,26 @@ Write {k} different tasks. Each task:
 Answer in JSON: {{"tasks": [{{"task": "...", "solution": "..."}}]}}"""
 
 
+WRITE_HARD = WRITE.replace("Write {k} different tasks. Each task:", """Write {k} different HARD tasks. A hard task chains
+several steps, as a real use of the library does: it uses at least two different functions, classes or methods of
+the package, the result of one feeding the next (for example build an object, transform it, then query it), on
+input data given in the task, and it reports a number that combines two or three results, with the combination
+spelled out. It must not be solvable by plain reasoning or by Python without the package. Each task:""")
+HARD = bool(os.environ.get("HARD"))  # HARD=1: the compound tasks (candidates_hard.jsonl -> real-train5 / real-dev3)
+TAG = "_hard" if HARD else ""
+
+
 def write(k: int = 5) -> None:
     overview = json.loads((OUT / "overview.json").read_text())
     versions = {_norm(a): b for a, b in (line.strip().split("==", 1) for line in (HERE / "realgen_requirements.txt").read_text().splitlines() if "==" in line)}
     done = set()
-    path = OUT / "candidates.jsonl"
+    path = OUT / f"candidates{TAG}.jsonl"
     if path.exists():
         done = {json.loads(line)["library"] for line in path.read_text().splitlines() if line.strip()}
 
     def one(item):
         pypi, info = item
-        prompt = WRITE.format(pypi=pypi, module=info["import"], version=versions.get(pypi, "?"), doc=info["doc"] or "(none)",
+        prompt = (WRITE_HARD if HARD else WRITE).format(pypi=pypi, module=info["import"], version=versions.get(pypi, "?"), doc=info["doc"] or "(none)",
                               names="\n".join(info["names"]) or "(none)", k=k)
         try:
             tasks = json.loads(chat([{"role": "user", "content": prompt}], temperature=0.5)).get("tasks", [])
@@ -204,7 +213,7 @@ def write(k: int = 5) -> None:
 
 VERIFY = r"""
 import json, subprocess, sys
-rows = [json.loads(l) for l in open('/w/realgen/candidates.jsonl')]
+rows = [json.loads(l) for l in open('/w/realgen/candidates' + TAG + '.jsonl')]
 out = []
 for i, r in enumerate(rows):
     code = r['solution'] + "\nprint(repr(answer))"
@@ -217,15 +226,15 @@ for i, r in enumerate(rows):
             results.append(None)
     r['answers'] = results
     out.append(r)
-json.dump(out, open('/w/realgen/ran.json', 'w'))
+json.dump(out, open('/w/realgen/ran' + TAG + '.json', 'w'))
 """
 
 
 def verify() -> None:
-    if not (os.environ.get("REUSE_RAN") and (OUT / "ran.json").exists()):  # REUSE_RAN=1: filter the last run again
-        subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{HERE}:/w", IMAGE, "python", "-c", VERIFY], check=True)
+    if not (os.environ.get("REUSE_RAN") and (OUT / f"ran{TAG}.json").exists()):  # REUSE_RAN=1: filter the last run again
+        subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{HERE}:/w", IMAGE, "python", "-c", f"TAG = {TAG!r}\n" + VERIFY], check=True)
     kept = []
-    for r in json.loads((OUT / "ran.json").read_text()):
+    for r in json.loads((OUT / f"ran{TAG}.json").read_text()):
         a, b = r["answers"]
         if a is None or a != b or not re.fullmatch(r"-?\d+", a) or int(a) in (0, 1):
             continue
@@ -237,18 +246,20 @@ def verify() -> None:
         if "Submit the resulting integer." not in r["task"]:  # the closing sentence is ours to add
             r["task"] = r["task"].rstrip().rstrip(".") + ". Submit the resulting integer."
         kept.append({**r, "answer": int(a)})
-    with (OUT / "verified.jsonl").open("w") as sink:
+    with (OUT / f"verified{TAG}.jsonl").open("w") as sink:
         sink.writelines(json.dumps(r) + "\n" for r in kept)
     print(f"{len(kept)} tasks kept", file=sys.stderr)
 
 
 def split() -> None:
-    rows = [json.loads(line) for line in (OUT / "verified.jsonl").read_text().splitlines() if line.strip()]
+    rows = [json.loads(line) for line in (OUT / f"verified{TAG}.jsonl").read_text().splitlines() if line.strip()]
     train, dev = [], []
     for r in rows:
         is_dev = int(hashlib.sha256(r["library"].encode()).hexdigest(), 16) % 8 == 0
         (dev if is_dev else train).append(r)
-    for name, prefix, suite, items in (("realtrain4", "x", "real-train4", train), ("realdev2", "d", "real-dev2", dev)):
+    names = (("realtrain5", "m", "real-train5", train), ("realdev3", "e", "real-dev3", dev)) if HARD else \
+        (("realtrain4", "x", "real-train4", train), ("realdev2", "d", "real-dev2", dev))
+    for name, prefix, suite, items in names:
         with (HERE / f"{name}_tasks.jsonl").open("w") as sink:
             for seed, r in enumerate(items):
                 sink.write(json.dumps({
