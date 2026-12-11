@@ -80,7 +80,9 @@ def job_script(model: str, name: str, evals: list[str], concurrency: int, max_mo
         runs.append(f"REPLSCOUT_KEY_ENV=REPLSCOUT_KEY {command} > /out/raw{i:02d}.log 2>&1 & RUNS=\"$RUNS $!\"")
     mix = []
     if alpha is not None:  # serve base + alpha * (model - base) instead of the model itself (interpolate.py)
-        mix = [f"python3 interpolate.py --base {BASE_MODEL} --tuned {shlex.quote(model)} --alpha {alpha} --out /tmp/mix 2>&1 | tail -2"]
+        extra = os.environ.get("REPLSCOUT_MIX_EXTRA", "")  # "<hub id>:<beta>": add beta * (that model - model) (interpolate.py)
+        add = f" --extra {extra.rsplit(':', 1)[0]} --beta {extra.rsplit(':', 1)[1]}" if extra else ""
+        mix = [f"python3 interpolate.py --base {BASE_MODEL} --tuned {shlex.quote(model)} --alpha {alpha}{add} --out /tmp/mix 2>&1 | tail -2"]
         model = "/tmp/mix"
     return "\n".join([
         "set -u; PIDS=''; RUNS=''",

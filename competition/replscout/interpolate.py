@@ -24,9 +24,15 @@ def main() -> None:
     parser.add_argument("--tuned", required=True)
     parser.add_argument("--alpha", type=float, required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--extra", help="a model fine-tuned further from --tuned (an RL run): its own change is added")
+    parser.add_argument("--beta", type=float, default=0.0, help="weight of (extra - tuned), task arithmetic on top of the interpolation")
     args = parser.parse_args()
     base_dir = Path(snapshot_download(args.base, allow_patterns=["*.safetensors"]))
     tuned_dir = Path(snapshot_download(args.tuned))
+    extra = {}
+    if args.extra and args.beta:
+        for shard in sorted(Path(snapshot_download(args.extra, allow_patterns=["*.safetensors"])).glob("*.safetensors")):
+            extra.update(load_file(shard))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     base = {}
@@ -48,7 +54,10 @@ def main() -> None:
                 same += 1
                 continue
             b = base[name].float()
-            tuned[name] = (b + args.alpha * (tensor.float() - b)).to(tensor.dtype)
+            merged = b + args.alpha * (tensor.float() - b)
+            if name in extra:
+                merged = merged + args.beta * (extra[name].float() - tensor.float())
+            tuned[name] = merged.to(tensor.dtype)
             changed += 1
         save_file(tuned, out / path.name, metadata={"format": "pt"})
     print(f"interpolated {changed} tensors, {same} equal to the base, {missing} not in the base -> {out}")
