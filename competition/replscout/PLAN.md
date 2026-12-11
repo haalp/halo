@@ -25,8 +25,16 @@ Bu belge, oturumu devralan modelin (Opus) baştan sona izleyebileceği plandır.
 
 | v23 | 70.1 | 69.3 | 76.9 | 85.7 | 83.3 | 86.3 | 62.9 | 76.4 | 92.4 |
 | v23 karışım 0,80 | 78.6 | 73.0 | 84.3 | 83.3 | 85.0 | 84.0 | 61.1 | 78.4 | 92.8 |
+| v24 (uzman denemeleri) | 71.8 | 56.7 | 79.6 | 85.0 | 85.3 | 86.3 | 66.3 | 76.8 | 92.8 |
+| v24 karışım 0,80 | 78.6 | 71.1 | 84.3 | 83.7 | 83.0 | 84.7 | 61.1 | 78.4 | 92.8 |
 
 v19'un real, real-test ve uydurma setleri Mac'te Docker + Baseten ile, diğerleri HF Jobs'ta ölçüldü.
+
+**v24 sonucu (11 Aralık 03:50'de okundu): Yöntem A başarısız.** `expert_real.py` 3.734 görevden 3.337 doğrulanmış uzman satırı üretti; v24 = v20 verisi + bu satırlar. Tam modelde real-test 56,7'ye düştü. Davranış ölçüleri hedefi tutturmadı: gerçek setlerde hatalı çağrı oranı 0,27–0,30'da kaldı, tur sınırına takılan deneme arttı (real 34, real-test 38), tekrarlanan çağrı arttı (0,18–0,19), her görev incelemeyle başlıyor (1,0). Model kalıbı öğrendi ama okuduğu dokümanı doğru koda çeviremiyor. 0,8 karışımı yine aynı yerde: real 78,6, real-test 71,1.
+
+**Örüntü:** gerçek paket verisine yapılan üç müdahale de (v21 silme, v23 öğretmen, v24 uzman) tam modeli real-test'te geriletti (52,6 / 69,3 / 56,7); 0,8 karışımı her seferinde ~71–73'e geri getirdi. Yeni eğitim yöntemi denemek yerine kalan süre aday seçimine, sağlam ölçüme ve teslim paketine harcanmalı.
+
+**Doğrulanacak bir tuhaflık:** `v24-a80` ile `v23-a80` genel kontrol sayıları üçü de birebir aynı (92,8 / 78,4 / 61,1), real ve dev3 de aynı (78,6 / 84,3). İki farklı modelin karışımı için şüpheli. Kayıtları karşılaştır (`raw00-general.json`, `00-real-*.jsonl`); aynı çıkarsa `--alpha` yolunda yanlış modelin sunulup sunulmadığına bak.
 
 **v23 sonucu (10 Aralık 23:15'te okundu):** öğretmen satırlarını iki katına çıkarmak gerçek paketlerde işe yaramadı; tam modelde real 70,1'e düştü (model daha çok keşfediyor: görev başına 6,3 çağrı, 15 bin istem tokeni). Öğretmen damıtması bu haliyle bırakılmalı; v24 için taban veri v20'nin verisidir, öğretmen satırları eklenmez.
 
@@ -50,6 +58,23 @@ v19'un real, real-test ve uydurma setleri Mac'te Docker + Baseten ile, diğerler
 - Gerçek paketlerde çağrıların %37–42'si hata veriyor (uydurmada %5). Model fonksiyon adını ve imzasını hafızadan tahmin ediyor, yanılıyor, deneme yanılmayla toparlanıyor. Tur sınırı (18–63 deneme) ve yanlış yanıt kayıpları buradan geliyor.
 - Öğretmen satırları (v22) real-test'i oynatmadı; IFEval'i 5 puan artırdı (nedeni bilinmiyor).
 - real-test'te iki şablon (nameparser, pendulum) hiçbir modelde çözülmüyor; yedi çalıştırmanın birleşimi %87. %90 hedefi gerçekçi görünmüyor; dürüst hedef, tabanın belirgin ve tekrarlanabilir biçimde üstünde olmak.
+
+### 1.4b Derin analiz (11 Aralık 04:00): gerçek paketlerde asıl tablo
+
+612 gerçek paket görevi (real + real-test + dev3), 53 paket, paket bazında:
+
+| Grup | Görev | Taban | v20 karışım 0,75 | v23 karışım 0,80 | v22 (tam) | v24 (tam) |
+|---|---|---|---|---|---|---|
+| Tabanın bilmediği 8 paket (taban < %50) | 106 | 21,7 | 44,3 | 43,4 | 51,9 | 27,4 |
+| Tabanın bildiği 45 paket | 506 | 84,4 | 84,8 | 84,2 | 77,9 | 74,7 |
+
+- **Kazanç tam olarak iddia ettiğimiz yerde:** tabanın bilmediği gerçek paketlerde başarı iki katına çıkıyor. Bildiği paketlerde karışım tabanla aynı, tam modeller 6–10 puan kaybediyor. real-test'in "70'e karşı 73"ü, görevlerin %83'ü tabanın zaten bildiği paketlerden geldiği için küçük görünüyor.
+- **real-test'in etkin örnek sayısı 270 değil ~16:** her paketin 15 görevi aynı kodun farklı parametreleri; sonuç paket başına neredeyse hep-ya-hiç. Tek paketin dönmesi ±5,5 puan. Karışım oranları arasındaki "gürültü" bu.
+- **İki paket değerlendirme hatası, model hatası değil:** nameparser ("... artı unvan uzunluğu, modulo 10": mod yalnızca son terime mi tüm toplama mı belirsiz) ve pendulum hiçbir modelde çözülmüyor (30 görev, %11). **realtest2'nin 35 şablon metni aynı tür belirsizlik için model çalıştırmadan gözden geçirilmeli.**
+- **Bilinen paketlerdeki kayıplar kütüphane kullanımından değil:** uncertainties'te model iki sayıyı yazdırıp yalnızca birini gönderiyor ("nominal artı standart sapma" → toplamı unutuyor); humps'ta kendi sayma kodu 0 veriyor, çıktıda büyük harfler görünürken 0 gönderiyor; functional'da `help()` dökümleriyle 12 turu bitiriyor. Yani: yanıt formülünü yanlış birleştirme, sonucu sağduyu kontrolünden geçirmeme, bilinen pakette gereksiz keşif.
+- **Seçim yanlılığı uyarısı:** "taban < %50" grubunu tabanın kendi sonucuyla seçmek ortalamaya dönüş yanlılığı taşır. Yazıda kullanmadan önce bağımsız ölç: her paketin görevlerinin yarısıyla sınıfla, öbür yarısıyla ölç; realtest2'de aynı ayrımı önceden tanımla.
+
+**Bu analizden çıkan deneme (v25, çalışıyor):** v21'de iki değişiklik birdendi (uzun satırları silmek + tabanın kısa denemelerini eklemek) ve silme zarar verdi. v25 = v20 verisi + tabanın 1.934 kısa doğru denemesi, silme yok. Amaç: bilinen paketlerde tabanın davranışını korurken bilinmeyenlerde keşfi tutmak. Eğitim `6b1b4a3b7e960a4a63359fc2`, bekçi `6b1b4a3a7e960a4a63359fbe` → `v25-dev` ve `v25-a80`. Ölçü: yukarıdaki iki grup ayrı ayrı (analiz betiği: HF CPU işinde `haalp/replscout-runs` kayıtlarını indirip paket bazında sayan kısa Python; bu oturumda üç kez çalıştırıldı).
 
 ### 1.5 Kaynaklar (ekran görüntülerinden, 10 Aralık akşamı)
 
