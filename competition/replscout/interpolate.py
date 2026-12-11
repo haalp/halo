@@ -18,6 +18,11 @@ from huggingface_hub import snapshot_download
 from safetensors.torch import load_file, save_file
 
 
+def fetch(model: str, **kwargs) -> Path:
+    """A local model directory as it is, a Hub id downloaded."""
+    return Path(model) if Path(model).is_dir() else Path(snapshot_download(model, **kwargs))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--base", required=True)
@@ -27,11 +32,11 @@ def main() -> None:
     parser.add_argument("--extra", help="a model fine-tuned further from --tuned (an RL run): its own change is added")
     parser.add_argument("--beta", type=float, default=0.0, help="weight of (extra - tuned), task arithmetic on top of the interpolation")
     args = parser.parse_args()
-    base_dir = Path(snapshot_download(args.base, allow_patterns=["*.safetensors"]))
-    tuned_dir = Path(snapshot_download(args.tuned))
+    base_dir = fetch(args.base, allow_patterns=["*.safetensors"])
+    tuned_dir = fetch(args.tuned)
     extra = {}
     if args.extra and args.beta:
-        for shard in sorted(Path(snapshot_download(args.extra, allow_patterns=["*.safetensors"])).glob("*.safetensors")):
+        for shard in sorted(fetch(args.extra, allow_patterns=["*.safetensors"]).glob("*.safetensors")):
             extra.update(load_file(shard))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
