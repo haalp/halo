@@ -2,7 +2,8 @@
 
 Same tools, prompt and step limit as the evaluation (agent.py): a persistent Python REPL with the task's library
 importable (`python`) and `submit(answer: int)`, which ends the episode. The grade is 1 when the submitted integer
-equals the task's answer, else 0; an episode that never submits grades 0. The REPL is the same local sandbox the
+equals the task's answer, else 0; an episode that never submits grades 0. `python_call_cost` (environment_kwargs)
+subtracts a fixed amount per python call from the episode's reward. The REPL is the same local sandbox the
 evaluation jobs use (sandbox.ReplSession, one interpreter per package set from REPLSCOUT_PYTHON_<image>).
 
 Rows: {"prompt": <the user message>, "answer": <int>, "task": "<suite>:<seed>"}, with `context_fields: [task]`.
@@ -32,9 +33,12 @@ class ReplScoutEnvironment(NativeToolUseEnvironment):
     DEFAULT_MAX_TURNS = 12
     requires_answer = True
 
-    def __init__(self, backend: str = "local", code_timeout: float = 10.0, **kwargs):
+    def __init__(self, backend: str = "local", code_timeout: float = 10.0, python_call_cost: float = 0.0, **kwargs):
         self.backend = backend
         self.code_timeout = code_timeout
+        if python_call_cost < 0:
+            raise ValueError("python_call_cost is a cost: give it as a positive number")
+        self.python_call_cost = python_call_cost
         self._repls: dict[str, ReplSession] = {}
         registry = NativeToolRegistry()
         registry.register(NativeTool(
@@ -71,6 +75,11 @@ class ReplScoutEnvironment(NativeToolUseEnvironment):
         if trajectory.info.get("submitted") is None:
             trajectory.info["submitted"] = str(answer).strip()
         return "Answer recorded."
+
+    def _book_tool_call(self, trajectory: Trajectory, tool: str, success: bool, fault=None) -> float:
+        """Every python call costs python_call_cost, so looking around has a price and a known API is used directly."""
+        reward = super()._book_tool_call(trajectory, tool, success, fault)
+        return reward - self.python_call_cost if tool == "python" and fault is None else reward
 
     # --- episode -----------------------------------------------------------------------------------------------
     def _reset_single(self, prompt, context: dict[str, Any] | None = None) -> Trajectory:

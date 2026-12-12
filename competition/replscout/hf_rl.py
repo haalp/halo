@@ -27,7 +27,7 @@ def server_command(model: str) -> list[str]:
             "--enable-auto-tool-choice", "--tool-call-parser", "mistral"]
 
 
-def trainer_script(name: str, repo: str, max_steps: int, server_job: str) -> str:
+def trainer_script(name: str, repo: str, max_steps: int, server_job: str, config: str = "grpo_ministral8b.yaml") -> str:
     envs = []
     for image in SETS:
         requirements = hf_job.ENVIRONMENTS[image]
@@ -40,7 +40,7 @@ def trainer_script(name: str, repo: str, max_steps: int, server_job: str) -> str
     steps = f"--max_steps={max_steps}" if max_steps > 0 else ""
     upload = "" if max_steps > 0 else (
         f"python3 -c \"from huggingface_hub import HfApi; a=HfApi(); a.create_repo('{repo}', repo_type='model', private=True, exist_ok=True); "
-        f"print(a.upload_folder(folder_path='/tmp/merged', repo_id='{repo}', repo_type='model', commit_message='Halo environmental GRPO from replscout-8b-v20').commit_url)\"")
+        f"print(a.upload_folder(folder_path='/tmp/merged', repo_id='{repo}', repo_type='model', commit_message='Halo environmental GRPO ({config})').commit_url)\"")
     return "\n".join([
         "set -u; PIDS=''",
         "pip install -q uv",
@@ -51,7 +51,7 @@ def trainer_script(name: str, repo: str, max_steps: int, server_job: str) -> str
         "export SERVER=\"http://${HF_NETWORK_GROUP_PREFIX}vllm:8000\"",
         "echo server $SERVER",
         "for i in $(seq 1 120); do python3 -c \"import os,urllib.request as u; u.urlopen(os.environ['SERVER']+'/health', timeout=5)\" 2>/dev/null && break; sleep 10; done",
-        "sed -e \"s#^rollout_server_url: .*#rollout_server_url: \\\"$SERVER\\\"#\" /code/grpo_ministral8b.yaml > /tmp/grpo.yaml",
+        f"sed -e \"s#^rollout_server_url: .*#rollout_server_url: \\\"$SERVER\\\"#\" /code/{config} > /tmp/grpo.yaml",
         "grep -n rollout_server_url /tmp/grpo.yaml",
         "cd /workspace",
         f"PYTHONPATH=/code:/workspace PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True DIST_NCCL_TIMEOUT_MINUTES=60 "
@@ -70,6 +70,7 @@ def main() -> None:
     parser.add_argument("--repo", required=True)
     parser.add_argument("--model", default="haalp/replscout-8b-v20")
     parser.add_argument("--max-steps", type=int, default=0)
+    parser.add_argument("--config", default="grpo_ministral8b.yaml", help="the GRPO config in this directory")
     parser.add_argument("--timeout", default="5h")
     parser.add_argument("--server-flavor", default="rtx-pro-6000")
     parser.add_argument("--trainer-flavor", default="h200")
@@ -81,7 +82,7 @@ def main() -> None:
     server = run_job(image=hf_job.VLLM_IMAGE, command=server_command(args.model), flavor=args.server_flavor,
                      timeout=args.timeout, secrets=token, env={"VLLM_SERVER_DEV_MODE": "1", "HF_HUB_ENABLE_HF_TRANSFER": "0"},
                      network_group=group, network_aliases=["vllm"])
-    trainer = run_job(image=TRAIN_IMAGE, command=["bash", "-c", trainer_script(args.name, args.repo, args.max_steps, server.id)],
+    trainer = run_job(image=TRAIN_IMAGE, command=["bash", "-c", trainer_script(args.name, args.repo, args.max_steps, server.id, args.config)],
                       flavor=args.trainer_flavor, timeout=args.timeout, secrets=token,
                       env={"HF_HUB_ENABLE_HF_TRANSFER": "0"}, network_group=group, network_aliases=["trainer"])
     print(json.dumps({"server": server.id, "trainer": trainer.id, "group": group}))

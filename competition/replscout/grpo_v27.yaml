@@ -1,0 +1,72 @@
+# v27: online RL from the submitted model (v20 interpolated, alpha 0.75) with a price on looking around. Every python
+# call costs 0.03 and running out of turns 0.2, so a known API is used directly; a KL term (beta 0.02) keeps the
+# policy near its start. Half of the real tasks are ones the base model solved in at most two calls.
+model_name_or_path: haalp/replscout-ministral-3-8b
+attn_implementation: flash_attention_2
+use_liger_kernel: false
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+environment_type: replscout
+max_turns: 12
+rewards:
+  - source: environment
+environment_kwargs:
+  tool_success_reward: 0.0
+  tool_error_penalty: 0.0
+  turn_overflow_penalty: 0.2
+  python_call_cost: 0.03
+  max_length_cutoff_recoveries: 1
+
+rollout_actor_budget: 64
+rollout_server_url: "http://localhost:8000"
+rollout_connection_timeout: 600.0
+request_timeout: 300.0
+episode_timeout: 1200.0
+rollout_temperature: 1.0
+rollout_top_p: 1.0
+rollout_max_tokens: 1024
+rollout_max_episode_tokens: 12000
+enable_prefetch: false
+
+dataset:
+  - haalp/replscout-grpo27
+test_size: 0.02
+context_fields: [task]
+max_prompt_length: null
+
+num_generations: 8
+num_generations_eval: 1
+loss_type: dapo
+beta: 0.02
+num_iterations: 1
+epsilon: 0.2
+scale_rewards: batch
+scale_rewards_std_floor: 0.2
+drop_degenerate_groups: true
+balance_token_mass: true
+
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 8
+gradient_accumulation_steps: 16
+max_steps: 30
+learning_rate: 1.0e-5
+lr_scheduler_type: constant_with_warmup
+warmup_steps: 3
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+output_dir: /tmp/grpo
+eval_strategy: "no"
+save_strategy: steps
+save_steps: 10
+save_total_limit: 3
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+log_completions: false
+seed: 0
