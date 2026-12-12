@@ -1,10 +1,11 @@
 # The training recipe as one Halo config: LoRA SFT of Ministral 3 8B on the published training set.
 #   halo launch sft competition/replscout/sft_ministral8b.yaml -n 1 -- --report_to=none
-# The same keys modal_app.py::train passes through whitehalo (one H100, about 1.8 hours for one epoch).
+# The submitted model was trained with this file on one H200 (Hugging Face Jobs, hf_train.py), then merged and
+# interpolated with alpha 0.75 (interpolate.py).
 # The dataset name is the one the final model was trained on; it is public from the final submission.
 model_name_or_path: mistralai/Ministral-3-8B-Instruct-2512-BF16
 dataset:
-  - haalp/replscout-sft18@train
+  - haalp/replscout-sft20@train
 output_dir: outputs/replscout-8b
 conversation_field: messages
 tools_field: tools

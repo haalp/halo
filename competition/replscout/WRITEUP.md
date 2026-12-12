@@ -33,14 +33,19 @@ No package of the development or final sets appears in any training set (checked
 
 ## Method
 
-1. **Expert trajectories.** A scripted expert solves generated tasks the way we want the model to: module
-   overview, the documentation of the names it needs, then the calls. Every step runs in the sandbox and the
-   answer must match the ground truth.
-2. **Corrections on real packages (DAgger-style).** The model's own trajectories on real training packages are
-   kept up to the first failed call, and the expert continues from there. Trajectories solved without an error
-   are kept as they are, so that a package the model knows is still used directly.
-3. **SFT with Halo.** LoRA r=64, α=128 on the language model's attention and MLP, lr 1e-4 cosine, 1 epoch,
-   max length 8192, completions only, 16,170 rows (`sft_ministral8b.yaml`, H200 on HF Jobs).
+1. **Self-distillation with rejection sampling.** The untrained model plays the training tasks (generated
+   libraries and 323 real training packages) in the REPL, under four system prompts: plain, "be careful",
+   "inspect the library first" and "verify before you submit". Only episodes that solved the task, ended with a
+   submit, repeated no call and stayed within 8 python calls are kept, the shortest per task (`selfdistill.py`).
+   The system prompt of every kept episode is replaced by the plain one, so the model learns to do without the
+   instruction what it did with it (context distillation). The rows stay in the model's own words, which keeps
+   the fine-tuned model close to the one it starts from.
+2. **Replay of expert rows.** 1,278 rows of earlier rounds are kept: a scripted expert that solves generated
+   tasks the way we want (module overview, the documentation of the names it needs, then the calls), and
+   DAgger-style corrections where the expert continues the model's own trajectory after its first failed call.
+3. **SFT with Halo.** 16,170 rows (6,724 plain, 3,652 careful, 2,963 inspect-first, 1,553 verify, 1,278
+   replay). LoRA r=64, α=128 on the language model's attention and MLP, lr 1e-4 cosine, 1 epoch, max length
+   8192, completions only (`sft_ministral8b.yaml`, one H200 on HF Jobs).
 4. **Weight interpolation (WiSE-FT).** The submitted model is base + 0.75 × (fine-tuned − base)
    (`interpolate.py`). α was chosen on the development sets from 0.50, 0.65, 0.75, 0.85.
 
@@ -82,6 +87,11 @@ All measured on the development sets with the same rule (real-package suites and
 - **Task arithmetic** adding the RL change on top of the interpolation: real-test 66.7–69.3.
 - **Step-level DPO** (1,140 on-policy pairs at submit and error points): more episodes at the turn limit (62),
   unfamiliar packages 33.0, `realtest2` 68.9.
+- **Model soup** (weight average of v20 and v22, then α 0.75): it passed our pre-registered development rule
+  by a small margin (real-test + real-dev3 79.4 against 78.3; 612 tasks 77.3 against 77.8; IFEval 61.7), so we
+  ran it on `realtest2`, where it scored 66.8. The two models are not distinguishable on the development sets,
+  and we kept the simpler v20 interpolation. This choice was made after seeing `realtest2`, so the `realtest2`
+  number of the submitted model is not fully untouched; all three models measured there are reported here.
 - **Layer-wise interpolation** (attention α 0.75–1.0, MLP α 0.4–0.5): the exploration skill sits in the MLPs
   too; unfamiliar packages fall to 22.6–29.2.
 
