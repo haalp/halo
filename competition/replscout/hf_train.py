@@ -32,6 +32,9 @@ def script(dataset: str, repo: str, max_steps: int, seed: int = 0, model: str = 
         "cd /workspace",
         f"PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True halo launch sft /tmp/sft.yaml -n 1 -- --report_to=none{extra} 2>&1 | tr '\\r' '\\n' | grep -vE '^$' | awk 'NR%25==0 || /rror|Traceback|completed|checkpoint/'",
         "CK=$(ls -d /tmp/out/checkpoint-* | sort -V | tail -1); echo adapter $CK; ls $CK",
+        # the adapter first: it is small, and a failed upload of the merged model then loses no training
+        f"python3 -c \"import sys; from huggingface_hub import HfApi; a=HfApi(); a.create_repo('{repo}-lora', repo_type='model', private=True, exist_ok=True); "
+        f"print(a.upload_folder(folder_path=sys.argv[1], repo_id='{repo}-lora', repo_type='model', commit_message='LoRA adapter (Halo SFT)').commit_url)\" $CK",
         "python scripts/after_training/merge_peft_adapters.py --adapter_dir $CK --output_dir /tmp/merged 2>&1 | tail -3",
         f"python3 -c \"from huggingface_hub import HfApi; a=HfApi(); a.create_repo('{repo}', repo_type='model', private=True, exist_ok=True); "
         f"print(a.upload_folder(folder_path='/tmp/merged', repo_id='{repo}', repo_type='model', commit_message='merged LoRA weights (Halo SFT)').commit_url)\"",
