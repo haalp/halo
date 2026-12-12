@@ -1,125 +1,122 @@
-# replscout: teaching Ministral 3 8B to look before it calls
+# replscout: teaching Ministral 3 8B to explore an unfamiliar library before using it
 
 *White Circle Halo Competition · track `ft-mistral` · Team lead: @haalp*
 
-**Model:** [percivalry/replscout-ministral-3-8b](https://huggingface.co/percivalry/replscout-ministral-3-8b) ·
-**Data:** [percivalry/replscout-sft](https://huggingface.co/datasets/percivalry/replscout-sft) ·
+**Model:** [haalp/replscout-ministral-3-8b](https://huggingface.co/haalp/replscout-ministral-3-8b) ·
+**Training data:** [haalp/replscout-sft20](https://huggingface.co/datasets/haalp/replscout-sft20) ·
 **Code:** `competition/replscout/` in the public fork
 
 ## What and why
 
-A coding agent that meets a library it does not know has two options: guess the API from memory, or open a
-Python REPL and look. Small models guess. Ministral 3 8B, given a REPL and a task on an unfamiliar library,
-writes a confident call to a function that does not exist, reads the `AttributeError`, and guesses again until
-it runs out of turns. Told to inspect first, it does better; handed the API reference, much better. The
-knowledge is reachable from the REPL in every case, and the model does not reach for it.
+A coding agent that meets a library it does not know can guess the API from memory or open a Python REPL and
+look. Ministral 3 8B guesses. Given a REPL and a task on an unfamiliar library, it writes a confident call to a
+function that does not exist, reads the `AttributeError`, and guesses again until it runs out of turns. The
+answer was one `dir()` or `help()` away.
 
-We post-trained Ministral 3 8B with Halo (LoRA SFT) to explore an unfamiliar library in a persistent REPL
-before using it: list what the module offers, read the documentation of the names the task needs, try the
-call on the task's own data, look at what comes back, then answer. And, when a remembered name turns out not to
-exist, to look at what does exist instead of guessing again.
+We post-trained Ministral 3 8B with Halo so that it explores first: list what the module offers, read the
+documentation of the names the task needs, try the call on the task's data, check what comes back, then answer.
 
 ## Setup
 
-The model gets two tools: `python` (a persistent REPL) and `submit(answer: int)`, at most 12 turns, greedy
-decoding. Every task asks for one integer, so success is exact. The REPL runs in an isolated sandbox: a Docker
-container without network, or a **Baseten sandbox** (one per task, deleted at the end).
+Two tools: `python` (a persistent REPL in a sandbox) and `submit(answer: int)`. At most 12 turns, greedy
+decoding. Every task asks for one integer, so scoring is exact.
 
-Task families:
-
-| Suite | What the library is | Used for |
+| Suite | What the library is | Role |
 |---|---|---|
-| generated (22 kinds) | a fresh Python package per task with random names: reducers, windows, sessions, units, registries, grids, builders, pagers… with distractors, submodules, missing docstrings, removed functions | training |
-| `heldout`, `final` | generated libraries of 3 and 4 kinds that **no training row has** | test |
-| `renamed` | real stdlib functions under random names, real docstrings. Strict metric: correct **and** the renamed functions were called | test (training uses other modules) |
-| real packages | real PyPI packages under their own names, pinned versions | training (2 sets, 63 packages, for the submitted model), development (17), **final test (16, never trained on)** |
+| generated | a fresh package per task with random names (22 kinds: reducers, windows, registries, pagers…) | training |
+| `heldout`, `final` | generated libraries of 3 and 4 kinds that no training row has | test |
+| `renamed` | stdlib functions under random names. Strict: correct **and** the renamed functions were called | test |
+| real packages | real PyPI packages, pinned versions | training (5 sets, 323 packages), development (`real`, `real-test`, `real-dev3`: 53 packages, 612 tasks), **final test `realtest2`: 17 packages, 280 tasks** |
+
+No package of the development or final sets appears in any training set (checked by package name), and
+`realtest2` was not run on any model until the candidate was fixed.
 
 ## Method
 
-1. **Expert trajectories in a real REPL.** A scripted expert solves each generated task the way we want the
-   model to: an overview of the module (names, signatures, first paragraph of each docstring), the full
-   documentation of the names the task needs, a plan that maps each part of the task to a documented element,
-   then the calls. Every step is executed in the sandbox; the expert's answer must equal the ground truth.
-2. **Training on what the model actually does wrong (two DAgger-style rounds on real packages).** We ran the
-   untrained model on tasks over 38 real packages, kept its own trajectory up to its first failed call, and let
-   the expert continue from there: list what really exists, read the docs of what the task needs, try the call
-   on the task's data, answer. Trajectories it solved without an error were kept as they were, so that a
-   library the model already knows is still used directly. A second round ran the round-one model on 25 new
-   packages and corrected the place where it now failed: after a second error, it restarted the whole search
-   instead of continuing from what it had read.
-3. **SFT with Halo** on Modal H100: LoRA r=64, α=128 on the language model, lr 1e-4 cosine, 2 epochs, max length
-   6144, completions only (tool outputs are not trained on), 8,042 rows. Merged with Halo's merge tool and
-   served with vLLM 0.32 on Modal L40S.
+1. **Expert trajectories.** A scripted expert solves generated tasks the way we want the model to: module
+   overview, the documentation of the names it needs, then the calls. Every step runs in the sandbox and the
+   answer must match the ground truth.
+2. **Corrections on real packages (DAgger-style).** The model's own trajectories on real training packages are
+   kept up to the first failed call, and the expert continues from there. Trajectories solved without an error
+   are kept as they are, so that a package the model knows is still used directly.
+3. **SFT with Halo.** LoRA r=64, α=128 on the language model's attention and MLP, lr 1e-4 cosine, 1 epoch,
+   max length 8192, completions only, 16,170 rows (`sft_ministral8b.yaml`, H200 on HF Jobs).
+4. **Weight interpolation (WiSE-FT).** The submitted model is base + 0.75 × (fine-tuned − base)
+   (`interpolate.py`). α was chosen on the development sets from 0.50, 0.65, 0.75, 0.85.
 
 ## Results
 
-*FINAL TABLE: filled from `report.py` after the final run (three disjoint seed ranges per suite, mean [min–max]).*
+Single greedy run per model; base and model on the same tasks.
 
-<!-- RESULTS -->
+| Suite | Tasks | Base | replscout |
+|---|---|---|---|
+| `final` (unseen generated kinds) | 300 | 34.7 | **84.3** |
+| `heldout` (unseen generated kinds) | 300 | 28.0 | **83.3** |
+| `renamed` (strict) | 300 | 53.0 | **85.0** |
+| real packages, development (53 packages) | 612 | 73.2 | **77.8** |
+| real packages, **final test `realtest2`** (17 packages) | 280 | **75.4** | 71.1 |
 
-Development numbers (single seed range, 234–300 tasks each), for the record of what we tried:
+On the 8 development packages the base solves less than half of, the model goes from 23.6 to 44.3; on the 45
+it already knows, from 83.6 to 84.8. Package-level bootstrap intervals (95%) of the difference to the base:
+development +4.6 [−1.1, +10.4], `realtest2` −4.3 [−18.4, +7.5].
 
-| Model | real packages (dev, 17) | heldout | renamed (strict) | final |
-|---|---|---|---|---|
-| base, bare | 75% | 26% | 56% | 40% |
-| base, "inspect first" hint | 78% | 65% | 82% | 64% |
-| base, API reference in the prompt | – | 81% | 97% | 86% |
-| v7: generated libraries only | 43%* | 80% | 90% | 97% |
-| v8: + real packages, expert-only | 44%* | 90% | 90% | 98% |
-| v9: + round-1 corrections | 58% | 90% | 93% | 98% |
-| **v10: + round-2 corrections (submitted)** | **69%** | **92%** | **93%** | **97%** |
-| v11: rebalanced toward real rows | 59% | – | – | – |
-| v12: v10 + round-3 corrections | 59% | 97%† | – | – |
+General check (no regression wanted): GSM8K 88.8 → 91.2, MMLU 77.2 → 79.6, IFEval 62.3 → 65.7.
 
-\* partial runs (35 and 158 tasks). † 292 of 300 tasks.
+**The final test is the honest number, and it is not a gain.** On `realtest2` the model loses on packages the
+base already uses correctly from memory: `word2number` (16 → 2: it does not find the `w2n` submodule and runs
+out of turns), `geographiclib` (5 → 0: distances in km instead of metres), `construct` (14 → 8). It gains on
+`itsdangerous`, `diff_match_patch`, `grapheme`, `semantic_version` and `uritemplate`. It ends 38 episodes at
+the turn limit against the base's 19: it explores where the base would just call the function.
 
-## What did not work
+## What did not beat the submitted model
 
-- **Injected mistakes with scripted recoveries** (v3–v5a): the model learned to loop, on unseen kinds the number
-  of episodes ending at the turn limit went from 2 to 20.
-- **Making the expert read real packages from top to bottom** (v8): long documentation drowned the model; on
-  packages it partly knew it did worse than without training.
-- **Training on the model's own successes and on a third correction round** (v11, v12): better on generated
-  libraries, 10 points worse on the real-package development set.
-- **Templated reasoning leaks.** The trained model copies the expert's comments ("that is the shape expected")
-  even when the printed output shows otherwise. On real packages this is the main failure we see.
+All measured on the development sets with the same rule (real-package suites and generated suites):
+
+- **Teacher distillation** (DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4, mistral-medium; 1,047 and 1,991 rows):
+  no gain on real packages, IFEval +5.
+- **Verified expert episodes on real packages** (3,337 rows): the model learned the pattern but not the use of
+  what it read; real-test 56.7.
+- **Base model's own short solutions** added to the data, and deleting long rows: real-test 52.6–68.1.
+- **Multi-turn online RL** (Halo async GRPO with a custom REPL environment, 20 steps from v20): train reward
+  0.80 → 0.87, more wrong submissions, no gain after interpolation.
+- **Task arithmetic** adding the RL change on top of the interpolation: real-test 66.7–69.3.
+- **Step-level DPO** (1,140 on-policy pairs at submit and error points): more episodes at the turn limit (62),
+  unfamiliar packages 33.0, `realtest2` 68.9.
+- **Layer-wise interpolation** (attention α 0.75–1.0, MLP α 0.4–0.5): the exploration skill sits in the MLPs
+  too; unfamiliar packages fall to 22.6–29.2.
 
 ## Limits
 
-- On real packages the model partly knows, the trained model is **behind the untrained one** on our
-  development set (69% vs 75–78%). The gains are on libraries it cannot know.
-- The development set of real packages has 34 task templates; one template behaves the same on all of its
-  tasks, so package-level swings between models are large.
-- The Baseten sandboxes we used have outbound network; the Docker sandbox has none and is the strict option.
-- Single model size (8B) for the submission; a 3B was used only as a test bench.
+- The gain is on libraries the model cannot know. On real packages it partly knows, it can be worse than the
+  base, and the final test shows that.
+- `realtest2` has 17 packages; each template behaves alike across its tasks, so the effective sample is small
+  and package-level intervals are wide.
+- One model size (8B), greedy decoding, 12 turns.
 
 ## How to reproduce
 
 ```bash
-# score a model (base or ours) on the generated-library suites, seeds 1..3; starts vLLM itself
-python competition/replscout/judge_eval.py --model percivalry/replscout-ministral-3-8b --seed 1
+# score a model on the four test suites; seeds 1, 2, 3 are disjoint task blocks; starts vLLM itself
+python competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1
+python competition/replscout/judge_eval.py --model mistralai/Ministral-3-8B-Instruct-2512-BF16 --seed 1
 
-# the full report table, including real packages (needs Docker or BASETEN_API_KEY and a served model)
-bash competition/replscout/eval_final.sh <base-url> replscout runs/v10 docker
-python competition/replscout/report.py base=runs/base v10=runs/v10
-
-# data and training
-python competition/replscout/build_dataset.py --suite broad=400000:404400 --suite renamed-train=300000:300900 \
-    --suite known=200000:200600 --backend docker --out train.jsonl
-modal run competition/replscout/modal_app.py::train --size 8b --run v10 --epochs 2 --max-length 6144
+# training (Halo LoRA SFT), merge, interpolation
+halo launch sft competition/replscout/sft_ministral8b.yaml -n 1 -- --report_to=none
+python scripts/after_training/merge_peft_adapters.py --adapter_dir <checkpoint> --output_dir merged
+python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Instruct-2512-BF16 \
+    --tuned merged --alpha 0.75 --out replscout-ministral-3-8b
 ```
+
+## Third-party material
+
+- Base model: `mistralai/Ministral-3-8B-Instruct-2512-BF16`.
+- Real packages: the pinned PyPI versions in `*_requirements.txt` and `vendor/realtest2`.
+- Teacher outputs (experiments only, not in the submitted model's data): Mistral API (mistral-medium),
+  Nebius Token Factory (DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4).
+- General check: GSM8K, MMLU, IFEval.
 
 ## Platforms used
 
-- **Modal**: all training (H100, Halo SFT), adapter merges, and every vLLM server for evaluation (L40S).
-  *Spend: to fill from the Modal dashboard.*
-- **Baseten**: sandboxes for the REPL, one per task, created and deleted by `sandbox.py`'s `baseten` backend;
-  the real-package test set of the final evaluation ran there. *Sandboxes created and cost: to fill.*
-- **Mistral API** (not a partner track): the untrained model's runs that the correction rounds were built from,
-  and development baselines.
-- **Hugging Face**: model and datasets.
-
-## Third-party materials
-
-Ministral 3 8B (Apache-2.0). The pinned PyPI packages in `*_requirements.txt`. Python stdlib documentation.
-Related work: NovelAPIBench, SE-Bench, ExploraCoder, AppWorld, debug-gym, DAgger (Ross et al., 2011).
+- **Hugging Face Jobs**: training (H200), merges, and every vLLM evaluation (RTX PRO 6000); models and datasets.
+- **Modal**: training and evaluation of the earlier versions (v1–v12).
+- **Mistral API**, **Nebius Token Factory**: teacher runs for the distillation experiments.

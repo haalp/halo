@@ -20,7 +20,7 @@ Server: with --base-url or $VLLM_SERVER_URL the script uses a running server, st
 
 The model's code runs in a separate Python process per task (`--backend local`, the default here, because the
 judges' container has no Docker) with a time limit per call; `--backend docker` isolates it in a container
-without network. The real packages need no installing: their pinned pure-Python wheels are in vendor/realtest2
+without network; `--backend baseten` runs each task in a Baseten sandbox (needs BASETEN_API_KEY). The real packages need no installing: their pinned pure-Python wheels are in vendor/realtest2
 and are unpacked once into ~/.cache/replscout (vendor.py); the answers were checked to be the same as with pip.
 Needs: vllm on PATH (the Halo vLLM image has it) and one GPU with 24 GB or more.
 """
@@ -66,7 +66,7 @@ def main() -> None:
                         help="use a running OpenAI-compatible server instead of starting vLLM (default: $VLLM_SERVER_URL)")
     parser.add_argument("--served-name", default="replscout", help="model name on that server")
     parser.add_argument("--api-key-env", default="VLLM_API_KEY", help="with --base-url: env var holding its key")
-    parser.add_argument("--backend", choices=["local", "docker"], default="local")
+    parser.add_argument("--backend", choices=["local", "docker", "baseten"], default="local")
     parser.add_argument("--concurrency", type=int, default=16)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--tasks", type=int, default=TASKS, help=argparse.SUPPRESS)  # smaller, for a smoke test
