@@ -110,7 +110,8 @@ def run(args) -> None:
 
     script = job_script(args.model, args.name, args.eval or [], args.concurrency, args.max_model_len, args.raw or [], args.alpha)
     job = run_job(image=VLLM_IMAGE, command=["bash", "-c", script], flavor=args.flavor, timeout=args.timeout,
-                  secrets={"HF_TOKEN": os.environ["HF_TOKEN"]}, env={"HF_HUB_ENABLE_HF_TRANSFER": "0"})
+                  secrets={"HF_TOKEN": os.environ["HF_TOKEN"], **{name: os.environ[name] for name in args.secret or []}},
+                  env={"HF_HUB_ENABLE_HF_TRANSFER": "0"})
     print(json.dumps({"id": job.id, "url": job.url, "name": args.name}))
 
 
@@ -136,6 +137,7 @@ def main() -> None:
     r.add_argument("--concurrency", type=int, default=24)
     r.add_argument("--max-model-len", type=int, default=12288)
     r.add_argument("--alpha", type=float, help="serve the interpolation base + alpha * (model - base) (interpolate.py)")
+    r.add_argument("--secret", action="append", help="name of an environment variable to pass to the job as a secret")
     f = sub.add_parser("fetch")
     f.add_argument("--name", required=True)
     args = parser.parse_args()

@@ -121,6 +121,7 @@ def run_episode(
     max_tokens: int = 1024,
     code_timeout: float = 10.0,
     prefix: list[dict] | None = None,
+    guard=None,
 ) -> dict:
     """Run one task. With `prefix`, the episode continues from those messages (an earlier episode cut at some turn):
     the prefix's python calls are run again in the fresh REPL first, so its state is the one the prefix saw, and
@@ -207,6 +208,8 @@ def run_episode(
                         if "has no attribute" in output or "cannot import name" in output or "is not defined" in output:
                             record["missing_attribute_errors"] += 1
                     output = output if output.strip() else "(no output)"
+                    if guard is not None:  # a check of what the model reads, between the REPL and the model (inject_eval.py)
+                        output = guard(output)
                 elif name == "submit" and arguments is not None and "answer" in arguments:
                     record["submitted"] = arguments["answer"]
                     try:
