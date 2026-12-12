@@ -17,6 +17,7 @@ import select
 import shutil
 import subprocess
 import random
+import resource
 import tempfile
 import threading
 import time
@@ -101,6 +102,13 @@ def sweep() -> int:
     return len(names)
 
 
+def _memory_cap() -> None:
+    """A local REPL's heap is capped (REPLSCOUT_REPL_MEMORY_GB, default 4) as docker's --memory caps the docker one: one
+    episode that builds a huge array must fail with MemoryError in its own REPL, not take the machine down."""
+    limit = int(float(os.environ.get("REPLSCOUT_REPL_MEMORY_GB", "4")) * 2**30)
+    resource.setrlimit(resource.RLIMIT_DATA, (limit, limit))
+
+
 class ReplSession:
     def __init__(self, library: str, source: str, backend: str = "docker", files: dict[str, str] | None = None, image: str | None = None):
         self.backend = backend
@@ -146,7 +154,7 @@ class ReplSession:
             raise ValueError(f"unknown sandbox backend {backend!r}")
         self.process = subprocess.Popen(
             command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
-            cwd=self.dir if backend == "local" else None,
+            cwd=self.dir if backend == "local" else None, preexec_fn=_memory_cap if backend == "local" else None,
         )
         ready = self._read(STARTUP_SECONDS)
         if not ready.get("ready"):
