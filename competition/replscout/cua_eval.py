@@ -111,7 +111,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", required=True)
     parser.add_argument("--condition", choices=["bare", "docs"], default="bare")
-    parser.add_argument("--out", required=True)
+    parser.add_argument("--out", help="records file (needed unless --validate)")
     parser.add_argument("--valid", help="file of the task ids whose reference passes (written by --validate)")
     parser.add_argument("--validate", action="store_true", help="only run the reference solutions and write --valid")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
@@ -129,6 +129,8 @@ def main() -> None:
         Path(args.valid).write_text("\n".join(t["id"] for t, good in zip(tasks, ok) if good) + "\n")
         print(f"reference passes on {sum(ok)} of {len(tasks)} tasks -> {args.valid}")
         return
+    if not args.out:
+        parser.error("--out is needed")
     if args.valid:
         valid = set(Path(args.valid).read_text().split())
         tasks = [t for t in tasks if t["id"] in valid]
