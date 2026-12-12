@@ -65,6 +65,10 @@ On the 8 development packages the base solves less than half of, the model goes 
 it already knows, from 83.6 to 84.8. Package-level bootstrap intervals (95%) of the difference to the base:
 development +4.6 [−1.1, +10.4], `realtest2` −4.3 [−18.4, +7.5].
 
+**Replication on Baseten sandboxes.** `judge_eval.py` seed 1 run again with every task's REPL in its own Baseten
+sandbox (393 sandboxes) instead of a local process: final 83.0, heldout 82.0, renamed 77.0, realtest2 74.2,
+mean 79.0, against 80.4 with local processes (82.0 / 85.0 / 77.0 / 77.4). The base's seed 1 mean is 47.3.
+
 General check (no regression wanted): GSM8K 88.8 → 91.2, MMLU 77.2 → 79.6, IFEval 62.3 → 65.7.
 
 **The final test is the honest number, and it is not a gain.** On `realtest2` the model loses on packages the
@@ -128,5 +132,9 @@ python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Inst
 ## Platforms used
 
 - **Hugging Face Jobs**: training (H200), merges, and every vLLM evaluation (RTX PRO 6000); models and datasets.
+- **Baseten**: sandboxes, one per task: the REPLs of the earlier development rounds and a full `judge_eval.py`
+  run of the submitted model (393 sandboxes, `--backend baseten`).
 - **Modal**: training and evaluation of the earlier versions (v1–v12).
-- **Mistral API**, **Nebius Token Factory**: teacher runs for the distillation experiments.
+- **Nebius Token Factory**: teacher runs with DeepSeek V4 Pro, Kimi K3.1 Pro and GLM 5.4 for the distillation
+  experiments (v22, v23); not in the submitted model's data.
+- **Mistral API**: runs of the untrained model in early rounds, and mistral-medium teacher runs.
