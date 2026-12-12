@@ -240,6 +240,10 @@ def run_episode(
             passed, total = map(int, found[-1]) if found else (0, 0)
             record["tests_passed"], record["tests_total"] = passed, total
             record["success"] = total > 0 and passed == total
+            old = re.findall(r"^OLD_PASSED (\d+) (\d+)$", output, re.M)
+            if old:  # the same tests on the library as it was before the change (cua_eval.py)
+                record["old_passed"] = int(old[-1][0])
+                record["upass"] = record["success"] and record["old_passed"] < total
     record["strict_success"] = bool(record["success"] and record.get("used_library", True) and record.get("imported_library", True))
     record["seconds"] = round(time.time() - started, 1)
     record["messages"] = messages

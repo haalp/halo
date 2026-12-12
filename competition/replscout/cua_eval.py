@@ -11,7 +11,9 @@ conditions differ only in the user message:
         how in the REPL;
   docs  also gives the change's documentation and new signature, as the benchmark's usual setting does.
 The model defines the solution in the REPL and calls submit; the task's unit tests then run in that REPL, and the
-task counts as solved when all of them pass. Tasks whose reference solution does not pass its own tests in this
+task counts as solved when all of them pass. They run a second time with the function as it was before the change:
+UPass (as Docs over Priors reports it) counts a task solved with the change that fails without it, that is, an answer
+that relies on the new behaviour. Tasks whose reference solution does not pass its own tests in this
 environment are left out (--validate writes the list) and the count is printed.
 """
 
@@ -31,18 +33,27 @@ from sandbox import ReplSession
 
 DATASET = "leo-liuzy/CodeUpdateArena"
 RUN_TESTS = '''
-import re as _re
+import re as _re, sys as _sys
 _src = {tests!r}
 exec(_src, globals())
 _names = _re.findall(r"^def (test_\\w+)", _src, _re.M)
-_ok = 0
-for _n in _names:
-    try:
-        globals()[_n]()
-        _ok += 1
-    except Exception:
-        pass
-print("TESTS_PASSED", _ok, len(_names))
+def _run():
+    ok = 0
+    for n in _names:
+        try:
+            globals()[n]()
+            ok += 1
+        except Exception:
+            pass
+    return ok
+print("TESTS_PASSED", _run(), len(_names))
+_obj, _name, _changed, _orig = _sys.modules["_cua_update"].swap
+if _orig is None:
+    delattr(_obj, _name)
+else:
+    setattr(_obj, _name, _orig)
+print("OLD_PASSED", _run(), len(_names))
+setattr(_obj, _name, _changed)
 '''
 
 
@@ -77,16 +88,19 @@ def instance(index: int, row: dict, condition: str) -> dict:
         f"_new.__doc__ = {update['docstring']!r}",
         f"_orig = getattr(_obj, {name!r}, None)",
         "import functools as _functools, sys as _sys",
-        "def _scoped(new, orig, package):",
-        "    @_functools.wraps(new)",
+        "def _scoped(new, orig, package, wraps=_functools.wraps, getframe=_sys._getframe):",
+        "    @wraps(new)",
         "    def changed(*args, **kwargs):",
-        "        caller = _sys._getframe(1).f_globals.get('__name__', '')",
+        "        caller = getframe(1).f_globals.get('__name__', '')",
         "        if orig is not None and (caller == package or caller.startswith(package + '.')):",
         "            return orig(*args, **kwargs)",
         "        return new(*args, **kwargs)",
         "    return changed",
-        f"setattr(_obj, {name!r}, _scoped(_new, _orig, {update['api_path'].split('.')[0]!r}))",
-        "del _importlib, _cua, _parts, _obj, _p, _new, _orig, _functools, _sys, _scoped",
+        f"_changed = _scoped(_new, _orig, {update['api_path'].split('.')[0]!r})",
+        f"setattr(_obj, {name!r}, _changed)",
+        # what the tests need to run once more on the library as it was (UPass)
+        f"_sys.modules['_cua_update'].swap = (_obj, {name!r}, _changed, _orig)",
+        "del _importlib, _cua, _parts, _obj, _p, _new, _orig, _functools, _sys, _scoped, _changed",
     ])
     task = (
         f"{row['scenario']}\n\n{row['problem']}\n\n"
@@ -172,7 +186,8 @@ def main() -> None:
             print(f"[{count}/{len(todo)}] {record['id']} success={record['success']} tests={record.get('tests_passed')}/{record.get('tests_total')} calls={record['python_calls']}", flush=True)
     latest = {r["id"]: r for r in done if r["model"] == args.model and r["condition"] == args.condition}
     scored = [r for r in latest.values() if not r["end"].startswith("model_error") and r["id"] in {t["id"] for t in tasks}]
-    print(json.dumps({"model": args.model, "condition": args.condition, "tasks": len(tasks), **summarize(scored)}, indent=1))
+    upass = round(sum(bool(r.get("upass")) for r in scored) / len(scored), 3) if scored else None
+    print(json.dumps({"model": args.model, "condition": args.condition, "tasks": len(tasks), "upass": upass, **summarize(scored)}, indent=1))
 
 
 if __name__ == "__main__":
