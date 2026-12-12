@@ -62,7 +62,8 @@ def instance(index: int, row: dict, condition: str) -> dict:
     name = function_name(update["implementation"])
     owner = update["api_path"].rsplit(".", 1)[0]
     # The update lives in a module of its own, so inspect.getsource shows its code; the task's imports run first,
-    # so old_<name> keeps the function as it was before the change.
+    # so old_<name> keeps the function as it was before the change. The library's own modules keep calling the
+    # function as it was: numpy printing an array calls numpy.max, and the changed one there breaks the printing.
     setup = "\n".join([
         row["imports"],
         "import importlib as _importlib",
@@ -74,8 +75,18 @@ def instance(index: int, row: dict, condition: str) -> dict:
         "    _obj = getattr(_obj, _p)",
         f"_new = _cua.{name}",
         f"_new.__doc__ = {update['docstring']!r}",
-        f"setattr(_obj, {name!r}, _new)",
-        "del _importlib, _cua, _parts, _obj, _p, _new",
+        f"_orig = getattr(_obj, {name!r}, None)",
+        "import functools as _functools, sys as _sys",
+        "def _scoped(new, orig, package):",
+        "    @_functools.wraps(new)",
+        "    def changed(*args, **kwargs):",
+        "        caller = _sys._getframe(1).f_globals.get('__name__', '')",
+        "        if orig is not None and (caller == package or caller.startswith(package + '.')):",
+        "            return orig(*args, **kwargs)",
+        "        return new(*args, **kwargs)",
+        "    return changed",
+        f"setattr(_obj, {name!r}, _scoped(_new, _orig, {update['api_path'].split('.')[0]!r}))",
+        "del _importlib, _cua, _parts, _obj, _p, _new, _orig, _functools, _sys, _scoped",
     ])
     task = (
         f"{row['scenario']}\n\n{row['problem']}\n\n"
