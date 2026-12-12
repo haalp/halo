@@ -17,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-from agent import BASE_PROMPT, CAREFUL_PROMPT, DATA_PROMPT, HINT_PROMPT, TOOLS, VERIFY_PROMPT
+from agent import BASE_PROMPT, CAREFUL_PROMPT, DATA_PROMPT, HINT_PROMPT, STRICT_DATA_PROMPT, TOOLS, VERIFY_PROMPT
 from dagger import clean
 
 
@@ -47,7 +47,7 @@ def main() -> None:
                 messages = [clean(m) for m in record["messages"]]
             except (KeyError, ValueError, json.JSONDecodeError):
                 continue
-            if messages[0]["role"] == "system" and messages[0]["content"] in (HINT_PROMPT, VERIFY_PROMPT, CAREFUL_PROMPT, DATA_PROMPT):
+            if messages[0]["role"] == "system" and messages[0]["content"] in (HINT_PROMPT, VERIFY_PROMPT, CAREFUL_PROMPT, DATA_PROMPT, STRICT_DATA_PROMPT):
                 messages[0] = {"role": "system", "content": BASE_PROMPT}
             if args.pick == "random":
                 pool.setdefault(record["id"], []).append(({"messages": messages, "kinds": record["kinds"]}, record["condition"]))
