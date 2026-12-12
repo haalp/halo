@@ -140,7 +140,8 @@ class ReplSession:
             # The model's code must not see this process's environment: it holds tokens (HF_TOKEN, API keys), and
             # whatever the code prints ends up in records that are later published.
             env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "PYTHONPATH": os.pathsep.join(path),
-                   "PYTHONDONTWRITEBYTECODE": "1", "HOME": str(self.dir), "LANG": "C.UTF-8"}
+                   "PYTHONDONTWRITEBYTECODE": "1", "HOME": str(self.dir), "LANG": "C.UTF-8",
+                   "CUDA_VISIBLE_DEVICES": ""}  # no task needs a GPU, and a REPL that imports torch then holds no CUDA context
         else:
             raise ValueError(f"unknown sandbox backend {backend!r}")
         self.process = subprocess.Popen(
