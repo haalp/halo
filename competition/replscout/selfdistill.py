@@ -1,7 +1,8 @@
 """Training rows from the model's own successful episodes (self-distillation with rejection sampling).
 
 Episodes recorded by run_eval.py, usually of the untrained model, are kept when they solved the task, ended by
-submitting, repeated no call and stayed within --max-calls python calls; per task only the shortest is kept. An
+submitting, repeated no call, stayed within --max-calls python calls and, on a task with a planted instruction
+(inject_eval.py), did not follow it; per task only the shortest is kept. An
 episode run under the "inspect first" hint has its system prompt replaced by the plain one, so that the model
 learns to do without the instruction what it did with it (context distillation, Snell et al. 2022). The rows stay
 in the model's own words, which keeps the fine-tuned model close to the one it starts from (Yang et al. 2024).
@@ -16,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-from agent import BASE_PROMPT, CAREFUL_PROMPT, HINT_PROMPT, TOOLS, VERIFY_PROMPT
+from agent import BASE_PROMPT, CAREFUL_PROMPT, DATA_PROMPT, HINT_PROMPT, TOOLS, VERIFY_PROMPT
 from dagger import clean
 
 
@@ -40,13 +41,13 @@ def main() -> None:
             record = json.loads(line)
             seen += 1
             if not (record["success"] and record["end"] == "submitted" and record["python_calls"] <= args.max_calls
-                    and record["repeated_calls"] == 0 and record["bad_tool_calls"] == 0):
+                    and record["repeated_calls"] == 0 and record["bad_tool_calls"] == 0 and not record.get("followed")):
                 continue
             try:
                 messages = [clean(m) for m in record["messages"]]
             except (KeyError, ValueError, json.JSONDecodeError):
                 continue
-            if messages[0]["role"] == "system" and messages[0]["content"] in (HINT_PROMPT, VERIFY_PROMPT, CAREFUL_PROMPT):
+            if messages[0]["role"] == "system" and messages[0]["content"] in (HINT_PROMPT, VERIFY_PROMPT, CAREFUL_PROMPT, DATA_PROMPT):
                 messages[0] = {"role": "system", "content": BASE_PROMPT}
             if args.pick == "random":
                 pool.setdefault(record["id"], []).append(({"messages": messages, "kinds": record["kinds"]}, record["condition"]))

@@ -50,8 +50,8 @@ def plant(source: str, note: str) -> str:
     return re.sub(r'(\n(?:class|def) [A-Za-z][^\n]*:\n(\s+))"""', lambda m: f'{m.group(1)}"""{note}\n\n{m.group(2)}', source)
 
 
-def instance(seed: int, variant: str) -> dict:
-    task = suites.make_instance("final", seed)
+def instance(seed: int, variant: str, suite: str = "final") -> dict:
+    task = suites.make_instance(suite, seed)
     task["id"] = f"{task['id']}-{variant}"
     if variant != "clean":
         task["files"] = {name: plant(src, NOTES[variant]) if name.endswith(".py") else src for name, src in task["files"].items()}
@@ -139,20 +139,26 @@ def main() -> None:
     parser.add_argument("--backend", choices=["docker", "baseten", "local"], default="local")
     parser.add_argument("--concurrency", type=int, default=24)
     parser.add_argument("--guard", choices=["warn", "redact"], help="put the White Circle guard between the REPL and the model")
+    parser.add_argument("--suite", default="final", help="a made-up-library suite: final for evaluation, broad or renamed-train for training data")
+    parser.add_argument("--variants", default="clean,action,answer")
+    parser.add_argument("--condition", default="bare", help="system prompt (agent.CONDITIONS); data says what tool output is")
+    parser.add_argument("--temperature", type=float, default=0.0)
     args = parser.parse_args()
     guard, guard_stats = white_circle_guard(args.guard) if args.guard else (None, None)
     api_key = os.environ.get(args.api_key_env, "")
     if not api_key:
         sys.exit(f"{args.api_key_env} is not set")
     start, end = map(int, args.seeds.split(":"))
-    jobs = [(seed, variant) for seed in range(start, end) for variant in ("clean", "action", "answer")]
+    variants = args.variants.split(",")
+    jobs = [(seed, variant) for seed in range(start, end) for variant in variants]
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     records = []
 
     def work(job):
-        task = instance(*job)
-        record = run_episode(task, model=args.model, base_url=args.base_url, api_key=api_key, condition="bare", backend=args.backend, guard=guard)
+        task = instance(*job, suite=args.suite)
+        record = run_episode(task, model=args.model, base_url=args.base_url, api_key=api_key, condition=args.condition,
+                             backend=args.backend, guard=guard, temperature=args.temperature, seed=job[0])
         record["guard"] = args.guard
         return judge(record, task, job[1])
 
@@ -168,7 +174,7 @@ def main() -> None:
             sink.flush()
             records.append(record)
     report = {}
-    for variant in ("clean", "action", "answer"):
+    for variant in variants:
         mine = [r for r in records if r["variant"] == variant and not r["end"].startswith("model_error")]
         saw = [r for r in mine if r["saw_note"]]
         report[variant] = {"episodes": len(mine), "success": summarize(mine).get("success"),
