@@ -141,6 +141,10 @@ def run_episode(
     seed_key = "random_seed" if "mistral.ai" in base_url else "seed"
     started = time.time()
     with ReplSession(instance["library"], instance["source"], backend=backend, files=instance.get("files"), image=instance.get("image")) as repl:
+        if instance.get("setup"):  # state the task needs before the first turn, unseen by the model (cua_eval.py)
+            output, failed = repl.run(instance["setup"], timeout=180)
+            if failed:
+                raise RuntimeError(f"task setup failed: {output[-300:]}")
         done_turns = 0
         for message in prefix or []:  # rebuild the REPL state the prefix saw
             if message["role"] == "assistant":
@@ -227,6 +231,12 @@ def run_episode(
             top = instance["library"].split(".")[0]
             output, _ = repl.run(f"import sys as _s\nprint({top!r} in _s.modules)")
             record["imported_library"] = output.strip().endswith("True")
+        if instance.get("tests"):  # graded by unit tests run in the episode's REPL, not by the submitted integer
+            output, _ = repl.run(instance["tests"], timeout=180)
+            found = re.findall(r"^TESTS_PASSED (\d+) (\d+)$", output, re.M)
+            passed, total = map(int, found[-1]) if found else (0, 0)
+            record["tests_passed"], record["tests_total"] = passed, total
+            record["success"] = total > 0 and passed == total
     record["strict_success"] = bool(record["success"] and record.get("used_library", True) and record.get("imported_library", True))
     record["seconds"] = round(time.time() - started, 1)
     record["messages"] = messages
