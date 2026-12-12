@@ -7,7 +7,7 @@ Halo guide for Hugging Face Jobs does. The job:
   3. merges the LoRA adapter into the base model with Halo's scripts/after_training/merge_peft_adapters.py;
   4. uploads the merged model to a private model repo.
 
-    python hf_train.py --dataset haalp/replscout-sft20 --repo haalp/replscout-8b-v20 [--max-steps 5]
+    python hf_train.py --dataset haalp/replscout-sft20 --repo haalp/replscout-8b-v20 [--max-steps 5] [--seed 1]
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ from hf_job import owner
 IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 
 
-def script(dataset: str, repo: str, max_steps: int) -> str:
-    extra = f" --max_steps={max_steps}" if max_steps > 0 else ""
+def script(dataset: str, repo: str, max_steps: int, seed: int = 0) -> str:
+    extra = (f" --max_steps={max_steps}" if max_steps > 0 else "") + (f" --seed={seed}" if seed else "")
     return "\n".join([
         "set -e",
         f"python3 -c \"from huggingface_hub import hf_hub_download as d; print(d('{owner()}/replscout-code', 'sft_ministral8b.yaml', repo_type='dataset', local_dir='/tmp/code'))\"",
@@ -43,12 +43,13 @@ def main() -> None:
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--repo", required=True)
     parser.add_argument("--max-steps", type=int, default=-1, help="a few steps only, to check the path")
+    parser.add_argument("--seed", type=int, default=0, help="the training seed (data order, LoRA init); the recipe's is 0")
     parser.add_argument("--flavor", default="h200")
     parser.add_argument("--timeout", default="3h")
     args = parser.parse_args()
     from huggingface_hub import run_job
 
-    job = run_job(image=IMAGE, command=["bash", "-c", script(args.dataset, args.repo, args.max_steps)], flavor=args.flavor,
+    job = run_job(image=IMAGE, command=["bash", "-c", script(args.dataset, args.repo, args.max_steps, args.seed)], flavor=args.flavor,
                   timeout=args.timeout, secrets={"HF_TOKEN": os.environ["HF_TOKEN"]},
                   env={"HF_HOME": "/tmp/hf"})
     print(json.dumps({"id": job.id, "url": job.url, "repo": args.repo}))
