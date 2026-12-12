@@ -57,6 +57,10 @@ def trainer_script(name: str, repo: str, max_steps: int, server_job: str, config
         f"PYTHONPATH=/code:/workspace PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True DIST_NCCL_TIMEOUT_MINUTES=60 "
         f"torchrun --nproc_per_node=1 /code/grpo_env_launch.py /tmp/grpo.yaml {steps} 2>&1 | tr '\\r' '\\n' | grep -vE '^$|AddedToken'",
         "CK=$(ls -d /tmp/grpo/checkpoint-* 2>/dev/null | sort -V | tail -1); echo adapter $CK; ls $CK 2>/dev/null | head",
+        # the adapter first: it is small, and a failed upload of the merged model then loses no training
+        "" if max_steps > 0 else (
+            f"[ -n \"$CK\" ] && python3 -c \"import sys; from huggingface_hub import HfApi; a=HfApi(); a.create_repo('{repo}-lora', repo_type='model', private=True, exist_ok=True); "
+            f"print(a.upload_folder(folder_path=sys.argv[1], repo_id='{repo}-lora', repo_type='model', commit_message='LoRA adapter (Halo environmental GRPO)').commit_url)\" $CK"),
         "[ -n \"$CK\" ] && python scripts/after_training/merge_peft_adapters.py --adapter_dir $CK --output_dir /tmp/merged 2>&1 | tail -3",
         upload,
         f"python3 -c \"from huggingface_hub import HfApi; HfApi().cancel_job(job_id='{server_job}')\" || true",
