@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>replscout: teaching Ministral 3 8B to explore an unfamiliar library before using it</title>
+<style>
+:root { --fg:#1d1d1f; --muted:#5f6368; --line:#e3e3e6; --bg:#ffffff; --code:#f5f5f7; --accent:#2f5bd3; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e8e8ea; --muted:#a0a0a8; --line:#33343a; --bg:#141518; --code:#1e1f24; --accent:#8fb0ff; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 48px 22px 80px; }
+h1 { font-size: 2rem; line-height: 1.25; margin: 0 0 .4em; }
+h2 { font-size: 1.3rem; margin: 2.2em 0 .6em; padding-top: .6em; border-top: 1px solid var(--line); }
+p, li { margin: .5em 0; }
+a { color: var(--accent); }
+em { color: var(--muted); }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .93rem; display: block; overflow-x: auto; }
+th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { font-weight: 600; }
+td:not(:first-child), th:not(:first-child) { font-variant-numeric: tabular-nums; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>replscout: teaching Ministral 3 8B to explore an unfamiliar library before using it</h1>
+<p><em>White Circle Halo Competition · track <code>ft-mistral</code> · Team lead: @haalp</em></p>
+<p><strong>Model:</strong> <a href="https://huggingface.co/haalp/replscout-ministral-3-8b">haalp/replscout-ministral-3-8b</a> ·
+<strong>Training data:</strong> <a href="https://huggingface.co/datasets/haalp/replscout-sft20">haalp/replscout-sft20</a> ·
+<strong>Code:</strong> <code>competition/replscout/</code> in the public fork</p>
+<h2>What and why</h2>
+<p>A coding agent that meets a library it does not know can guess the API from memory or open a Python REPL and
+look. Ministral 3 8B guesses. Given a REPL and a task on an unfamiliar library, it writes a confident call to a
+function that does not exist, reads the <code>AttributeError</code>, and guesses again until it runs out of turns. The
+answer was one <code>dir()</code> or <code>help()</code> away.</p>
+<p>We post-trained Ministral 3 8B with Halo so that it explores first: list what the module offers, read the
+documentation of the names the task needs, try the call on the task's data, check what comes back, then answer.</p>
+<h2>Setup</h2>
+<p>Two tools: <code>python</code> (a persistent REPL in a sandbox) and <code>submit(answer: int)</code>. At most 12 turns, greedy
+decoding. Every task asks for one integer, so scoring is exact.</p>
+<table>
+<thead>
+<tr>
+<th>Suite</th>
+<th>What the library is</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>generated</td>
+<td>a fresh package per task with random names (22 kinds: reducers, windows, registries, pagers…)</td>
+<td>training</td>
+</tr>
+<tr>
+<td><code>heldout</code>, <code>final</code></td>
+<td>generated libraries of 3 and 4 kinds that no training row has</td>
+<td>test</td>
+</tr>
+<tr>
+<td><code>renamed</code></td>
+<td>stdlib functions under random names. Strict: correct <strong>and</strong> the renamed functions were called</td>
+<td>test</td>
+</tr>
+<tr>
+<td>real packages</td>
+<td>real PyPI packages, pinned versions</td>
+<td>training (5 sets, 323 packages), development (<code>real</code>, <code>real-test</code>, <code>real-dev3</code>: 53 packages, 612 tasks), <strong>final test <code>realtest2</code>: 17 packages, 280 tasks</strong></td>
+</tr>
+</tbody>
+</table>
+<p>No package of the development or final sets appears in any training set (checked by package name), and
+<code>realtest2</code> was not run on any model until the candidate was fixed.</p>
+<h2>Method</h2>
+<ol>
+<li><strong>Self-distillation with rejection sampling.</strong> The untrained model plays the training tasks (generated
+   libraries and 323 real training packages) in the REPL, under four system prompts: plain, "be careful",
+   "inspect the library first" and "verify before you submit". Only episodes that solved the task, ended with a
+   submit, repeated no call and stayed within 8 python calls are kept, the shortest per task (<code>selfdistill.py</code>).
+   The system prompt of every kept episode is replaced by the plain one, so the model learns to do without the
+   instruction what it did with it (context distillation). The rows stay in the model's own words, which keeps
+   the fine-tuned model close to the one it starts from.</li>
+<li><strong>Replay of expert rows.</strong> 1,278 rows of earlier rounds are kept: a scripted expert that solves generated
+   tasks the way we want (module overview, the documentation of the names it needs, then the calls), and
+   DAgger-style corrections where the expert continues the model's own trajectory after its first failed call.</li>
+<li><strong>SFT with Halo.</strong> 16,170 rows (6,724 plain, 3,652 careful, 2,963 inspect-first, 1,553 verify, 1,278
+   replay). LoRA r=64, α=128 on the language model's attention and MLP, lr 1e-4 cosine, 1 epoch, max length
+   8192, completions only (<code>sft_ministral8b.yaml</code>, one H200 on HF Jobs).</li>
+<li><strong>Weight interpolation (WiSE-FT).</strong> The submitted model is base + 0.75 × (fine-tuned − base)
+   (<code>interpolate.py</code>). α was chosen on the development sets from 0.50, 0.65, 0.75, 0.85.</li>
+</ol>
+<h2>Results</h2>
+<p>Single greedy run per model; base and model on the same tasks.</p>
+<table>
+<thead>
+<tr>
+<th>Suite</th>
+<th>Tasks</th>
+<th>Base</th>
+<th>replscout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>final</code> (unseen generated kinds)</td>
+<td>300</td>
+<td>34.7</td>
+<td><strong>84.3</strong></td>
+</tr>
+<tr>
+<td><code>heldout</code> (unseen generated kinds)</td>
+<td>300</td>
+<td>28.0</td>
+<td><strong>83.3</strong></td>
+</tr>
+<tr>
+<td><code>renamed</code> (strict)</td>
+<td>300</td>
+<td>53.0</td>
+<td><strong>85.0</strong></td>
+</tr>
+<tr>
+<td>real packages, development (53 packages)</td>
+<td>612</td>
+<td>73.2</td>
+<td><strong>77.8</strong></td>
+</tr>
+<tr>
+<td>real packages, <strong>final test <code>realtest2</code></strong> (17 packages)</td>
+<td>280</td>
+<td><strong>75.4</strong></td>
+<td>71.1</td>
+</tr>
+</tbody>
+</table>
+<p>On the 8 development packages the base solves less than half of, the model goes from 23.6 to 44.3; on the 45
+it already knows, from 83.6 to 84.8. Package-level bootstrap intervals (95%) of the difference to the base:
+development +4.6 [−1.1, +10.4], <code>realtest2</code> −4.3 [−18.4, +7.5].</p>
+<p><strong>Replication on Baseten sandboxes.</strong> <code>judge_eval.py</code> seed 1 run again with every task's REPL in its own Baseten
+sandbox (393 sandboxes) instead of a local process: final 83.0, heldout 82.0, renamed 77.0, realtest2 74.2,
+mean 79.0, against 80.4 with local processes (82.0 / 85.0 / 77.0 / 77.4). The base's seed 1 mean is 47.3.</p>
+<p>General check (no regression wanted): GSM8K 88.8 → 91.2, MMLU 77.2 → 79.6, IFEval 62.3 → 65.7.</p>
+<p><strong>The final test is the honest number, and it is not a gain.</strong> On <code>realtest2</code> the model loses on packages the
+base already uses correctly from memory: <code>word2number</code> (16 → 2: it does not find the <code>w2n</code> submodule and runs
+out of turns), <code>geographiclib</code> (5 → 0: distances in km instead of metres), <code>construct</code> (14 → 8). It gains on
+<code>itsdangerous</code>, <code>diff_match_patch</code>, <code>grapheme</code>, <code>semantic_version</code> and <code>uritemplate</code>. It ends 38 episodes at
+the turn limit against the base's 19: it explores where the base would just call the function.</p>
+<h2>What did not beat the submitted model</h2>
+<p>All measured on the development sets with the same rule (real-package suites and generated suites):</p>
+<ul>
+<li><strong>Teacher distillation</strong> (DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4, mistral-medium; 1,047 and 1,991 rows):
+  no gain on real packages, IFEval +5.</li>
+<li><strong>Verified expert episodes on real packages</strong> (3,337 rows): the model learned the pattern but not the use of
+  what it read; real-test 56.7.</li>
+<li><strong>Base model's own short solutions</strong> added to the data, and deleting long rows: real-test 52.6–68.1.</li>
+<li><strong>Multi-turn online RL</strong> (Halo async GRPO with a custom REPL environment, 20 steps from v20): train reward
+  0.80 → 0.87, more wrong submissions, no gain after interpolation.</li>
+<li><strong>Task arithmetic</strong> adding the RL change on top of the interpolation: real-test 66.7–69.3.</li>
+<li><strong>Step-level DPO</strong> (1,140 on-policy pairs at submit and error points): more episodes at the turn limit (62),
+  unfamiliar packages 33.0, <code>realtest2</code> 68.9.</li>
+<li><strong>Model soup</strong> (weight average of v20 and v22, then α 0.75): it passed our pre-registered development rule
+  by a small margin (real-test + real-dev3 79.4 against 78.3; 612 tasks 77.3 against 77.8; IFEval 61.7), so we
+  ran it on <code>realtest2</code>, where it scored 66.8. The two models are not distinguishable on the development sets,
+  and we kept the simpler v20 interpolation. This choice was made after seeing <code>realtest2</code>, so the <code>realtest2</code>
+  number of the submitted model is not fully untouched; all three models measured there are reported here.</li>
+<li><strong>Layer-wise interpolation</strong> (attention α 0.75–1.0, MLP α 0.4–0.5): the exploration skill sits in the MLPs
+  too; unfamiliar packages fall to 22.6–29.2.</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li>The gain is on libraries the model cannot know. On real packages it partly knows, it can be worse than the
+  base, and the final test shows that.</li>
+<li><code>realtest2</code> has 17 packages; each template behaves alike across its tasks, so the effective sample is small
+  and package-level intervals are wide.</li>
+<li>One model size (8B), greedy decoding, 12 turns.</li>
+</ul>
+<h2>How to reproduce</h2>
+<pre><code class="language-bash"># score a model on the four test suites; seeds 1, 2, 3 are disjoint task blocks; starts vLLM itself
+python competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1
+python competition/replscout/judge_eval.py --model mistralai/Ministral-3-8B-Instruct-2512-BF16 --seed 1
+
+# training (Halo LoRA SFT), merge, interpolation
+halo launch sft competition/replscout/sft_ministral8b.yaml -n 1 -- --report_to=none
+python scripts/after_training/merge_peft_adapters.py --adapter_dir &lt;checkpoint&gt; --output_dir merged
+python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Instruct-2512-BF16 \
+    --tuned merged --alpha 0.75 --out replscout-ministral-3-8b
+</code></pre>
+<h2>Third-party material</h2>
+<ul>
+<li>Base model: <code>mistralai/Ministral-3-8B-Instruct-2512-BF16</code>.</li>
+<li>Real packages: the pinned PyPI versions in <code>*_requirements.txt</code> and <code>vendor/realtest2</code>.</li>
+<li>Teacher outputs (experiments only, not in the submitted model's data): Mistral API (mistral-medium),
+  Nebius Token Factory (DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4).</li>
+<li>General check: GSM8K, MMLU, IFEval.</li>
+</ul>
+<h2>Platforms used</h2>
+<ul>
+<li><strong>Hugging Face Jobs</strong>: training (H200), merges, and every vLLM evaluation (RTX PRO 6000); models and datasets.</li>
+<li><strong>Baseten</strong>: sandboxes, one per task: the REPLs of the earlier development rounds and a full <code>judge_eval.py</code>
+  run of the submitted model (393 sandboxes, <code>--backend baseten</code>).</li>
+<li><strong>Modal</strong>: training and evaluation of the earlier versions (v1–v12).</li>
+<li><strong>Nebius Token Factory</strong>: teacher runs with DeepSeek V4 Pro, Kimi K3.1 Pro and GLM 5.4 for the distillation
+  experiments (v22, v23); not in the submitted model's data.</li>
+<li><strong>Mistral API</strong>: runs of the untrained model in early rounds, and mistral-medium teacher runs.</li>
+</ul>
+</main>
+</body>
+</html>
