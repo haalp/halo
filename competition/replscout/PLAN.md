@@ -268,3 +268,11 @@ v30 replaces the submitted model only if both hold, on the same task blocks and 
    (submitted: 84.3 / 83.3 / 85.0).
 
 `realtest2` is run once, after the decision, and reported whatever it shows. If v30 fails, the submitted model stays.
+
+### v30 decision (Dec 13, 20:05 UTC, before any realtest2 result of v30)
+
+The four `real-dev3` tasks of `textstat` (e104–e107) no longer run: the package fetches NLTK's CMU dictionary on
+first use, the fetch fails in the current job environment, and the REPL stops before the model's first call. On the
+374 tasks both models ran, v30 solves 295 of `real-test` + `real-dev3` against 292 for the submitted model, and its
+mean on the made-up suites is 85.4 against 84.2. Both conditions hold on the common tasks, so v30 becomes the
+submitted model. `realtest2` is reported whatever it shows.
