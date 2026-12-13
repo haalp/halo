@@ -504,7 +504,7 @@ const DATA = {
     { big: "35 → 88", text: "% of unseen generated-library tasks solved, base → replscout (300 tasks)" },
   ],
   suites: {
-    final:    { label: "Generated libraries (final)", note: "100 tasks from libraries invented for the test.", rows: [["DeepSeek-V4.1-Flash", 86.9], ["replscout · 8B", 87.0, "ours"], ["gpt-oss-120b", 61.3], ["Ministral 3 8B · base", 35.0, "base"], ["Qwen3-30B-A3B", 20.2]] },
+    final:    { label: "Generated libraries (final)", note: "100 tasks from libraries invented for the test. replscout and DeepSeek-V4.1-Flash are within one task of each other: a tie, not a win. The hosted models ran with Baseten sandboxes, replscout with local REPL processes.", rows: [["DeepSeek-V4.1-Flash", 86.9], ["replscout · 8B", 87.0, "ours"], ["gpt-oss-120b", 61.3], ["Ministral 3 8B · base", 35.0, "base"], ["Qwen3-30B-A3B", 20.2]] },
     heldout:  { label: "Generated libraries (heldout)", note: "100 tasks from library kinds no training row has.", rows: [["DeepSeek-V4.1-Flash", 99.0], ["replscout · 8B", 87.0, "ours"], ["gpt-oss-120b", 65.6], ["Ministral 3 8B · base", 33.0, "base"], ["Qwen3-30B-A3B", 13.0]] },
     renamed:  { label: "Renamed functions", note: "Standard-library functions under random names; strict: correct and really called.", rows: [["DeepSeek-V4.1-Flash", 100.0], ["replscout · 8B", 77.0, "ours"], ["gpt-oss-120b", 66.0], ["Ministral 3 8B · base", 46.0, "base"], ["Qwen3-30B-A3B", 10.0]] },
     real:     { label: "Real PyPI packages", note: "17 real PyPI packages never used in training. Here the big models already know the APIs, and they win. On these 93 tasks replscout is about level with the base, as in the judges' other two seeds; in a separate run of all 280 final-test tasks it is 7.5 points below (67.9 against 75.4).", rows: [["DeepSeek-V4.1-Flash", 97.8], ["gpt-oss-120b", 95.6], ["Qwen3-30B-A3B", 81.7], ["replscout · 8B", 74.2, "ours"], ["Ministral 3 8B · base", 75.3, "base"]] },
@@ -643,7 +643,7 @@ const BANNER = { ours: "#0a0a0a", base: "#9a9a9a", other: "#c9c9c9" };
 let suite = "final";
 function lanes() {
   const s = DATA.suites[suite];
-  $("#lanes").innerHTML = s.rows.map(([name, v, kind = "other"]) => {
+  $("#lanes").innerHTML = [...s.rows].sort((a, b) => b[1] - a[1]).map(([name, v, kind = "other"]) => {
     const f = BANNER[kind];
     return `<div class="lane ${kind}"><div class="who"><i class="banner" style="background:${f}" aria-hidden="true"></i>${esc(name)}</div><div class="track" role="img" aria-label="${esc(name)}: ${v} percent"><div class="bar" data-w="${v}"></div></div><div class="val">${v.toFixed(1)}</div></div>`;
   }).join("");
