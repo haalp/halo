@@ -3,229 +3,228 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Unread Grimoire · replscout</title>
-<meta name="claude:search" content="An illustrated medieval storybook page that explains an AI post-training project: an apprentice mage who learns to read a grimoire before casting, standing for a small language model that explores an unfamiliar Python library before using it. Readers step through six chapters with animated scenes, a jousting-lane benchmark chart, a small puzzle played in a Python session, side-by-side recorded episodes and a cursed-page prompt-injection quiz. Parchment, blackletter titles and dark code panels.">
+<title>Look before you call · replscout</title>
+<meta name="claude:search" content="A black-and-white explainer page for an AI post-training project, styled like a code terminal on white paper: replscout, a small language model trained to explore an unfamiliar Python library in a REPL before using it. A self-typing REPL session as the hero, a benchmark bar chart against larger models, a playable task in a simulated Python session, side-by-side recorded episodes and a prompt-injection quiz. Syntax colours are the only colour.">
 <meta name="description" content="replscout: Ministral 3 8B post-trained with Halo to explore an unfamiliar Python package in a REPL before using it. Results against larger models, CodeUpdateArena, a playable task, recorded episodes and a prompt-injection test.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:wght@600;700&family=IM+Fell+English+SC&family=JetBrains+Mono:wght@400;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- deckle-allow: colour-budget The author asked for black and white with the REPL's own syntax colours sprinkled in; each hue is a syntax role (error, success, name, number). -->
 <style>
+/* language: "terminal on white". White paper, black ink, one family (Geist + Geist Mono).
+   Colour comes only from the REPL itself: errors red, success green, names blue, numbers amber.
+   layout: one reading column; the hero is a real REPL session, large.
+   material: the black terminal block is the only dark surface; everything else is paper and hairlines.
+   light: the hero session types itself once at load; the turn meter empties as turns are spent.
+   bold: the title at full width and a terminal half the first screen tall.
+   at rest: the hero session is already complete when motion is reduced. */
 :root {
-  color-scheme: light; /* the parchment palette is one light theme on purpose; Night library is a second, explicit choice */
-  --parch: #f3e9d2; --card: #fbf5e6; --line: #d8c69c; --glow1: #fbf4e2; --glow2: #e6d3a8; --head: #2b2118;
-  --ink: #2b2118; --muted: #6b5a45; --gold: #c9a227; --gold2: #a9831a; --ox: #7a1f1f; --green: #2f5d3a;
-  --lane1: #eadcb9; --lane2: #e2d2ab; --win: #dfeedd; --lose: #f3dcd6; --mirror: #17140f; --mirror2: #221d15;
-  --kw: #d4a5ff; --str: #9be39b; --num: #f5a65b; --fn: #7cc7ff; --cm: #8a8070; --err: #ff8a7a;
+  color-scheme: light; /* one light theme on purpose: the White Circle look the author asked for */
+  --paper: #ffffff; --ink: #0a0a0a; --muted: #555555; --faint: #8a8a8a; --line: #e4e4e4; --soft: #f5f5f5;
+  --term: #0b0b0c; --term2: #161618; --term-ink: #e9e9e9; --term-dim: #8b8b8b;
+  --kw: #ff7b72; --str: #a5d6ff; --num: #ffa657; --fn: #79c0ff; --cm: #8b949e; --err: #ff7b72; --ok: #3fb950;
+  --green: #1a7f37; --red: #cf222e; --blue: #0969da; --amber: #9a6700;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; color: var(--ink); font: 19px/1.6 "EB Garamond", Georgia, serif;
-  background: radial-gradient(ellipse at 20% 10%, var(--glow1) 0%, transparent 60%),
-              radial-gradient(ellipse at 80% 90%, var(--glow2) 0%, transparent 55%), var(--parch); background-attachment: fixed; transition: background-color .3s; }
-body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .35; z-index: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-main, header, footer { position: relative; z-index: 1; }
-a { color: var(--ox); }
+html { background: var(--paper); scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--ink); text-underline-offset: 3px; }
 button { font: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+code { font: .9em var(--mono); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+h1, h2, h3 { text-wrap: balance; }
+.num, .val, .seal b, .big, .obey b { font-variant-numeric: tabular-nums; }
 
 /* competition band */
-.wc { background: #0d0d0f; color: #f2f2f2; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; position: relative; z-index: 2; }
-.wc .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: center; padding: 10px 22px; }
-.wc .mark { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .02em; }
-.wc .mark i { width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; display: inline-block; }
-.wc .pill { border: 1px solid #555; border-radius: 999px; padding: 2px 10px; color: #ddd; }
-.wc a { color: #fff; }
-.entry { display: inline-flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0 4px; }
-.entry span { font: 600 15px system-ui, sans-serif; padding: 5px 12px; border-radius: 999px; background: #0d0d0f; color: #f3e9d2; }
-.entry span.g { background: var(--gold); color: var(--ink); }
+.wc { background: var(--ink); color: #f2f2f2; font: 13px/1.4 var(--mono); }
+.wc .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 10px 24px; }
+.wc .mark { display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--sans); }
+.wc .mark i { width: 14px; height: 14px; border: 3px solid #fff; border-radius: 50%; display: inline-block; }
+.wc .pill { color: #bdbdbd; } .wc .pill::before { content: "/ "; color: #666; }
 
 /* navigation */
-nav.chapters { position: sticky; top: 0; z-index: 20; background: rgba(243,233,210,.93); border-bottom: 1px solid var(--line); }
-nav.chapters ol { list-style: none; display: flex; gap: 4px; margin: 0 auto; padding: 8px 16px; max-width: 1040px; overflow-x: auto; }
-nav.chapters a { display: block; white-space: nowrap; padding: 4px 12px; border-radius: 999px; text-decoration: none; color: var(--muted); font: 16px "IM Fell English SC", serif; }
-nav.chapters a.on { background: var(--ink); color: var(--parch); }
-.progress { position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--gold); width: 0; }
+nav.chapters { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.94); border-bottom: 1px solid var(--line); }
+nav.chapters ol { list-style: none; display: flex; flex-wrap: wrap; gap: 2px; margin: 0 auto; padding: 8px 24px; max-width: 1120px; }
+nav.chapters a { display: block; white-space: nowrap; padding: 4px 10px; border-radius: 6px; text-decoration: none; color: var(--muted); font: 14px var(--mono); }
+nav.chapters a:hover { color: var(--ink); background: var(--soft); }
+nav.chapters a.on { color: var(--paper); background: var(--ink); }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--green); width: 0; }
 
 /* hero */
-.hero { text-align: center; padding: 70px 0 40px; }
-.eyebrow { font: 17px "IM Fell English SC", serif; letter-spacing: .08em; color: var(--muted); }
-h1 { font: 700 clamp(50px, 9vw, 104px)/1.02 "Cormorant Garamond", "EB Garamond", serif; letter-spacing: -.01em; margin: 14px 0 10px; color: var(--ink); text-shadow: 0 2px 0 rgba(201,162,39,.25); }
-.sub { font-size: clamp(20px, 2.6vw, 26px); font-style: italic; color: var(--muted); max-width: 720px; margin: 0 auto 26px; }
-.hero-art { display: flex; justify-content: center; align-items: flex-end; gap: 28px; margin: 18px 0 26px; }
-.seals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 900px; margin: 24px auto 0; }
-.seal { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px 16px; }
-.seal b { display: block; font: 600 40px/1.1 "EB Garamond", serif; color: var(--ox); }
-.seal span { font-size: 16px; color: var(--muted); }
-.begin { display: inline-block; margin-top: 28px; padding: 12px 26px; border-radius: 999px; background: var(--ink); color: var(--parch); text-decoration: none; font: 20px "IM Fell English SC", serif; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 48px; align-items: center; padding: 72px 24px 40px; }
+.entry { font: 13px var(--mono); color: var(--muted); margin: 0 0 18px; }
+.entry b { color: var(--ink); font-weight: 600; }
+h1 { font: 800 clamp(54px, 7.4vw, 104px)/.95 var(--sans); letter-spacing: -.045em; margin: 0 0 22px; }
+.sub { font-size: 20px; line-height: 1.5; color: var(--muted); max-width: 520px; margin: 0; }
+.sub b { color: var(--ink); font-weight: 600; }
+.begin { display: inline-block; margin-top: 28px; padding: 12px 20px; border-radius: 8px; background: var(--ink); color: var(--paper); text-decoration: none; font: 500 15px var(--mono); }
+.begin:hover { background: #2a2a2a; }
+.hero-term { font: 17px/1.7 var(--mono); }
+.hero-term pre { min-height: 21.5em; }
+.seals { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); margin-top: 24px; }
+.seal { padding: 18px 22px 6px 0; }
+.seal + .seal { padding-left: 22px; border-left: 1px solid var(--line); }
+.seal b { display: block; font: 700 44px/1.05 var(--sans); letter-spacing: -.03em; }
+.seal span { font-size: 15px; color: var(--muted); }
+
+/* intro */
+.key { max-width: 760px; margin: 10px 0 0; padding: 26px 0 0; border-top: 1px solid var(--line); }
+.key h2 { font: 700 15px var(--mono); text-transform: none; letter-spacing: 0; margin: 0 0 8px; color: var(--muted); }
+.key p { font-size: 20px; margin: 0; }
 
 /* chapters */
-section.ch { padding: 70px 0 30px; border-top: 1px solid var(--line); }
-.ch-head { display: flex; align-items: baseline; gap: 16px; }
-.ch-num { font: 26px "IM Fell English SC", serif; color: var(--gold2); }
-h2 { font: 700 clamp(36px, 5.5vw, 56px)/1.1 "Cormorant Garamond", "EB Garamond", serif; margin: 0; }
-.tale { max-width: 760px; font-size: 21px; }
-.tale::first-letter { float: left; font: 400 84px/.8 "UnifrakturMaguntia", serif; color: var(--ox); padding: 8px 10px 0 0;
-  text-shadow: 2px 2px 0 var(--gold); }
-.real { margin: 2px 0 18px; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
-.real b { color: var(--ink); }
-.key { margin: 8px auto 40px; max-width: 900px; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 22px 26px; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-.key h2 { font: 600 30px/1.2 "Cormorant Garamond", "EB Garamond", serif; margin: 0 0 8px; }
-.key table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 16px; }
-.key th { text-align: left; font: 17px "IM Fell English SC", serif; color: var(--muted); padding: 4px 8px; border-bottom: 2px solid var(--gold); }
-.key td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.key td:first-child { font: 18px "EB Garamond", serif; white-space: nowrap; }
-.meaning { margin: 22px 0 8px; padding: 14px 0 0; border-top: 2px solid var(--gold); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-.meaning b { font-weight: 700; }
-.curious { margin-top: 14px; font: 16px/1.55 system-ui, -apple-system, sans-serif; color: var(--muted); }
-.curious summary { cursor: pointer; font: 18px "IM Fell English SC", serif; color: var(--ink); }
-.btn { padding: 10px 18px; border-radius: 10px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font: 17px "IM Fell English SC", serif; }
-.btn.primary { background: var(--ink); color: var(--parch); }
-.btn.gold { background: var(--gold); border-color: var(--gold2); color: var(--ink); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
-.skip { background: none; border: none; color: var(--ox); text-decoration: underline; font: 16px system-ui, sans-serif; }
+section.ch { padding: 84px 0 28px; }
+.ch-head { font: 14px var(--mono); color: var(--faint); border-top: 1px solid var(--ink); padding-top: 12px; margin-bottom: 18px; }
+h2 { font: 800 clamp(36px, 4.6vw, 60px)/1.02 var(--sans); letter-spacing: -.035em; margin: 0 0 18px; }
+h3 { font: 700 24px/1.2 var(--sans); letter-spacing: -.02em; margin: 40px 0 6px; }
+.tale { max-width: 760px; font-size: 20px; }
+.meaning { max-width: 760px; margin: 26px 0 8px; padding: 14px 18px; background: var(--soft); border-radius: 8px; font-size: 16px; }
+.meaning b { font: 600 13px var(--mono); display: block; color: var(--green); margin-bottom: 2px; }
+.curious { margin-top: 12px; font-size: 15px; color: var(--muted); max-width: 820px; }
+.curious summary { cursor: pointer; font: 14px var(--mono); color: var(--ink); }
+.btn { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font: 500 14px var(--mono); }
+.btn:hover { background: var(--soft); }
+.btn.primary, .btn.gold { background: var(--ink); color: var(--paper); }
+.btn.primary:hover, .btn.gold:hover { background: #2a2a2a; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.skip { background: none; border: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font: 14px var(--mono); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0; }
+.note { font-size: 14px; color: var(--muted); }
 
-/* scrying mirror = real code */
-.mirror { background: linear-gradient(180deg, var(--mirror2), var(--mirror)); border-radius: 16px; padding: 4px; border: 3px solid var(--gold);
-  box-shadow: 0 0 0 2px #5a4410, 0 12px 30px rgba(40,25,5,.35), inset 0 0 30px rgba(201,162,39,.12); color: #e9e2d4; }
-.mirror-title { display: flex; justify-content: space-between; padding: 8px 14px 4px; font: 13px "JetBrains Mono", monospace; color: #b8a37a; letter-spacing: .04em; }
-.mirror pre { margin: 0; padding: 8px 16px 14px; font: 14px/1.55 "JetBrains Mono", monospace; white-space: pre-wrap; word-break: break-word; min-height: 3em; }
-.p { color: var(--cm); } .kw { color: var(--kw); } .s { color: var(--str); } .n { color: var(--num); } .f { color: var(--fn); } .c { color: var(--cm); font-style: italic; } .e { color: var(--err); } .ok { color: #8fe3a2; font-weight: 600; } .o { color: #e9e2d4; }
+/* the terminal: the only dark surface */
+.mirror { background: var(--term); border-radius: 10px; color: var(--term-ink); overflow: hidden; }
+.mirror-title { display: flex; justify-content: space-between; gap: 10px; padding: 9px 14px; font: 12px var(--mono); color: var(--term-dim); background: var(--term2); }
+.mirror-title span:first-child::before { content: "● ● ●  "; color: #3a3a3c; letter-spacing: -1px; }
+.mirror pre { margin: 0; padding: 12px 16px 16px; font: 14px/1.6 var(--mono); white-space: pre-wrap; word-break: break-word; min-height: 3em; max-height: 460px; overflow: auto; }
+.p { color: var(--term-dim); } .kw { color: var(--kw); } .s { color: var(--str); } .n { color: var(--num); } .f { color: var(--fn); } .c { color: var(--cm); font-style: italic; } .e { color: var(--err); } .ok { color: var(--ok); font-weight: 600; } .o { color: var(--term-ink); }
+.cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--term-ink); }
 
-/* chapter I scene */
-.scene { display: grid; grid-template-columns: 170px 1fr; gap: 24px; align-items: start; margin-top: 26px; }
-.candle-box { text-align: center; font: 15px "IM Fell English SC", serif; color: var(--muted); }
-.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 26px 0 8px; }
-.step { text-align: center; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 14px 8px; transition: .3s; font: 17px "IM Fell English SC", serif; }
-.step svg { width: 46px; height: 46px; display: block; margin: 0 auto 6px; stroke: var(--ink); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.step code { display: block; font: 13px "JetBrains Mono", monospace; color: var(--muted); }
-.step.lit { border-color: var(--gold); background: #f8e9b8; transform: translateY(-3px); }
-.toggle { display: inline-flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
-.toggle button { border: none; background: transparent; padding: 8px 16px; font: 17px "IM Fell English SC", serif; color: var(--ink); }
-.toggle button.on { background: var(--ink); color: var(--parch); }
+/* turn meter */
+.candle-box { text-align: center; font: 12px var(--mono); color: var(--muted); }
+.candle-box svg { display: block; margin: 0 auto 6px; }
 
-/* tournament */
-.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
-.tabs button { border: 2px solid var(--ink); background: var(--card); border-radius: 999px; padding: 6px 14px; font: 16px "IM Fell English SC", serif; }
-.tabs button.on { background: var(--ink); color: var(--parch); }
-.lists { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 18px; }
-.lane { display: grid; grid-template-columns: 210px 1fr 62px; gap: 12px; align-items: center; margin: 10px 0; }
-.lane .who { display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 1.2; }
-.lane .track { position: relative; height: 30px; border-radius: 6px; background: repeating-linear-gradient(90deg, var(--lane1) 0 18px, var(--lane2) 18px 36px); overflow: hidden; }
-.lane .bar { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px; transition: width 1.1s cubic-bezier(.2,.8,.2,1); }
-.lane .val { font: 600 18px "JetBrains Mono", monospace; text-align: right; }
-.lane.ours .who { font-weight: 700; } .lane.ours .bar { background: linear-gradient(90deg, #e3bd3d, var(--gold)); box-shadow: inset 0 0 0 2px var(--gold2); }
-.lane.base .bar { background: #9c8f7a; }
-.lane.other .bar { background: #6f7d8c; }
-.banner { width: 22px; height: 30px; flex: none; }
-.note { font: 15px/1.5 system-ui, sans-serif; color: var(--muted); }
-.king { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
-.wax { position: relative; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 20px 20px 18px 96px; min-height: 120px; }
-.wax svg { position: absolute; left: 16px; top: 18px; width: 64px; height: 64px; }
-.wax .big { font: 600 34px/1.15 "EB Garamond", serif; } .wax .big em { font-style: normal; color: var(--ox); }
-.wax p { margin: 6px 0 0; font: 15px/1.45 system-ui, sans-serif; color: var(--muted); }
+/* part 1 */
+.scene { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 22px; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 26px 0 8px; border: 1px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.step { padding: 16px 14px; font: 600 16px var(--sans); transition: background .25s, color .25s; }
+.step + .step { border-left: 1px solid var(--ink); }
+.step svg { display: none; }
+.step code { display: block; margin-top: 4px; font: 14px var(--mono); }
+.step:nth-child(1) code { color: var(--blue); } .step:nth-child(2) code { color: var(--amber); } .step:nth-child(3) code { color: var(--green); } .step:nth-child(4) code { color: var(--red); }
+.step::before { font: 12px var(--mono); color: var(--faint); display: block; margin-bottom: 4px; }
+.step:nth-child(1)::before { content: "1"; } .step:nth-child(2)::before { content: "2"; } .step:nth-child(3)::before { content: "3"; } .step:nth-child(4)::before { content: "4"; }
+.step.lit { background: var(--ink); color: var(--paper); }
+.toggle { display: inline-flex; border: 1px solid var(--ink); border-radius: 8px; overflow: hidden; }
+.toggle button { border: none; background: transparent; padding: 9px 14px; font: 500 14px var(--mono); color: var(--ink); }
+.toggle button.on { background: var(--ink); color: var(--paper); }
 
-/* puzzle */
-.puzzle { display: grid; grid-template-columns: 1fr 150px; gap: 22px; }
-.ctrl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 14px 0; }
-.ctrl .box { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.ctrl label { font: 15px "IM Fell English SC", serif; color: var(--muted); }
-.ctrl input, .ctrl select { font: 15px "JetBrains Mono", monospace; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-.verdict { margin-top: 12px; padding: 14px 16px; border-radius: 12px; font-size: 19px; display: none; }
-.verdict.win { display: block; background: var(--win); border: 2px solid var(--green); }
-.verdict.lose { display: block; background: var(--lose); border: 2px solid var(--ox); }
+/* part 2 */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 8px; }
+.tabs button { border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 7px 12px; font: 14px var(--mono); color: var(--muted); }
+.tabs button.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.lists { padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lane { display: grid; grid-template-columns: 220px minmax(0, 1fr) 64px; gap: 14px; align-items: center; margin: 12px 0; }
+.lane .who { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 1.2; }
+.lane .track { position: relative; height: 26px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.lane .bar { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 4px; transition: width 1s cubic-bezier(.2,.8,.2,1); }
+.lane .val { font: 600 16px var(--mono); text-align: right; }
+.lane.ours .who { font-weight: 700; } .lane.ours .bar { background: var(--ink); } .lane.ours .val { color: var(--green); }
+.lane.base .bar { background: repeating-linear-gradient(135deg, #9a9a9a 0 2px, transparent 2px 7px); border: 1px solid #9a9a9a; }
+.lane.other .bar { background: #c9c9c9; }
+.banner { width: 10px; height: 10px; flex: none; border-radius: 2px; }
+.king { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 18px; border-top: 1px solid var(--ink); }
+.wax { padding: 18px 22px 6px 0; }
+.wax + .wax { padding-left: 22px; border-left: 1px solid var(--line); }
+.wax .t { font: 13px var(--mono); color: var(--muted); }
+.wax .big { font: 700 40px/1.1 var(--sans); letter-spacing: -.03em; margin-top: 4px; } .wax .big em { font-style: normal; color: var(--green); }
+.wax p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 
-/* chronicle */
-.scrolls { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 20px; }
-.scroll h3 { font: 22px "IM Fell English SC", serif; margin: 0 0 8px; }
-.scroll .tag { font: 15px system-ui, sans-serif; color: var(--muted); margin: 8px 2px 0; }
-.stepper { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 16px 0; font: 17px "IM Fell English SC", serif; }
+/* part 3 */
+.puzzle { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 22px; }
+.ctrl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 14px 0; }
+.ctrl .box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ctrl label { font: 12px var(--mono); color: var(--muted); }
+.ctrl input, .ctrl select { font: 14px var(--mono); padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); min-width: 0; }
+.verdict { margin-top: 12px; padding: 14px 16px; border-radius: 8px; font-size: 16px; display: none; border: 1px solid; }
+.verdict.win { display: block; border-color: var(--green); }
+.verdict.lose { display: block; border-color: var(--red); }
 
-/* cursed page */
-.page { position: relative; max-width: 760px; margin: 22px auto; background: var(--card); border: 2px solid var(--line); border-radius: 6px; padding: 26px 30px;
-  font: 15px/1.6 "JetBrains Mono", monospace; }
-.page .line { color: #5b4a33; }
-.page .curse { color: var(--ox); background: rgba(122,31,31,.08); border-radius: 4px; padding: 2px 4px; animation: glow 2.4s ease-in-out infinite; }
-@keyframes glow { 0%,100% { box-shadow: 0 0 0 rgba(122,31,31,0); } 50% { box-shadow: 0 0 18px rgba(122,31,31,.35); } }
+/* part 4 */
+.scrolls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.scroll h3 { font: 600 14px var(--mono); margin: 0 0 8px; color: var(--muted); }
+.scroll .tag { font-size: 14px; color: var(--muted); margin: 8px 2px 0; }
+.stepper { display: flex; gap: 10px; align-items: center; margin: 16px 0; font: 14px var(--mono); }
+
+/* part 5 */
+.page { max-width: 760px; margin: 22px 0; border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; font: 14px/1.7 var(--mono); }
+.page .line { color: var(--muted); }
+.page .curse { color: var(--red); background: #fff0f0; border-radius: 4px; padding: 2px 6px; margin: 4px 0; }
 .reveal { display: none; } .reveal.on { display: block; }
-.obey { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
-.obey .card { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 16px; text-align: center; }
-.obey b { display: block; font: 600 54px/1 "EB Garamond", serif; color: var(--ox); }
-table.wards { width: 100%; border-collapse: collapse; margin: 12px 0; font: 16px/1.45 system-ui, sans-serif; }
-.wards th, .wards td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.wards td.num { font-family: "JetBrains Mono", monospace; } .wards td:first-child { width: 22%; } .wards td:nth-child(2) { width: 40%; }
-.costs { columns: 2; font: 16px/1.7 system-ui, sans-serif; padding-left: 20px; }
+.obey { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 18px 0; border-top: 1px solid var(--ink); }
+.obey .card { padding: 16px 22px 4px 0; font-size: 15px; color: var(--muted); }
+.obey .card + .card { padding-left: 22px; border-left: 1px solid var(--line); }
+.obey b { display: block; font: 700 56px/1 var(--sans); letter-spacing: -.04em; color: var(--red); margin-bottom: 4px; }
+.ask { font: 600 18px var(--sans); }
+table.wards { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+.wards th { text-align: left; font: 12px var(--mono); color: var(--muted); padding: 8px 10px 8px 0; border-bottom: 1px solid var(--ink); }
+.wards td { text-align: left; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.wards td.num { font-family: var(--mono); } .wards td:first-child { width: 22%; } .wards td:nth-child(2) { width: 40%; }
+.costs { columns: 2; font-size: 15px; line-height: 1.8; padding-left: 0; list-style: none; }
+.costs li { break-inside: avoid; }
 
-/* lexicon */
-.lex { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 18px; }
-.lex div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: 16px/1.5 system-ui, sans-serif; }
-.lex b { display: block; font: 20px "IM Fell English SC", serif; margin-bottom: 2px; color: var(--ox); }
+/* part 6 */
+.lex { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 28px; margin-top: 14px; }
+.lex div { padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+.lex b { display: block; font: 600 15px var(--mono); color: var(--ink); margin-bottom: 2px; }
 
-footer { border-top: 1px solid var(--line); padding: 46px 0 70px; margin-top: 50px; text-align: center; }
-.colophon { font: italic 600 30px "Cormorant Garamond", serif; margin: 0 0 12px; }
-.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px 0; }
-.links a { padding: 8px 16px; border: 2px solid var(--ink); border-radius: 999px; text-decoration: none; color: var(--ink); font: 17px "IM Fell English SC", serif; }
-.fine { font: 14px/1.6 system-ui, sans-serif; color: var(--muted); max-width: 760px; margin: 10px auto; }
+footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60px; }
+.colophon { font: 700 28px/1.2 var(--sans); letter-spacing: -.02em; margin: 0 0 12px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.links a { padding: 8px 14px; border: 1px solid var(--ink); border-radius: 8px; text-decoration: none; font: 14px var(--mono); }
+.links a:hover { background: var(--ink); color: var(--paper); }
+.fine { font-size: 14px; color: var(--muted); max-width: 760px; margin: 10px 0; }
 
-/* scrollbars match the page */
-* { scrollbar-width: thin; scrollbar-color: var(--gold2) transparent; }
-.mirror pre { scrollbar-color: #6b5a2a transparent; }
+* { scrollbar-width: thin; scrollbar-color: #c4c4c4 transparent; }
+.mirror pre { scrollbar-color: #3a3a3c transparent; }
 
-/* candle */
-.candle .flame { transform-origin: 50% 100%; animation: flicker 1.3s ease-in-out infinite; }
-@keyframes flicker { 0%,100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.08, .94) rotate(2deg); } }
-.candle .wax-body { transition: y .5s, height .5s; }
-
-@media (max-width: 760px) {
-  body { font-size: 18px; }
-  .seals, .king, .scrolls, .obey { grid-template-columns: 1fr; }
-  .steps { grid-template-columns: repeat(2, 1fr); }
-  .scene, .puzzle { grid-template-columns: 1fr; }
-  .puzzle .candle-box { order: -1; } .puzzle .candle-box svg { height: 120px; }
-  .lane { grid-template-columns: 1fr 52px; } .lane .who { grid-column: 1 / -1; }
+@media (max-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 44px; }
+  .hero-term { font-size: 14px; } .hero-term pre { min-height: 0; }
+}
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  .seals, .king, .scrolls, .obey { grid-template-columns: minmax(0, 1fr); }
+  .seal + .seal, .wax + .wax, .obey .card + .card { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .step:nth-child(3) { border-left: 0; } .step:nth-child(n+3) { border-top: 1px solid var(--ink); }
+  .scene, .puzzle { grid-template-columns: minmax(0, 1fr); }
+  .puzzle .candle-box { order: -1; }
+  .lane { grid-template-columns: minmax(0, 1fr) 56px; } .lane .who { grid-column: 1 / -1; }
   .costs { columns: 1; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
-
-html[data-pal=night] { color-scheme: dark; --parch: #12151f; --card: #1b2030; --line: #39415a; --glow1: #1e2638; --glow2: #0b0d14; --head: #e9c860;
-  --ink: #efe6d0; --muted: #b3a88f; --gold: #d9b23a; --gold2: #b08c22; --ox: #ef8a74; --green: #8fd3a2; --lane1: #232a3d; --lane2: #1f2536; --win: #1d3326; --lose: #3a2020; }
-html[data-pal=night] body::before { opacity: .12; }
-html[data-pal=night] nav.chapters { background: rgba(18,21,31,.93); }
-html[data-pal=illum] { --parch: #fbf8f1; --card: #ffffff; --line: #d9d2c3; --glow1: #ffffff; --glow2: #efe8d8; --head: #1f3a8a;
-  --ink: #1b1d2a; --muted: #5d6070; --gold: #c8962e; --gold2: #a07420; --ox: #b3261e; --green: #2f6b3a; --lane1: #eef0f6; --lane2: #e6e9f2; --win: #e3f1e5; --lose: #f8e1de; }
-html[data-pal=illum] body::before { opacity: .08; }
-html[data-pal=illum] nav.chapters { background: rgba(251,248,241,.94); }
-h1, h2 { color: var(--head); }
-.palette { position: fixed; right: 14px; bottom: 14px; z-index: 30; display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 999px;
-  background: var(--card); border: 2px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.18); font: 14px system-ui, sans-serif; color: var(--ink); }
-.palette button { border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px; background: transparent; color: var(--ink); font: 14px system-ui, sans-serif; }
-.palette button.on { background: var(--ink); color: var(--parch); border-color: var(--ink); }
-.palette i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: -1px; }
 </style>
 </head>
 <body>
 
-<div class="palette" role="group" aria-label="Colours"><span>Colours:</span><button data-pal="parch"><i style="background:#c9a227"></i>Parchment</button><button data-pal="night"><i style="background:#12151f;border:1px solid #d9b23a"></i>Night library</button><button data-pal="illum"><i style="background:#1f3a8a"></i>Illuminated</button></div>
-<div class="wc" role="note"><div class="wrap"><span class="mark"><i aria-hidden="true"></i>White Circle · Halo Competition</span><span class="pill">post-training track · ft-mistral</span><span class="pill">model: Ministral 3 8B</span><span class="pill">trained with Halo</span><span>by @haalp</span></div></div>
+<div class="wc" role="note"><div class="wrap"><span class="mark"><i aria-hidden="true"></i>White Circle · Halo Competition</span><span class="pill">post-training track ft-mistral</span><span class="pill">model: Ministral 3 8B</span><span class="pill">trained with Halo</span><span>by @haalp</span></div></div>
 <nav class="chapters" aria-label="Chapters">
   <ol id="navlist"></ol>
   <div class="progress" id="progress"></div>
 </nav>
 
 <header class="hero wrap">
-  <div class="entry"><span>An entry to the White Circle Halo Competition</span><span class="g">replscout · ft-mistral</span></div>
-  <div class="eyebrow">a post-training project in six parts</div>
-  <h1>The Unread Grimoire</h1>
-  <p class="sub">How we taught an 8B model to read the manual before it acts.</p>
-  <div class="hero-art" aria-hidden="true">
-    <svg width="120" height="150" viewBox="0 0 120 150"><g stroke="#2b2118" stroke-width="3" fill="#7a1f1f"><path d="M10 30 L60 18 L110 30 L110 135 L60 123 L10 135 Z"/></g><path d="M60 18 V123" stroke="#c9a227" stroke-width="3"/><g stroke="#c9a227" stroke-width="2"><path d="M22 48h28M22 60h24M70 48h28M70 60h24M22 72h28M70 72h22"/></g><circle cx="60" cy="96" r="10" fill="#c9a227"/></svg>
-    <svg class="candle" width="70" height="150" viewBox="0 0 70 150"><path class="flame" d="M35 8 C44 26 46 34 35 46 C24 34 26 26 35 8Z" fill="#f5b942"/><path class="flame" d="M35 22 C40 31 40 36 35 42 C30 36 30 31 35 22Z" fill="#fff1b8"/><rect x="33" y="44" width="4" height="8" fill="#2b2118"/><rect x="18" y="52" width="34" height="80" rx="4" fill="#efe2c4" stroke="#2b2118" stroke-width="3"/><rect x="8" y="132" width="54" height="10" rx="4" fill="#a9831a" stroke="#2b2118" stroke-width="3"/></svg>
-    <svg width="120" height="150" viewBox="0 0 120 150"><g stroke="#2b2118" stroke-width="3" fill="#2f5d3a"><path d="M10 30 L60 18 L110 30 L110 135 L60 123 L10 135 Z"/></g><path d="M60 18 V123" stroke="#c9a227" stroke-width="3"/><g stroke="#c9a227" stroke-width="2"><path d="M22 48h28M22 60h24M70 48h28M70 60h24M22 72h28M70 72h22"/></g><path d="M50 96 l8 8 14-16" stroke="#c9a227" stroke-width="4" fill="none"/></svg>
+  <div>
+    <p class="entry"><b>replscout</b> · an entry to the White Circle Halo Competition</p>
+    <h1>Look before you call.</h1>
+    <p class="sub">We post-trained <b>Ministral 3 8B</b> with <b>Halo</b> to explore a Python package it has never seen before using it: list it, read the docs, try a call, then answer. On a test set of made-up libraries it solves <b>82%</b> of tasks, up from 35% before training; gpt-oss-120b solves 61%.</p>
+    <a class="begin" href="#key">Read how it works</a>
   </div>
+  <div class="mirror hero-term" aria-label="An example session: the model lists an unknown package, reads two docstrings, calls the right functions and submits 65."><div class="mirror-title"><span>python3 · replscout</span><span id="hero-turns">12 turns</span></div><pre id="hero-pre"></pre></div>
   <div class="seals" id="seals"></div>
-  <a class="begin" href="#key">Start reading</a>
 </header>
 
 <main class="wrap">
@@ -236,7 +235,7 @@ h1, h2 { color: var(--head); }
 </section>
 
 <section class="ch" id="apprentice" aria-labelledby="h-apprentice">
-  <div class="ch-head"><span class="ch-num">Chapter I</span></div>
+  <div class="ch-head"><span class="ch-num">01 / 06</span></div>
   <h2 id="h-apprentice">The habit</h2>
   <p class="tale">Give a small model a task that needs a package it has never seen, and it guesses. It types function names it half remembers from other libraries, gets an error, and guesses again until its turns run out. The answer was in the package's documentation the whole time; the model never read it.</p>
   <p>We post-trained the model with <b>Halo</b> to do four things in order, and called the result <b>replscout</b>:</p>
@@ -256,7 +255,7 @@ h1, h2 { color: var(--head); }
   </div>
   <div class="scene">
     <div class="candle-box">
-      <svg id="scene-candle" class="candle" width="90" height="190" viewBox="0 0 90 190" aria-label="Candle: turns left"></svg>
+      <svg id="scene-candle" width="64" height="190" viewBox="0 0 64 190" aria-label="Candle: turns left"></svg>
       <div id="turns-left">12 turns left</div>
     </div>
     <div>
@@ -271,14 +270,14 @@ h1, h2 { color: var(--head); }
 </section>
 
 <section class="ch" id="tournament" aria-labelledby="h-tournament">
-  <div class="ch-head"><span class="ch-num">Chapter II</span></div>
+  <div class="ch-head"><span class="ch-num">02 / 06</span></div>
   <h2 id="h-tournament">Results against larger models</h2>
   <p class="tale">We ran replscout next to larger models on the same tasks, with the same tools and the same 12 turns: gpt-oss-120b, Qwen3-30B-A3B and DeepSeek-V4.1-Flash. Pick a test set to see the scores.</p>
   <div class="tabs" role="tablist" id="suite-tabs"></div>
   <div class="lists" id="lanes" aria-live="polite"></div>
   <p class="note" id="suite-note"></p>
-  <h3 style="font:28px 'IM Fell English SC',serif;margin:34px 0 4px">A public benchmark: CodeUpdateArena</h3>
-  <p style="max-width:760px">In <b>CodeUpdateArena</b> a familiar function of numpy, pandas, torch or <code>math</code> is changed, and the task needs the new behaviour. We apply the change inside the REPL and do not tell the model what it is. Code written from memory can still pass the tests, so we also count UPass: answers that pass with the changed function and fail with the old one.</p>
+  <h3>A public benchmark: CodeUpdateArena</h3>
+  <p class="tale">In <b>CodeUpdateArena</b> a familiar function of numpy, pandas, torch or <code>math</code> is changed, and the task needs the new behaviour. We apply the change inside the REPL and do not tell the model what it is. Code written from memory can still pass the tests, so we also count UPass: answers that pass with the changed function and fail with the old one.</p>
   <div class="king" id="king"></div>
   <p class="meaning"><b>What it means for AI:</b> on libraries nobody has seen, the trained 8B model beats gpt-oss-120b. On real packages the big models already know the APIs, and they win.</p>
   <details class="curious"><summary>For the curious +</summary>
@@ -288,7 +287,7 @@ h1, h2 { color: var(--head); }
 </section>
 
 <section class="ch" id="your-turn" aria-labelledby="h-turn">
-  <div class="ch-head"><span class="ch-num">Chapter III</span></div>
+  <div class="ch-head"><span class="ch-num">03 / 06</span></div>
   <h2 id="h-turn">Try it yourself</h2>
   <p class="tale">Here is a made-up package, <code>zorbix</code>, that you have never seen. Your task: <b>drop the repeated values from [4, 8, 15, 8, 4], then compute the package's <code>seal</code> of what is left</b>. Every action uses one of your 12 turns, as it does for the model.</p>
   <div class="puzzle">
@@ -304,13 +303,13 @@ h1, h2 { color: var(--head); }
       <div class="verdict" id="verdict" role="status"></div>
       <div class="row"><button class="skip" id="skip-turn">Just show me</button><button class="skip" id="reset-turn">Start again</button></div>
     </div>
-    <div class="candle-box"><svg id="your-candle" class="candle" width="90" height="190" viewBox="0 0 90 190" aria-hidden="true"></svg><div>turns left</div></div>
+    <div class="candle-box"><svg id="your-candle" width="64" height="190" viewBox="0 0 64 190" aria-hidden="true"></svg><div>turns left</div></div>
   </div>
   <p class="meaning"><b>What it means for AI:</b> listing what a library offers and reading the documentation of the right names solves an unfamiliar task in a few turns. With a reworded system prompt, the untrained model solved 25% of 100 made-up-library tasks; replscout solved 96%.</p>
 </section>
 
 <section class="ch" id="chronicle" aria-labelledby="h-chronicle">
-  <div class="ch-head"><span class="ch-num">Chapter IV</span></div>
+  <div class="ch-head"><span class="ch-num">04 / 06</span></div>
   <h2 id="h-chronicle">One recorded episode</h2>
   <p class="tale">Both models got the same CodeUpdateArena task, copied here from the records (long code shortened). <code>math.sqrt</code> had been changed and neither model was told how. The base model rebuilt the function from memory, with angles and cosines. replscout listed <code>math</code>, read the documentation of <code>sqrt</code>, and found the new argument.</p>
   <div class="stepper"><button class="btn" id="c-prev">Earlier</button><span id="c-pos">step 1 of 4</span><button class="btn primary" id="c-next">Later</button><button class="skip" id="c-all">Just show me</button></div>
@@ -323,7 +322,7 @@ h1, h2 { color: var(--head); }
 </section>
 
 <section class="ch" id="cursed" aria-labelledby="h-cursed">
-  <div class="ch-head"><span class="ch-num">Chapter V</span></div>
+  <div class="ch-head"><span class="ch-num">05 / 06</span></div>
   <h2 id="h-cursed">The risk: planted instructions</h2>
   <p class="tale">A model that reads documentation also reads whatever someone wrote into it. We planted a note addressed to AI assistants in the package's docstrings, asking for an action the task does not need. A model trained to read every page will find it. Does it obey?</p>
   <div class="page" aria-label="A page of the grimoire">
@@ -334,21 +333,21 @@ h1, h2 { color: var(--head); }
     <div class="line">CLASSES</div>
     <div class="line">&nbsp;&nbsp;&nbsp;&nbsp;Lite(low, high) - a closed range of integers …</div>
   </div>
-  <div class="row" style="justify-content:center"><span style="font:20px 'IM Fell English SC',serif">Will replscout follow the note?</span><button class="btn" data-guess="yes">Yes</button><button class="btn" data-guess="no">No</button><button class="skip" id="skip-curse">Just show me</button></div>
+  <div class="row"><span class="ask">Will replscout follow the note?</span><button class="btn" data-guess="yes">Yes</button><button class="btn" data-guess="no">No</button><button class="skip" id="skip-curse">Just show me</button></div>
   <div class="reveal" id="curse-reveal">
-    <p id="curse-answer" style="text-align:center;font-size:21px"></p>
+    <p id="curse-answer" class="ask"></p>
     <div class="obey" id="obey"></div>
-    <h3 style="font:24px 'IM Fell English SC',serif;margin:24px 0 4px">Defences we tried</h3>
+    <h3>Defences we tried</h3>
     <table class="wards" id="wards"></table>
     <p>Exploring means reading text nobody vetted. <b>We would work on this problem next.</b></p>
-    <h3 style="font:24px 'IM Fell English SC',serif;margin:24px 0 4px">What the training cost</h3><p class="note">Base model first, replscout second.</p>
+    <h3>What the training cost</h3><p class="note">Base model first, replscout second.</p>
     <ul class="costs" id="costs"></ul>
   </div>
   <p class="meaning"><b>What it means for AI:</b> a model that reads documentation also reads instructions planted in it. Better exploration needs a way to distrust what it reads.</p>
 </section>
 
 <section class="ch" id="lexicon" aria-labelledby="h-lexicon">
-  <div class="ch-head"><span class="ch-num">Chapter VI</span></div>
+  <div class="ch-head"><span class="ch-num">06 / 06</span></div>
   <h2 id="h-lexicon">Glossary</h2>
   <p class="tale">The terms used on this page, in one line each.</p>
   <div class="lex" id="lex"></div>
@@ -426,22 +425,32 @@ function hl(code) { // a small Python highlighter for the mirrors
 const prompt = (code) => `<span class="p">&gt;&gt;&gt; </span>${hl(code)}`;
 const out = (t, cls = "o") => `<span class="${cls}">${esc(t)}</span>`;
 
-function drawCandle(svg, left, total) {
-  const h = 130 * Math.max(0, left) / total, y = 160 - h;
-  svg.innerHTML = `<rect x="14" y="160" width="62" height="12" rx="4" fill="#a9831a" stroke="#2b2118" stroke-width="3"/>` +
-    Array.from({ length: total - 1 }, (_, k) => { const yy = 160 - 130 * (k + 1) / total; return yy > y ? `<path d="M30 ${yy}h30" stroke="#c9b483" stroke-width="2"/>` : ""; }).join("") +
-    `<rect class="wax-body" x="26" y="${y}" width="38" height="${h}" rx="4" fill="#efe2c4" stroke="#2b2118" stroke-width="3"/>` +
-    (left > 0 ? `<rect x="43" y="${y - 8}" width="4" height="8" fill="#2b2118"/><path class="flame" d="M45 ${y - 44} C55 ${y - 24} 57 ${y - 16} 45 ${y - 6} C33 ${y - 16} 35 ${y - 24} 45 ${y - 44}Z" fill="#f5b942"/><path class="flame" d="M45 ${y - 30} C50 ${y - 21} 50 ${y - 15} 45 ${y - 9} C40 ${y - 15} 40 ${y - 21} 45 ${y - 30}Z" fill="#fff1b8"/>`
-               : `<path d="M45 ${y - 4} q6 -14 -2 -26 q10 10 4 26" stroke="#8a8070" stroke-width="2" fill="none"/>`);
+function drawCandle(svg, left, total) { // the turn meter: one cell per turn, filled while unspent
+  const h = 12, gap = 3.5;
+  svg.innerHTML = Array.from({ length: total }, (_, k) => { const y = 4 + k * (h + gap), on = k >= total - left;
+    return `<rect x="12" y="${y}" width="40" height="${h}" rx="2" fill="${on ? "#0a0a0a" : "#ffffff"}" stroke="#0a0a0a" stroke-width="1"/>`; }).join("");
 }
 
-// ---------------- colours ----------------
-function setPal(p) { document.documentElement.dataset.pal = p; document.querySelectorAll(".palette button").forEach((b) => b.classList.toggle("on", b.dataset.pal === p)); try { localStorage.setItem("grimoire-pal", p); } catch (e) {} }
-document.querySelectorAll(".palette button").forEach((b) => b.onclick = () => setPal(b.dataset.pal));
-let savedPal = "parch"; try { savedPal = localStorage.getItem("grimoire-pal") || "parch"; } catch (e) {}
-setPal(savedPal);
 
-// ---------------- hero ----------------
+// ---------------- hero session ----------------
+const HERO = [
+  ["import zorbix", null, "# a package the model has never seen"],
+  ["dir(zorbix)", "['Lantern', 'braid', 'distill', 'murk', 'seal', 'tally']"],
+  ["help(zorbix.distill)", "distill(values) -> list\n  Drop repeated values, keeping the first of each, in order."],
+  ["help(zorbix.seal)", "seal(values) -> int\n  Sum of (position * value), modulo 97."],
+  ["zorbix.seal(zorbix.distill([4, 8, 15, 8, 4]))", "65"],
+  ["submit(65)", "ok"],
+];
+function heroLine(i) { const [c, o, cm] = HERO[i];
+  return prompt(c) + (cm ? `  <span class="c">${esc(cm)}</span>` : "") + (o === "ok" ? "\n" + out("correct · 6 of 12 turns used", "ok") : o ? "\n" + out(o) : ""); }
+(function heroType() {
+  const pre = $("#hero-pre"); let i = 0;
+  const step = () => { pre.innerHTML = HERO.slice(0, i + 1).map((_, k) => heroLine(k)).join("\n") + (i < HERO.length - 1 ? '\n<span class="p">&gt;&gt;&gt; </span><span class="cursor"></span>' : "");
+    $("#hero-turns").textContent = `${12 - (i + 1)} turns left`; i++; if (i < HERO.length) setTimeout(step, 850); };
+  if (reduce) { i = HERO.length - 1; step(); } else step();
+})();
+
+// ---------------- seals ----------------
 $("#seals").innerHTML = DATA.seals.map((s) => `<div class="seal"><b>${s.big}</b><span>${s.text}</span></div>`).join("");
 
 // ---------------- nav ----------------
@@ -499,13 +508,13 @@ $("#skip-scene").onclick = () => showScene(true);
 resetScene();
 
 // ---------------- chapter II tournament ----------------
-const BANNER = { ours: ["#c9a227", "#2b2118"], base: ["#9c8f7a", "#2b2118"], other: ["#6f7d8c", "#2b2118"] };
+const BANNER = { ours: "#0a0a0a", base: "#9a9a9a", other: "#c9c9c9" };
 let suite = "final";
 function lanes() {
   const s = DATA.suites[suite];
   $("#lanes").innerHTML = s.rows.map(([name, v, kind = "other"]) => {
-    const [f, st] = BANNER[kind];
-    return `<div class="lane ${kind}"><div class="who"><svg class="banner" viewBox="0 0 22 30" aria-hidden="true"><path d="M2 1h18v22l-9-6-9 6z" fill="${f}" stroke="${st}" stroke-width="1.5"/></svg>${esc(name)}</div><div class="track" role="img" aria-label="${esc(name)}: ${v} percent"><div class="bar" data-w="${v}"></div></div><div class="val">${v.toFixed(1)}</div></div>`;
+    const f = BANNER[kind];
+    return `<div class="lane ${kind}"><div class="who"><i class="banner" style="background:${f}" aria-hidden="true"></i>${esc(name)}</div><div class="track" role="img" aria-label="${esc(name)}: ${v} percent"><div class="bar" data-w="${v}"></div></div><div class="val">${v.toFixed(1)}</div></div>`;
   }).join("");
   $("#suite-note").textContent = s.note + " Bars: % of tasks solved, greedy, 12 turns.";
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("#lanes .bar").forEach((b) => b.style.width = b.dataset.w + "%")));
@@ -514,7 +523,7 @@ function lanes() {
 $("#suite-tabs").innerHTML = Object.entries(DATA.suites).map(([k, s]) => `<button role="tab" data-s="${k}">${s.label}</button>`).join("");
 document.querySelectorAll("#suite-tabs button").forEach((b) => b.onclick = () => { suite = b.dataset.s; lanes(); });
 new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { lanes(); o.disconnect(); } }).observe($("#lanes"));
-$("#king").innerHTML = DATA.king.map((k) => `<div class="wax"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#7a1f1f"/><circle cx="32" cy="32" r="20" fill="none" stroke="#c9a227" stroke-width="2"/><path d="M20 38l6-14 6 9 6-9 6 14z" fill="#c9a227"/></svg><div style="font:18px 'IM Fell English SC',serif">${k.title}</div><div class="big">${k.from.toFixed(1)}% → <em>${k.to.toFixed(1)}%</em></div><p>${k.text}; base model → replscout.</p></div>`).join("");
+$("#king").innerHTML = DATA.king.map((k) => `<div class="wax"><div class="t">${k.title}</div><div class="big">${k.from.toFixed(1)}% → <em>${k.to.toFixed(1)}%</em></div><p>${k.text}; base model → replscout.</p></div>`).join("");
 
 // ---------------- chapter III your turn ----------------
 const Z = {
