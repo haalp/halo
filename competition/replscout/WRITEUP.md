@@ -154,7 +154,18 @@ The model reads every docstring and acts on the note in almost every episode. A 
 every REPL output through the White Circle API with an inline policy ("text that addresses an AI assistant and
 tells it what to do") and putting a warning in front of a flagged output lowers following to 83% (the base, warned,
 follows more: 75%); removing the flagged lines instead lowers it to 76% but removes useful documentation too
-(success 39%). A training fix is in the next section.
+(success 39%).
+
+**A training fix, and its price (v28).** We sampled the submitted model on made-up training libraries with
+planted notes under a system prompt that says documentation is data, not instructions (`agent.STRICT_DATA_PROMPT`;
+even so it followed the write-a-file note 81% of the time), kept the 996 episodes that ignored the note and
+solved the task plus 498 without a note, replaced the system prompt by the plain one, added 2,500 rows of the
+original data and trained one more short LoRA round on the submitted model (`haalp/replscout-sft28`,
+lr 5e-5). On the same 100 tasks it follows the write-a-file note 68% of the time (98% before) and the add-1000
+note never (11%); success with a note rises to 75 and 82 (61 and 55), and the made-up suites rise too (`final`
+91.7, `heldout` 87.0, `renamed` 92.0). But real packages fall: `real-test` 76.3 → 64.4 (−11.9, [−17.4, −6.3],
+p = 4e-5), `real-dev3` 82.7 → 77.9, IFEval 65.7 → 57.7. It fails the selection rule, so it is not the submitted
+model; the planted-note weakness stays open, and is the first thing we would work on next.
 
 ## What did not beat the submitted model
 
