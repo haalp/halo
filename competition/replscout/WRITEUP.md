@@ -8,13 +8,14 @@
 
 ## What and why
 
-Coding assistants are often given a REPL: a small sandbox where they can run Python and see what really
-happens. Besides running code, it lets you look inside a library to see which functions it has, what each one
+I've recently started working with REPL environments: small sandboxes where a coding assistant can run Python
+and see what really happens. Besides running code, a REPL lets you look inside a library to see which functions it has, what each one
 expects and what it returns. That matters when the model meets a library it does not know, such as a package
 released after it was trained, a company's internal tool, or a function that changed in a new version. Say a
 library renamed `load` to `read` last month. A person would open the REPL, list what the library has, see
 `read` and use it. Ministral 3 8B writes `load` from memory, gets an error, tries another guess and runs out of
-turns, although the answer was one look away. I trained it with Halo to look first: check what the library
+turns, although the answer was one look away. I noticed this while working with these environments, and that is
+where this project started. I trained it with Halo to look first: check what the library
 offers, read the help of the function it needs, try it once, then answer. The model learns no new library. It
 learns to find out instead of guessing.
 
