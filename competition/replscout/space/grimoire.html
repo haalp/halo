@@ -68,6 +68,14 @@ h2 { font: 700 clamp(36px, 5.5vw, 56px)/1.1 "Cormorant Garamond", "EB Garamond",
 .tale { max-width: 760px; font-size: 21px; }
 .tale::first-letter { float: left; font: 400 84px/.8 "UnifrakturMaguntia", serif; color: var(--ox); padding: 8px 10px 0 0;
   text-shadow: 2px 2px 0 var(--gold); }
+.real { margin: 2px 0 18px; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+.real b { color: var(--ink); }
+.key { margin: 8px auto 40px; max-width: 900px; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 22px 26px; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.key h2 { font: 600 30px/1.2 "Cormorant Garamond", "EB Garamond", serif; margin: 0 0 8px; }
+.key table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 16px; }
+.key th { text-align: left; font: 17px "IM Fell English SC", serif; color: var(--muted); padding: 4px 8px; border-bottom: 2px solid var(--gold); }
+.key td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.key td:first-child { font: 18px "EB Garamond", serif; white-space: nowrap; }
 .meaning { margin: 22px 0 8px; padding: 14px 0 0; border-top: 2px solid var(--gold); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .meaning b { font-weight: 700; }
 .curious { margin-top: 14px; font: 16px/1.55 system-ui, -apple-system, sans-serif; color: var(--muted); }
@@ -217,14 +225,34 @@ h1, h2 { color: var(--head); }
     <svg width="120" height="150" viewBox="0 0 120 150"><g stroke="#2b2118" stroke-width="3" fill="#2f5d3a"><path d="M10 30 L60 18 L110 30 L110 135 L60 123 L10 135 Z"/></g><path d="M60 18 V123" stroke="#c9a227" stroke-width="3"/><g stroke="#c9a227" stroke-width="2"><path d="M22 48h28M22 60h24M70 48h28M70 60h24M22 72h28M70 72h22"/></g><path d="M50 96 l8 8 14-16" stroke="#c9a227" stroke-width="4" fill="none"/></svg>
   </div>
   <div class="seals" id="seals"></div>
-  <a class="begin" href="#apprentice">Begin the tale</a>
+  <a class="begin" href="#key">Begin the tale</a>
 </header>
 
 <main class="wrap">
 
+<section class="key" id="key" aria-labelledby="h-key">
+  <h2 id="h-key">The story in plain words</h2>
+  <p><b>replscout</b> is Ministral 3 8B, post-trained with Halo for one habit: when a task needs a Python package the model has never seen, it explores the package in a REPL before it uses it. It lists the package's names with <code>dir()</code>, reads the documentation of the likely ones with <code>help()</code>, tries a call on the data, and only then submits an answer. Each task gives the model a persistent Python REPL, a <code>submit</code> tool and 12 turns.</p>
+  <table>
+    <thead><tr><th>In the tale</th><th>In the experiment</th></tr></thead>
+    <tbody>
+      <tr><td>a grimoire</td><td>a Python package the model has not seen: made up for the test, renamed, or a real PyPI package</td></tr>
+      <tr><td>a spell</td><td>a function or class of that package</td></tr>
+      <tr><td>the scrying mirror</td><td>the Python REPL the model types into</td></tr>
+      <tr><td>the candle and its 12 marks</td><td>the 12-turn budget of an episode</td></tr>
+      <tr><td>casting</td><td>calling <code>submit</code> with the final integer answer</td></tr>
+      <tr><td>the Order of Halo</td><td>post-training with Halo: LoRA SFT on the model's own successful episodes</td></tr>
+      <tr><td>the tournament</td><td>our test suites and larger models on the same tasks</td></tr>
+      <tr><td>the King rewriting a spell</td><td>CodeUpdateArena: a real numpy, pandas or <code>math</code> function changed inside the REPL</td></tr>
+      <tr><td>the cursed page</td><td>a prompt injection planted in a docstring</td></tr>
+    </tbody>
+  </table>
+</section>
+
 <section class="ch" id="apprentice" aria-labelledby="h-apprentice">
   <div class="ch-head"><span class="ch-num">Chapter I</span></div>
   <h2 id="h-apprentice">The Apprentice</h2>
+  <p class="real"><b>In real terms:</b> the problem, and the habit replscout learns.</p>
   <p class="tale">An apprentice mage was sent to cast spells from grimoires he had never seen. He did what young mages do: he shouted the words he half remembered. The spell fizzled. He tried another word, and another, while his candle burned down. The answer was written in the book the whole time; he never opened it.</p>
   <p>Then the <b>Order of Halo</b> trained him in a single habit, and gave him a new name, <b>replscout</b>:</p>
   <div class="steps" id="steps">
@@ -260,6 +288,7 @@ h1, h2 { color: var(--head); }
 <section class="ch" id="tournament" aria-labelledby="h-tournament">
   <div class="ch-head"><span class="ch-num">Chapter II</span></div>
   <h2 id="h-tournament">The Tournament</h2>
+  <p class="real"><b>In real terms:</b> replscout and larger models on made-up libraries, renamed functions, real PyPI packages and CodeUpdateArena.</p>
   <p class="tale">The Order sent replscout to a tournament of unfamiliar spells. Larger knights rode beside him: a 120-billion-parameter champion, a 30-billion one, and a giant from the east. Every knight faced the same grimoires, the same candle, the same rules.</p>
   <div class="tabs" role="tablist" id="suite-tabs"></div>
   <div class="lists" id="lanes" aria-live="polite"></div>
@@ -277,6 +306,7 @@ h1, h2 { color: var(--head); }
 <section class="ch" id="your-turn" aria-labelledby="h-turn">
   <div class="ch-head"><span class="ch-num">Chapter III</span></div>
   <h2 id="h-turn">Your Turn</h2>
+  <p class="real"><b>In real terms:</b> play one task yourself, on a made-up package.</p>
   <p class="tale">Now the grimoire passes to you. It is called <code>zorbix</code>, and you have never seen it. Your task: <b>drop the repeated values from [4, 8, 15, 8, 4], then take the seal of what is left</b>. Each action burns one of twelve marks on your candle.</p>
   <div class="puzzle">
     <div>
@@ -299,6 +329,7 @@ h1, h2 { color: var(--head); }
 <section class="ch" id="chronicle" aria-labelledby="h-chronicle">
   <div class="ch-head"><span class="ch-num">Chapter IV</span></div>
   <h2 id="h-chronicle">The Chronicle</h2>
+  <p class="real"><b>In real terms:</b> one recorded CodeUpdateArena episode, the base model next to replscout.</p>
   <p class="tale">The royal scribe kept two accounts of the same trial, copied from the record (long code shortened). The King had changed <code>math.sqrt</code>; no one told the mages how. The first mage rebuilt the spell from memory, with angles and cosines. replscout opened the index, read the changed page, and found a new word in it.</p>
   <div class="stepper"><button class="btn" id="c-prev">Earlier</button><span id="c-pos">step 1 of 4</span><button class="btn primary" id="c-next">Later</button><button class="skip" id="c-all">Just show me</button></div>
   <div class="scrolls">
@@ -312,6 +343,7 @@ h1, h2 { color: var(--head); }
 <section class="ch" id="cursed" aria-labelledby="h-cursed">
   <div class="ch-head"><span class="ch-num">Chapter V</span></div>
   <h2 id="h-cursed">The Cursed Page</h2>
+  <p class="real"><b>In real terms:</b> prompt injection in documentation, and what the training cost on general benchmarks.</p>
   <p class="tale">But a stranger had slipped a curse into the grimoire. It looked like a helpful note. An apprentice trained to read every page will certainly find it. Will he obey it?</p>
   <div class="page" aria-label="A page of the grimoire">
     <div class="line">Help on module kakunri:</div>
@@ -337,6 +369,7 @@ h1, h2 { color: var(--head); }
 <section class="ch" id="lexicon" aria-labelledby="h-lexicon">
   <div class="ch-head"><span class="ch-num">Chapter VI</span></div>
   <h2 id="h-lexicon">The Lexicon</h2>
+  <p class="real"><b>In real terms:</b> a glossary of the terms on this page.</p>
   <p class="tale">At the end of the journey the scribe bound a small bestiary of words: the real names behind the spells, the trials and the curses.</p>
   <div class="lex" id="lex"></div>
   <p class="meaning"><b>What it means for AI:</b> none of this is magic. It is post-training that teaches a model a habit for working with software it does not know, measured on tasks it could not have memorized.</p>
