@@ -258,10 +258,14 @@ and v29 tried to close it by training; that failed as described above.
 
 ## How to reproduce
 
+The evaluation needs vLLM, which Halo's trainer images do not have. Run it in Halo's vLLM image of the same
+release, `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`, where every number here was measured; it has
+`python3` and no `python`. Training runs in the trainer image (`halo:hopper-1.3.0`).
+
 ```bash
 # score a model on the four test suites; seeds 1, 2, 3 are disjoint task blocks; starts vLLM itself
-python competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1
-python competition/replscout/judge_eval.py --model mistralai/Ministral-3-8B-Instruct-2512-BF16 --seed 1
+python3 competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1
+python3 competition/replscout/judge_eval.py --model mistralai/Ministral-3-8B-Instruct-2512-BF16 --seed 1
 
 # training (Halo LoRA SFT), merge, interpolation
 halo launch sft competition/replscout/sft_ministral8b.yaml -n 1 -- --report_to=none

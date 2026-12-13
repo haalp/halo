@@ -1,6 +1,6 @@
 """Score one model on the four test suites, for one seed. The eval_command of submission.yaml.
 
-    python competition/replscout/judge_eval.py --model <Hub ID or path> --seed 1      (seeds 1, 2, 3)
+    python3 competition/replscout/judge_eval.py --model <Hub ID or path> --seed 1      (seeds 1, 2, 3)
 
 It starts `vllm serve` for the model on this machine (or uses --base-url), runs the four suites at the same time
 against that server, prints one JSON line with the scores, and stops the server. Seed N picks the N-th block of

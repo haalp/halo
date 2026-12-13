@@ -42,10 +42,11 @@ prompt, UPass rises from 52.2 to 55.8 and passed tests fall from 69.6 to 65.9.
 ## How to reproduce
 
 ```bash
-python competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1
+python3 competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1
 ```
 
-One GPU with 24 GB or more (measured on RTX 6000 PRO), about 45 minutes per seed. Run it with
+Run it in Halo's vLLM image of the same release, `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0` (the
+trainer images have no vLLM), on one GPU with 24 GB or more (measured on RTX 6000 PRO). Run it with
 `--model mistralai/Ministral-3-8B-Instruct-2512-BF16` for the base.
 
 ## What it builds on

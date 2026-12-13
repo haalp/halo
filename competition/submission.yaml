@@ -54,7 +54,7 @@ base_commit: "e4048dd7cbbfbc71dacf58281fa0f9063675af9f"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1"       # ONE command that reproduces your result
+  command: "python3 competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1"       # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "RTX 6000 PRO"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
@@ -74,7 +74,7 @@ result:
   value: 80.9       # the same WITH it
   repeats: 3     # how many times you measured each side. At least 3.
   seed: 0
-  conditions: "greedy decoding, 12 turns, tools python + submit, vLLM 0.32 bf16, max-model-len 12288; repeats are judge_eval seeds 1-3 (disjoint task blocks), one run each"    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "run in Halo's vLLM image of the same release, public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 (the trainer images have no vLLM); greedy decoding, 12 turns, tools python + submit, vLLM 0.32 bf16, max-model-len 12288; repeats are judge_eval seeds 1-3 (disjoint task blocks), one run each"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -135,7 +135,7 @@ finetune:
   dataset: "haalp/replscout-sft20"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/replscout/selfdistill.py"      # path of the code that generated it
   generated_with: ["Hugging Face Jobs (vLLM): mistralai/Ministral-3-8B-Instruct-2512-BF16", "Mistral API: ministral-8b-latest"]    # models that generated the data, each as "<service>: <model>"
-  eval_command: "python competition/replscout/judge_eval.py --model <model> --seed <1|2|3>"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "python3 competition/replscout/judge_eval.py --model <model> --seed <1|2|3>"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "competition/replscout/ (generated suites are built from the seed by suites.py; realtest2_tasks.jsonl, vendor/realtest2)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
