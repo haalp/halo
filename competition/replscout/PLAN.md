@@ -253,3 +253,18 @@ Birden çok aday varsa gerçek paket ortalaması en yüksek olan; eşitlikte gen
 3. Modeli gerçek bir işte deneme (kullanışlılık 20 puan): kullanıcının kendi seçtiği az bilinen bir kütüphanede kısa bir deneme ve gözlemi.
 4. Son değerlendirme (realtest2) için onay, 12 Aralık akşamı.
 5. Yayın onayı, 13 Aralık akşamı.
+
+## v30 selection rule (written Dec 13, 17:45 UTC, before any v30 sample exists)
+
+v30 starts from the submitted model (base + 0.75 × (v20 − base)). The submitted model samples the real-package
+training tasks (real-train 1–5) twice at temperature 0.7; per task the shortest successful episode is kept, so that
+on a package the model already knows the row calls it directly. As many rows of the original v20 data are replayed
+beside them. LoRA SFT from the submitted model at lr 2e-5, one epoch.
+
+v30 replaces the submitted model only if both hold, on the same task blocks and scoring as the submitted model:
+
+1. `real-test` (9000:9270) and `real-dev3` (0:108) together solve more than 295 of 378 tasks (submitted: 78.1%).
+2. The mean of `final` (7000:7300), `heldout` (3100:3400) and `renamed` strict (4100:4400) is at least 84.2
+   (submitted: 84.3 / 83.3 / 85.0).
+
+`realtest2` is run once, after the decision, and reported whatever it shows. If v30 fails, the submitted model stays.
