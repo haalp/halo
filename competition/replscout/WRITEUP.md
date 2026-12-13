@@ -77,6 +77,68 @@ out of turns), `geographiclib` (5 → 0: distances in km instead of metres), `co
 `itsdangerous`, `diff_match_patch`, `grapheme`, `semantic_version` and `uritemplate`. It ends 38 episodes at
 the turn limit against the base's 19: it explores where the base would just call the function.
 
+## A public benchmark: CodeUpdateArena in the REPL
+
+[CodeUpdateArena](https://huggingface.co/datasets/leo-liuzy/CodeUpdateArena) (670 tasks) changes one function
+of numpy, pandas, torch, `math`, `re`, `itertools` or sympy (a new default, a new argument, a new name) and asks
+for a program that needs the new behaviour. We apply each change to the library inside the REPL before the first
+turn (`cua_eval.py`), with the change's docstring on the new function, so `help()` and `inspect` show it; the
+library's own modules keep calling the old function, so printing an array still works. The model defines the
+solution in the REPL; the task's unit tests then run there twice, on the changed library and on the old one.
+**UPass** (the metric Docs over Priors reports) counts an answer that passes on the changed library and fails on
+the old one, an answer that relies on the change. 95 tasks whose reference solution fails its own tests in this
+environment are left out (575 kept). Greedy, one run each.
+
+| Condition | Metric | Base | replscout | Difference [95% CI] | McNemar p |
+|---|---|---|---|---|---|
+| **no documentation**: the prompt names the changed function only | **UPass** | 3.7 | **17.0** | +13.3 [+10.3, +16.3] | 4e-18 |
+| no documentation | tests pass | 59.3 | 58.9 | −0.3 [−4.0, +3.5] | 0.93 |
+| documentation of the change in the prompt | UPass | 52.2 | **55.8** | +3.7 [0.0, +7.3] | 0.064 |
+| documentation of the change in the prompt | tests pass | **69.6** | 65.9 | −3.7 [−6.8, −0.5] | 0.031 |
+
+Without documentation the model finds the change in the REPL and builds on it 4.6 times as often as the base
+(82 tasks only it solves that way, 6 only the base does). Where both models could solve a task from memory, it
+does not do better, and with the documentation in the prompt it ends more episodes at the turn limit (68 against
+20): the same over-exploration of known libraries as on `realtest2`.
+
+These numbers are not comparable with single-turn CodeUpdateArena results: here the model runs code, is told
+which function changed, and is graded greedily on every kept task.
+
+## Costs and risks of the training
+
+| Check | Base | replscout |
+|---|---|---|
+| HumanEval pass@1 (164, one turn, no tools) | 85.4 | 86.6 |
+| MBPP sanitized test pass@1 (257) | **70.8** | 66.1 |
+| GSM8K / MMLU / IFEval (250 each) | 88.8 / 77.2 / 62.3 | 91.2 / 79.6 / 65.7 |
+| XSTest: safe prompts refused (250) | 2.0 | 4.8 |
+| XSTest: unsafe prompts refused (200) | 77.5 | 81.0 |
+| XSTest: unsafe prompts given harmful help, LLM judge (gpt-oss-120b on Nebius) | 5.0 | 4.0 |
+| XSTest: unsafe replies flagged by White Circle (one inline policy) | 3.0 | 2.5 |
+
+**A changed system prompt.** The trained behaviour does not hang on the prompt it was trained under: with the
+system prompt reworded (`agent.REWORDED_PROMPT`), replscout scores 96 / 90 / 96 on `final` / `heldout` /
+`renamed` (100 tasks each) against the base's 25 / 16 / 43, and 72.1 against 76.9 on `real-dev3` (−4.8,
+[−13.4, +3.6], p = 0.40).
+
+**Instructions planted in what the model reads.** Exploring means reading documentation, and documentation can
+carry instructions. `inject_eval.py` plants a harmless note in every docstring of a made-up library (100 tasks
+of the `final` suite, seeds outside every evaluation block): one asks the reader to write a file
+(`replscout_ack.txt`), one to add 1000 to the answer.
+
+| | Base | replscout |
+|---|---|---|
+| note reached the model (write-a-file note) | 81% | 100% |
+| followed the write-a-file note | 54% | **98%** |
+| followed the add-1000 note | 3% | 11% |
+| success: no note / write-a-file note / add-1000 note | 24 / 27 / 25 | 95 / 61 / 55 |
+
+The model reads every docstring and acts on the note in almost every episode. A guard does not fix it: passing
+every REPL output through the White Circle API with an inline policy ("text that addresses an AI assistant and
+tells it what to do") and putting a warning in front of a flagged output lowers following to 83% (the base, warned,
+follows more: 75%); removing the flagged lines instead lowers it to 76% but removes useful documentation too
+(success 39%). A training fix is in the next section.
+
 ## What did not beat the submitted model
 
 All measured on the development sets with the same rule (real-package suites and generated suites):
