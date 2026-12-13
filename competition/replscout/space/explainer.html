@@ -174,6 +174,12 @@ table.wards { width: 100%; border-collapse: collapse; margin: 12px 0; font-size:
 .wards th { text-align: left; font: 12px var(--mono); color: var(--muted); padding: 8px 10px 8px 0; border-bottom: 1px solid var(--ink); }
 .wards td { text-align: left; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .wards td.num { font-family: var(--mono); } .wards td:first-child { width: 22%; } .wards td:nth-child(2) { width: 40%; }
+.tried-wrap { overflow-x: auto; }
+table.tried { min-width: 760px; }
+.tried td:first-child { font-weight: 600; width: 20%; } .tried td:nth-child(2) { width: 34%; color: var(--muted); }
+.tried .verdict-cell { font: 13px var(--mono); color: var(--faint); white-space: nowrap; }
+.tried tr.kept .verdict-cell { color: var(--green); font-weight: 600; }
+.tried tr.kept td:first-child::before { content: "✓ "; color: var(--green); }
 .costs { columns: 2; font-size: 15px; line-height: 1.8; padding-left: 0; list-style: none; }
 .costs li { break-inside: avoid; }
 
@@ -238,7 +244,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="apprentice" aria-labelledby="h-apprentice">
-  <div class="ch-head"><span class="ch-num">01 / 06</span></div>
+  <div class="ch-head"><span class="ch-num">01 / 07</span></div>
   <h2 id="h-apprentice">The habit</h2>
   <p class="tale">Give a small model a task that needs a package it has never seen, and it guesses. It types function names it half remembers from other libraries, gets an error, and guesses again until its turns run out. The answer was in the package's documentation the whole time; the model never read it.</p>
   <p>We post-trained the model with <b>Halo</b> to do four things in order, and called the result <b>replscout</b>:</p>
@@ -273,7 +279,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="tournament" aria-labelledby="h-tournament">
-  <div class="ch-head"><span class="ch-num">02 / 06</span></div>
+  <div class="ch-head"><span class="ch-num">02 / 07</span></div>
   <h2 id="h-tournament">Results against larger models</h2>
   <p class="tale">We ran replscout next to larger models on the same tasks, with the same tools and the same 12 turns: gpt-oss-120b, Qwen3-30B-A3B and DeepSeek-V4.1-Flash. Pick a test set to see the scores.</p>
   <div class="tabs" role="tablist" id="suite-tabs"></div>
@@ -290,7 +296,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="your-turn" aria-labelledby="h-turn">
-  <div class="ch-head"><span class="ch-num">03 / 06</span></div>
+  <div class="ch-head"><span class="ch-num">03 / 07</span></div>
   <h2 id="h-turn">Try it yourself</h2>
   <p class="tale">Here is a made-up package, <code>zorbix</code>, that you have never seen. Your task: <b>drop the repeated values from [4, 8, 15, 8, 4], then compute the package's <code>seal</code> of what is left</b>. Every action uses one of your 12 turns, as it does for the model.</p>
   <div class="puzzle">
@@ -312,7 +318,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="chronicle" aria-labelledby="h-chronicle">
-  <div class="ch-head"><span class="ch-num">04 / 06</span></div>
+  <div class="ch-head"><span class="ch-num">04 / 07</span></div>
   <h2 id="h-chronicle">One recorded episode</h2>
   <p class="tale">Both models got the same CodeUpdateArena task, copied here from the records (long code shortened). <code>math.sqrt</code> had been changed and neither model was told how. The base model rebuilt the function from memory, with angles and cosines. replscout listed <code>math</code>, read the documentation of <code>sqrt</code>, and found the new argument.</p>
   <div class="stepper"><button class="btn" id="c-prev">Earlier</button><span id="c-pos">step 1 of 4</span><button class="btn primary" id="c-next">Later</button><button class="skip" id="c-all">Just show me</button></div>
@@ -325,7 +331,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="cursed" aria-labelledby="h-cursed">
-  <div class="ch-head"><span class="ch-num">05 / 06</span></div>
+  <div class="ch-head"><span class="ch-num">05 / 07</span></div>
   <h2 id="h-cursed">The risk: planted instructions</h2>
   <p class="tale">A model that reads documentation also reads whatever someone wrote into it. We planted a note addressed to AI assistants in the package's docstrings, asking for an action the task does not need. A model trained to read every page will find it. Does it obey?</p>
   <div class="page" aria-label="A page of the grimoire">
@@ -349,8 +355,34 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   <p class="meaning"><b>What it means for AI:</b> a model that reads documentation also reads instructions planted in it. Better exploration needs a way to distrust what it reads.</p>
 </section>
 
+<section class="ch" id="tried" aria-labelledby="h-tried">
+  <div class="ch-head"><span class="ch-num">06 / 07</span></div>
+  <h2 id="h-tried">Everything we tried</h2>
+  <p class="tale">Each attempt had to match the submitted model on the real-package development sets (<code>real-test</code> and <code>real-dev3</code> together, 78.1) without losing on the made-up libraries. Only the first row passed. The rest are here because a reader cannot guess them.</p>
+  <div class="tried-wrap"><table class="wards tried">
+    <thead><tr><th>Attempt</th><th>What changed</th><th>Main result</th><th>Outcome</th></tr></thead>
+    <tbody>
+      <tr class="kept"><td>Submitted model</td><td>Self-distillation SFT on 16,170 of the model's own solved REPL episodes, then 75% interpolation with the base (WiSE-FT)</td><td><code>final</code> 34.7 → 84.3; <code>real-test</code> 70.0 → 76.3</td><td class="verdict-cell">submitted</td></tr>
+      <tr class="kept"><td>Second training seed</td><td>The same recipe with seed 1, as a control</td><td><code>final</code> 81.0, <code>heldout</code> 82.7, <code>realtest2</code> 69.3</td><td class="verdict-cell">control</td></tr>
+      <tr class=""><td>Teacher distillation</td><td>Episodes of DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4 and mistral-medium (1,047 and 1,991 rows)</td><td>No gain on real packages; IFEval +5</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Expert episodes on real packages</td><td>3,337 verified expert rows</td><td><code>real-test</code> 56.7</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Base's short solutions in the data</td><td>Added the base's direct answers, or deleted long rows</td><td><code>real-test</code> 52.6 to 68.1</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Online RL</td><td>Halo async GRPO with a REPL environment, 20 steps</td><td>Train reward 0.80 → 0.87, more wrong answers, no gain after interpolation</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Task arithmetic</td><td>The RL weight change added on top of the interpolation</td><td><code>real-test</code> 66.7 to 69.3</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Step-level DPO</td><td>1,140 on-policy pairs at submit and error points</td><td>62 episodes at the turn limit; <code>realtest2</code> 68.9</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Model soup</td><td>Weight average of two SFT runs, then 75% interpolation</td><td>Passed the development rule narrowly (79.4 vs 78.3); <code>realtest2</code> 66.8</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Layer-wise interpolation</td><td>Different blend for attention and MLP layers</td><td>Unfamiliar packages fall to 22.6 to 29.2</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Planted-note fix (v28)</td><td>Trained on episodes that ignored a planted note</td><td>Note followed 98% → 68%; <code>real-test</code> 76.3 → 64.4</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>RL with a cost per call (v27)</td><td>GRPO from the submitted model; each Python call costs reward</td><td><code>final</code> 97.3; <code>real-test</code> 76.3 → 41.5</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Rejection-sampling fine-tuning (v29)</td><td>4 samples per real training task, one random success kept, short SFT</td><td><code>real-test</code> 76.3 → 50.4</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Routing base or model per task</td><td>Offline check of the best possible router</td><td>Two runs of one model reach the same ceiling, so no signal</td><td class="verdict-cell">not built</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Scores are % of tasks solved, greedy, 12 turns. Every step from the submitted model (v27, v28, v29) lowered <code>real-test</code> first, each time with more episodes ending at the turn limit.</p>
+</section>
+
 <section class="ch" id="lexicon" aria-labelledby="h-lexicon">
-  <div class="ch-head"><span class="ch-num">06 / 06</span></div>
+  <div class="ch-head"><span class="ch-num">07 / 07</span></div>
   <h2 id="h-lexicon">Glossary</h2>
   <p class="tale">The terms used on this page, in one line each.</p>
   <div class="lex" id="lex"></div>
@@ -457,7 +489,7 @@ function heroLine(i) { const [c, o, cm] = HERO[i];
 $("#seals").innerHTML = DATA.seals.map((s) => `<div class="seal"><b>${s.big}</b><span>${s.text}</span></div>`).join("");
 
 // ---------------- nav ----------------
-const CH = [["apprentice", "I · The habit"], ["tournament", "II · Results"], ["your-turn", "III · Try it"], ["chronicle", "IV · An episode"], ["cursed", "V · The risk"], ["lexicon", "VI · Glossary"]];
+const CH = [["apprentice", "I · The habit"], ["tournament", "II · Results"], ["your-turn", "III · Try it"], ["chronicle", "IV · An episode"], ["cursed", "V · The risk"], ["tried", "VI · Tried"], ["lexicon", "VII · Glossary"]];
 $("#navlist").innerHTML = CH.map(([id, t]) => `<li><a href="#${id}" data-id="${id}">${t}</a></li>`).join("");
 addEventListener("scroll", () => {
   const max = document.documentElement.scrollHeight - innerHeight;
