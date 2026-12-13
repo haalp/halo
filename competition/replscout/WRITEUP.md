@@ -65,6 +65,11 @@ On the 8 development packages the base solves less than half of, the model goes 
 it already knows, from 83.6 to 84.8. Package-level bootstrap intervals (95%) of the difference to the base:
 development +4.6 [−1.1, +10.4], `realtest2` −4.3 [−18.4, +7.5].
 
+**A second training seed.** The same SFT run with training seed 1 instead of 0 (data order and LoRA
+initialization; adapter `haalp/replscout-8b-v20s1-lora`), interpolated the same way: `final` 81.0, `heldout`
+82.7, `renamed` 85.3, real packages (development) 77.1, `realtest2` 69.3, against 84.3 / 83.3 / 85.0 / 77.8 /
+71.1 for the submitted model. The result does not hang on one lucky run.
+
 **Replication on Baseten sandboxes.** `judge_eval.py` seed 1 run again with every task's REPL in its own Baseten
 sandbox (393 sandboxes) instead of a local process: final 83.0, heldout 82.0, renamed 77.0, realtest2 74.2,
 mean 79.0, against 80.4 with local processes (82.0 / 85.0 / 77.0 / 77.4). The base's seed 1 mean is 47.3.
