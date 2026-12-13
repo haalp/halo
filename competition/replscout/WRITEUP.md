@@ -77,6 +77,23 @@ out of turns), `geographiclib` (5 → 0: distances in km instead of metres), `co
 `itsdangerous`, `diff_match_patch`, `grapheme`, `semantic_version` and `uritemplate`. It ends 38 episodes at
 the turn limit against the base's 19: it explores where the base would just call the function.
 
+## Against larger models
+
+The same four suites (seed 1 of `judge_eval.py`: 100 tasks each of `final`, `heldout`, `renamed` and 93 of
+`realtest2`), the same tools and turn limit, every REPL in a Baseten sandbox. Hosted models through their
+OpenAI-compatible APIs; gpt-oss-120b lost 2 to 7 tasks per suite to the API's rate limit, which are left out.
+
+| Model | final | heldout | renamed (strict) | realtest2 | mean |
+|---|---|---|---|---|---|
+| DeepSeek-V4.1-Flash (Baseten Model APIs) | 86.9 | 99.0 | 100.0 | 97.8 | 95.9 |
+| **replscout, 8B** | **82.0** | **85.0** | **77.0** | 77.4 | **80.4** |
+| gpt-oss-120b (Baseten Model APIs) | 61.3 | 65.6 | 66.0 | 95.6 | 72.1 |
+| Ministral 3 8B, base | 35.0 | 33.0 | 46.0 | 75.3 | 47.3 |
+| Qwen3-30B-A3B-Instruct-2507 (Nebius Token Factory) | 20.2 | 13.0 | 10.0 | 81.7 | 31.2 |
+
+On libraries nobody can know, the 8B model is ahead of gpt-oss-120b by 11 to 20 points and far ahead of
+Qwen3-30B-A3B; on real packages the larger models know most of the APIs already and are well ahead.
+
 ## A public benchmark: CodeUpdateArena in the REPL
 
 [CodeUpdateArena](https://huggingface.co/datasets/leo-liuzy/CodeUpdateArena) (670 tasks) changes one function
