@@ -2,9 +2,10 @@
 
     python competition/replscout/judge_eval.py --model <Hub ID or path> --seed 1      (seeds 1, 2, 3)
 
-It starts `vllm serve` for the model on this machine (or uses --base-url), runs four suites, prints one JSON line
-with the scores, and stops the server. Seed N picks the N-th block of tasks of each suite (100 tasks per block of
-a generated suite, a third of the 280 real-package tasks), so seeds 1 to 3 are disjoint task sets; decoding is greedy.
+It starts `vllm serve` for the model on this machine (or uses --base-url), runs the four suites at the same time
+against that server, prints one JSON line with the scores, and stops the server. Seed N picks the N-th block of
+tasks of each suite (100 tasks per block of a generated suite, a third of the 280 real-package tasks), so seeds 1
+to 3 are disjoint task sets; decoding is greedy.
 
   final     generated libraries of four kinds that no training row has          success
   heldout   generated libraries of three kinds that no training row has         success
@@ -22,7 +23,8 @@ The model's code runs in a separate Python process per task (`--backend local`, 
 judges' container has no Docker) with a time limit per call; `--backend docker` isolates it in a container
 without network; `--backend baseten` runs each task in a Baseten sandbox (needs BASETEN_API_KEY). The real packages need no installing: their pinned pure-Python wheels are in vendor/realtest2
 and are unpacked once into ~/.cache/replscout (vendor.py); the answers were checked to be the same as with pip.
-Needs: vllm on PATH (the Halo vLLM image has it) and one GPU with 24 GB or more.
+Needs: vllm on PATH and one GPU with 24 GB or more. Halo's trainer images have no vLLM: run it in Halo's vLLM
+image of the same release, public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0, where every number was measured.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -92,25 +95,30 @@ def main() -> None:
     out = Path(args.out or tempfile.mkdtemp(prefix="replscout-judge-"))
     out.mkdir(parents=True, exist_ok=True)
     scores = {}
+
+    def run_suite(suite: str) -> float:
+        first = SUITES[suite]
+        if suite == "real":
+            start, end = REAL_BLOCKS[args.seed - 1]
+            end = min(end, start + args.tasks)
+        else:
+            start = first + TASKS * (args.seed - 1)
+            end = start + args.tasks
+        path = out / f"{suite}-seed{args.seed}.jsonl"
+        subprocess.run([
+            sys.executable, str(HERE / "run_eval.py"), "--model", args.served_name, "--condition", "bare",
+            "--suite", "real-test2" if suite == "real" else suite, "--seeds", f"{start}:{end}", "--base-url", url, "--api-key-env", key_env,
+            "--backend", args.backend, "--concurrency", str(args.concurrency), "--out", str(path),
+        ], check=True, stdout=subprocess.DEVNULL)
+        records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+        metric = "strict_success" if suite in ("renamed", "real") else "success"  # real: right AND the package was imported
+        return round(100 * sum(bool(r.get(metric)) for r in records) / max(len(records), 1), 1)
+
     try:
-        for suite, first in SUITES.items():
-            if suite not in args.suites.split(","):
-                continue
-            if suite == "real":
-                start, end = REAL_BLOCKS[args.seed - 1]
-                end = min(end, start + args.tasks)
-            else:
-                start = first + TASKS * (args.seed - 1)
-                end = start + args.tasks
-            path = out / f"{suite}-seed{args.seed}.jsonl"
-            subprocess.run([
-                sys.executable, str(HERE / "run_eval.py"), "--model", args.served_name, "--condition", "bare",
-                "--suite", "real-test2" if suite == "real" else suite, "--seeds", f"{start}:{end}", "--base-url", url, "--api-key-env", key_env,
-                "--backend", args.backend, "--concurrency", str(args.concurrency), "--out", str(path),
-            ], check=True, stdout=subprocess.DEVNULL)
-            records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-            metric = "strict_success" if suite in ("renamed", "real") else "success"  # real: right AND the package was imported
-            scores[suite] = round(100 * sum(bool(r.get(metric)) for r in records) / max(len(records), 1), 1)
+        chosen = [suite for suite in SUITES if suite in args.suites.split(",")]
+        with ThreadPoolExecutor(max_workers=len(chosen)) as pool:  # the suites share the server, so they run at once
+            for suite, score in zip(chosen, pool.map(run_suite, chosen), strict=True):
+                scores[suite] = score
     finally:
         if server:
             server.terminate()
