@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import hashlib
 import io
+import shutil
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -42,11 +44,20 @@ def site_dir(name: str) -> Path:
     digest = hashlib.sha256("".join(f"{w.name}:{_size(w)}" for w in wheels).encode()).hexdigest()[:12]
     target = Path.home() / ".cache" / "replscout" / f"{name}-{digest}"
     if not (target / ".complete").exists():
-        target.mkdir(parents=True, exist_ok=True)
+        # Unpack into a private directory and move it into place in one rename: tasks that start at the same time,
+        # in threads or in other processes, never see or write a half-unpacked directory.
+        target.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=target.name + ".", dir=target.parent))
         for wheel in wheels:
             with zipfile.ZipFile(io.BytesIO(_read(wheel))) as archive:
-                archive.extractall(target)
-        (target / ".complete").write_text("\n".join(w.name for w in wheels))
+                archive.extractall(staging)
+        (staging / ".complete").write_text("\n".join(w.name for w in wheels))
+        try:
+            staging.rename(target)
+        except OSError:  # another task finished first; its copy is the same
+            shutil.rmtree(staging, ignore_errors=True)
+            if not (target / ".complete").exists():
+                raise
     return target
 
 
