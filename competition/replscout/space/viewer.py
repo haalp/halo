@@ -15,14 +15,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 STYLE = """
-:root { --fg:#1d1d1f; --muted:#5f6368; --line:#e3e3e6; --bg:#fff; --code:#f5f5f7; --ok:#1e7f3d; --bad:#b3261e; --accent:#2f5bd3; }
-@media (prefers-color-scheme: dark) { :root { --fg:#e8e8ea; --muted:#a0a0a8; --line:#33343a; --bg:#141518; --code:#1e1f24; --ok:#5fd38a; --bad:#ff8a80; --accent:#8fb0ff; } }
+:root { color-scheme: light; --fg:#0a0a0a; --muted:#555555; --line:#e4e4e4; --bg:#fff; --code:#f5f5f5; --ok:#1a7f37; --bad:#cf222e; --accent:#0a0a0a; }
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--fg); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { margin:0; background:var(--bg); color:var(--fg); font: 15px/1.55 "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { max-width: 1280px; margin: 0 auto; padding: 36px 20px 80px; }
 h1 { font-size: 1.7rem; margin: 0 0 .3em; } h2 { font-size: 1.2rem; margin: 2em 0 .5em; }
 a { color: var(--accent); } .muted { color: var(--muted); }
-nav button { font: inherit; padding: 6px 12px; margin: 0 6px 6px 0; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--fg); cursor: pointer; }
+nav button { font: inherit; padding: 6px 12px; margin: 0 6px 6px 0; border: 1px solid var(--line); border-radius: 8px; font-family: "Geist Mono", ui-monospace, Menlo, monospace; font-size: 13px; background: none; color: var(--fg); cursor: pointer; }
 nav button.on { background: var(--fg); color: var(--bg); }
 .task { background: var(--code); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px; }
@@ -94,10 +93,10 @@ def main() -> None:
     data = json.dumps(pairs).replace("</", "<\\/")
     Path(args.out).write_text(
         "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-        f"<title>replscout: episodes side by side</title><style>{STYLE}</style></head><body><main>"
-        "<h1>Episodes side by side</h1><p class=\"muted\">The base model and replscout on the same task, with the same REPL "
+        f"<title>replscout: episodes side by side</title><link href=\"https://fonts.googleapis.com/css2?family=Geist:wght@400;600;800&family=Geist+Mono:wght@400;600&display=swap\" rel=\"stylesheet\"><style>{STYLE}</style></head><body><main>"
+        "<h1>Episodes side by side</h1><p class=\"muted\">The base model and replscout (the submitted model) on the same task, with the same REPL "
         "and the same tools, greedy decoding. Every python call and every REPL answer is shown. "
-        "<a href=\"./index.html\">Back to the writeup</a></p><nav></nav><div id=\"view\"></div>"
+        "<a href=\"./explainer.html\">Back to the overview</a> · <a href=\"./index.html\">Writeup</a></p><nav></nav><div id=\"view\"></div>"
         f"<script type=\"application/json\" id=\"data\">{data}</script><script>{SCRIPT}</script></main>"
         + KEEP + "</body></html>\n")
     print(args.out, len(pairs), "pairs")

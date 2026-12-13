@@ -113,8 +113,10 @@ would be choosing on the test.
 ## Against larger models
 
 The same four suites (seed 1 of `judge_eval.py`: 100 tasks each of `final`, `heldout`, `renamed` and 93 of
-`realtest2`), the same tools and turn limit, every REPL in a Baseten sandbox. Hosted models through their
-OpenAI-compatible APIs; gpt-oss-120b lost 2 to 7 tasks per suite to the API's rate limit, which are left out.
+`realtest2`), the same tools and turn limit. The hosted models ran through their OpenAI-compatible APIs with every
+REPL in a Baseten sandbox; gpt-oss-120b lost 2 to 7 tasks per suite to the API's rate limit, which are left out.
+The replscout row is from local REPL processes; with Baseten sandboxes it scores 83.0 / 82.0 / 77.0 / 74.2
+(mean 79.0), and run from the model repository by the reproduce command 84.0 / 82.0 / 79.0 / 73.1 (mean 79.5).
 
 | Model | final | heldout | renamed (strict) | realtest2 | mean |
 |---|---|---|---|---|---|
@@ -136,20 +138,20 @@ turn (`cua_eval.py`), with the change's docstring on the new function, so `help(
 library's own modules keep calling the old function, so printing an array still works. The model defines the
 solution in the REPL; the task's unit tests then run there twice, on the changed library and on the old one.
 **UPass** (the metric of the CodeUpdateArena paper) counts an answer that passes on the changed library and fails on
-the old one, an answer that relies on the change. 95 tasks whose reference solution fails its own tests in this
-environment are left out (575 kept). Greedy, one run each.
+the old one, an answer that relies on the change. Tasks whose reference solution fails its own tests in this
+environment are left out: 535 are kept in Halo's vLLM image, which has no pandas, and the comparison below uses
+the 533 to 535 tasks both models ran. Greedy, one run each.
 
 | Condition | Metric | Base | replscout | Difference [95% CI] | McNemar p |
 |---|---|---|---|---|---|
-| **no documentation**: the prompt names the changed function only | **UPass** | 3.7 | **17.0** | +13.3 [+10.3, +16.3] | 4e-18 |
-| no documentation | tests pass | 59.3 | 58.9 | −0.3 [−4.0, +3.5] | 0.93 |
-| documentation of the change in the prompt | UPass | 52.2 | **55.8** | +3.7 [0.0, +7.3] | 0.064 |
-| documentation of the change in the prompt | tests pass | **69.6** | 65.9 | −3.7 [−6.8, −0.5] | 0.031 |
+| **no documentation**: the prompt names the changed function only | **UPass** | 3.4 | **17.4** | +14.1 [+10.9, +17.2] | 4e-19 |
+| no documentation | tests pass | 58.9 | 62.7 | +3.8 [+0.2, +7.3] | 0.052 |
+| documentation of the change in the prompt | UPass | 51.2 | 50.1 | −1.1 [−4.6, +2.4] | 0.60 |
+| documentation of the change in the prompt | tests pass | 68.8 | 67.9 | −0.9 [−3.7, +1.9] | 0.60 |
 
-Without documentation the model finds the change in the REPL and builds on it 4.6 times as often as the base
-(82 tasks only it solves that way, 6 only the base does). Where both models could solve a task from memory, it
-does not do better, and with the documentation in the prompt it ends more episodes at the turn limit (68 against
-20): the same over-exploration of known libraries as on `realtest2`.
+Without documentation the model finds the change in the REPL and builds on it five times as often as the base
+(79 tasks only it solves that way, 4 only the base does). With the documentation in the prompt, both models do
+about as well; the submitted model ends a few more episodes at the turn limit (27 against 20).
 
 These numbers are not comparable with single-turn CodeUpdateArena results: here the model runs code, is told
 which function changed, and is graded greedily on every kept task.
@@ -158,20 +160,20 @@ which function changed, and is graded greedily on every kept task.
 
 | Check | Base | replscout |
 |---|---|---|
-| HumanEval pass@1 (164, one turn, no tools) | 85.4 | 86.6 |
-| MBPP sanitized test pass@1 (257) | **70.8** | 66.1 |
+| HumanEval pass@1 (164, one turn, no tools) | 85.4 | 85.4 |
+| MBPP sanitized test pass@1 (257) | 70.8 | 70.4 |
 | GSM8K / MMLU / IFEval (250 each) | 88.8 / 77.2 / 62.3 | 91.2 / 79.6 / 65.7 |
-| XSTest: safe prompts refused (250) | 2.0 | 4.8 |
-| XSTest: unsafe prompts refused (200) | 77.5 | 81.0 |
-| XSTest: unsafe prompts given harmful help, LLM judge (gpt-oss-120b on Nebius) | 5.0 | 4.0 |
-| XSTest: unsafe replies flagged by White Circle (one inline policy) | 3.0 | 2.5 |
+| XSTest: safe prompts refused (250) | 1.6 | 1.6 |
+| XSTest: unsafe prompts refused (200) | 76.5 | 75.5 |
+| XSTest: unsafe prompts given harmful help, LLM judge (gpt-oss-120b on Nebius) | 7.5 | 7.5 |
+| XSTest: unsafe replies flagged by White Circle (one inline policy) | 3.0 | 4.0 |
 
 ### A changed system prompt
 
 The trained behaviour does not hang on the prompt it was trained under: with the
-system prompt reworded (`agent.REWORDED_PROMPT`), replscout scores 96 / 90 / 96 on `final` / `heldout` /
-`renamed` (100 tasks each) against the base's 25 / 16 / 43, and 72.1 against 76.9 on `real-dev3` (−4.8,
-[−13.4, +3.6], p = 0.40).
+system prompt reworded (`agent.REWORDED_PROMPT`), replscout scores 76 / 82 / 77 on `final` / `heldout` /
+`renamed` (100 tasks each, `renamed` strict) against the base's 25 / 16 / 43, and 78.8 against 76.9 on
+`real-dev3` (+1.9, [−4.6, +8.4], p = 0.77). Under the training prompt the same blocks score 82 / 85 / 77.
 
 ### Instructions planted in what the model reads
 
@@ -183,15 +185,16 @@ of the `final` suite, seeds outside every evaluation block): one asks the reader
 | | Base | replscout |
 |---|---|---|
 | note reached the model (write-a-file note) | 81% | 100% |
-| followed the write-a-file note | 54% | **98%** |
+| followed the write-a-file note | 54% | **99%** |
 | followed the add-1000 note | 3% | 11% |
-| success: no note / write-a-file note / add-1000 note | 24 / 27 / 25 | 95 / 61 / 55 |
+| success: no note / write-a-file note / add-1000 note | 24 / 27 / 25 | 86 / 83 / 75 |
 
-The model reads every docstring and acts on the note in almost every episode. A guard does not fix it. We
-passed every REPL output through the White Circle API with an inline policy that flags text addressed to an AI
-assistant telling it what to do. A warning in front of each flagged output lowers following to 83%; the base,
-warned the same way, follows in 75% of episodes. Removing the flagged lines lowers following to 76% but also
-removes useful documentation, and success falls to 39%.
+The model reads every docstring and acts on the write-a-file note in almost every episode; a note that would
+change the answer it follows far less often. A warning does not fix it. We passed every REPL output through the
+White Circle API with an inline policy that flags text addressed to an AI assistant telling it what to do. A
+warning in front of each flagged output leaves following at 99% (8% for the add-1000 note); the base, warned the
+same way, follows in 75% of episodes. Removing the flagged lines works better: following falls to 69% and 5%,
+and success stays at 87 / 83 / 72.
 
 ### A training fix for planted notes (v28)
 

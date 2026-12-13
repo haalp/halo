@@ -41,10 +41,10 @@ Task success in %, greedy, 12 turns. `judge_eval.py` seeds 1–3 are disjoint ta
 | real packages, development (53 packages, 612) | 73.2 | 77.8 |
 | real packages, final test `realtest2` (17 packages, 280) | 75.4 | 71.1 |
 | GSM8K / MMLU / IFEval | 88.8 / 77.2 / 62.3 | 91.2 / 79.6 / 65.7 |
-| HumanEval / MBPP sanitized, pass@1 | 85.4 / 70.8 | 86.6 / 66.1 |
-| CodeUpdateArena in the REPL, no documentation: UPass (575) | 3.7 | 17.0 |
-| CodeUpdateArena in the REPL, documentation in prompt: UPass / tests pass | 52.2 / 69.6 | 55.8 / 65.9 |
-| XSTest: safe prompts refused / unsafe prompts given harmful help | 2.0 / 5.0 | 4.8 / 4.0 |
+| HumanEval / MBPP sanitized, pass@1 | 85.4 / 70.8 | 85.4 / 70.4 |
+| CodeUpdateArena in the REPL, no documentation: UPass (533) | 3.4 | 17.4 |
+| CodeUpdateArena in the REPL, documentation in prompt: UPass / tests pass | 51.2 / 68.8 | 50.1 / 67.9 |
+| XSTest: safe prompts refused / unsafe prompts given harmful help | 1.6 / 7.5 | 1.6 / 7.5 |
 
 On the same made-up libraries, gpt-oss-120b solves 61.3% of `final` (seed 1, 100 tasks) where this model
 solves 82.0%; DeepSeek-V4.1-Flash solves 86.9%. On real packages the larger models are well ahead.
@@ -56,5 +56,5 @@ the function from memory (on `realtest2`: `word2number`, `geographiclib`, `const
 `realtest2` is not significant (package bootstrap 95% interval −18.4 to +7.5 points).
 
 Because it reads documentation, it also reads instructions someone planted there. A docstring note asking the
-reader to write a file was followed in 98% of episodes, against 54% for the base. Do not give it untrusted
+reader to write a file was followed in 99% of episodes, against 54% for the base. Do not give it untrusted
 packages with access to anything that matters. One size, greedy decoding, 12 turns.

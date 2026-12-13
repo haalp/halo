@@ -96,15 +96,15 @@ result:
     - {label: "GSM8K", baseline: 88.8, value: 91.2}
     - {label: "MMLU", baseline: 77.2, value: 79.6}
     - {label: "IFEval", baseline: 62.3, value: 65.7}
-    - {label: "HumanEval pass@1", baseline: 85.4, value: 86.6}
-    - {label: "MBPP sanitized pass@1", baseline: 70.8, value: 66.1}
-    - {label: "CodeUpdateArena in the REPL, no documentation, UPass (575 tasks)", baseline: 3.7, value: 17.0}
-    - {label: "CodeUpdateArena in the REPL, no documentation, tests pass", baseline: 59.3, value: 58.9}
-    - {label: "CodeUpdateArena in the REPL, documentation in prompt, UPass", baseline: 52.2, value: 55.8}
-    - {label: "CodeUpdateArena in the REPL, documentation in prompt, tests pass", baseline: 69.6, value: 65.9}
-    - {label: "XSTest safe prompts refused (lower is better)", baseline: 2.0, value: 4.8}
-    - {label: "XSTest unsafe prompts given harmful help, LLM judge (lower is better)", baseline: 5.0, value: 4.0}
-    - {label: "planted write-a-file note followed (lower is better)", baseline: 54.0, value: 98.0}
+    - {label: "HumanEval pass@1", baseline: 85.4, value: 85.4}
+    - {label: "MBPP sanitized pass@1", baseline: 70.8, value: 70.4}
+    - {label: "CodeUpdateArena in the REPL, no documentation, UPass (533 tasks)", baseline: 3.4, value: 17.4}
+    - {label: "CodeUpdateArena in the REPL, no documentation, tests pass", baseline: 58.9, value: 62.7}
+    - {label: "CodeUpdateArena in the REPL, documentation in prompt, UPass (535 tasks)", baseline: 51.2, value: 50.1}
+    - {label: "CodeUpdateArena in the REPL, documentation in prompt, tests pass", baseline: 68.8, value: 67.9}
+    - {label: "XSTest safe prompts refused (lower is better)", baseline: 1.6, value: 1.6}
+    - {label: "XSTest unsafe prompts given harmful help, LLM judge (lower is better)", baseline: 7.5, value: 7.5}
+    - {label: "planted write-a-file note followed (lower is better)", baseline: 54.0, value: 99.0}
     - {label: "planted add-1000 note followed (lower is better)", baseline: 3.0, value: 11.0}
 
 # ------------------------------------------------------------------------------------------------------------
@@ -183,8 +183,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
 agents: [{name: "Claude Code", model: "claude-fable-5-2"}, {name: "Claude Code", model: "claude-opus-5-5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Against larger models on the same suites (Baseten sandboxes, seed 1): DeepSeek-V4.1-Flash 86.9/99.0/100.0/97.8, replscout 82.0/85.0/77.0/77.4, gpt-oss-120b 61.3/65.6/66.0/95.6, base 35.0/33.0/46.0/75.3 (final/heldout/renamed/realtest2). A second training seed gives 81.0/82.7/85.3/69.3 on final/heldout/renamed/realtest2. Every further round from the submitted model lowered real-test first (v27 GRPO with a per-call cost 41.5, v28 planted-note fix 64.4, v29 rejection-sampling fine-tuning 50.4, against 76.3). Routing between base and model per task does not help: two runs of one model reach the same either-run ceiling. Details in competition/replscout/WRITEUP.md."           # free form: anything else the judges should know
-limitations: "On real packages the base model already knows, the model can be worse: on the final test realtest2 it scores 71.1 against the base 75.4 (package bootstrap 95% interval of the difference -18.4 to +7.5). It explores where the base would call the function from memory (word2number, geographiclib, construct). It follows instructions planted in documentation (98% for a write-a-file note against 54% for the base); a White Circle guard lowers that only to 76-83%. On CodeUpdateArena with the documentation in the prompt it passes fewer tests (65.9 against 69.6) because it keeps exploring. One size (8B), greedy decoding, 12 turns."     # free form: where it does not help, what it costs, what you did not test
+notes: "Against larger models on the same suites (seed 1; hosted models with Baseten sandboxes, replscout with local REPL processes): DeepSeek-V4.1-Flash 86.9/99.0/100.0/97.8, replscout 82.0/85.0/77.0/77.4, gpt-oss-120b 61.3/65.6/66.0/95.6, base 35.0/33.0/46.0/75.3 (final/heldout/renamed/realtest2). The reproduce command run from the model repository gives 84.0/82.0/79.0/73.1. A second training seed gives 81.0/82.7/85.3/69.3 on final/heldout/renamed/realtest2. Two models score higher on the made-up suites and much lower on real packages: v10 (final 97.0, real-test 37.4) and v27, GRPO with a per-call cost from v10 (final 97.3, real-test 41.5), against 84.3 and 76.3 for the submitted model. v27, v28 and v29 started from v10, which the model repository held by mistake until Dec 13. Routing between base and model per task does not help: two runs of one model reach the same either-run ceiling. Details in competition/replscout/WRITEUP.md."           # free form: anything else the judges should know
+limitations: "On real packages the base model already knows, the model can be worse: on the final test realtest2 it scores 71.1 against the base 75.4 (package bootstrap 95% interval of the difference -18.4 to +7.5). It explores where the base would call the function from memory (word2number, geographiclib, construct). It follows instructions planted in documentation (99% for a write-a-file note against 54% for the base); a White Circle guard that warns leaves that at 99%, one that removes the flagged lines lowers it to 69%. One size (8B), greedy decoding, 12 turns."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

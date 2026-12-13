@@ -33,11 +33,11 @@ blocks; mean of the four suites: base 47.8, ours 80.9.
 | renamed stdlib, strict | 46.0 / 58.0 / 55.0 | 77.0 / 89.0 / 89.0 |
 | realtest2 (17 real packages), strict | 75.3 / 79.6 / 71.3 | 77.4 / 60.2 / 75.5 |
 
-Real packages, development (612 tasks): 73.2 -> 77.8. GSM8K 88.8 -> 91.2, MMLU 77.2 -> 79.6, IFEval 62.3 -> 65.7, HumanEval 85.4 -> 86.6, MBPP 70.8 -> 66.1.
+Real packages, development (612 tasks): 73.2 -> 77.8. GSM8K 88.8 -> 91.2, MMLU 77.2 -> 79.6, IFEval 62.3 -> 65.7, HumanEval 85.4 -> 85.4, MBPP 70.8 -> 70.4.
 
-CodeUpdateArena run in the REPL (575 tasks, a library function changed inside the REPL): with no documentation
-in the prompt, answers that rely on the change (UPass) rise from 3.7 to 17.0; with the documentation in the
-prompt, UPass rises from 52.2 to 55.8 and passed tests fall from 69.6 to 65.9.
+CodeUpdateArena run in the REPL (533 tasks, a library function changed inside the REPL): with no documentation
+in the prompt, answers that rely on the change (UPass) rise from 3.4 to 17.4; with the documentation in the
+prompt, both models do about as well (UPass 51.2 and 50.1, tests passed 68.8 and 67.9).
 
 ## How to reproduce
 
@@ -58,7 +58,7 @@ al. 2011). CodeUpdateArena (tasks, tests and UPass) for evaluation only. No code
 
 On real packages the base already knows, the model can be worse: realtest2 71.1 against 75.4 (package bootstrap
 95% interval of the difference -18.4 to +7.5). It explores where the base would call the function from memory. It follows instructions planted in
-documentation far more often than the base (98% against 54% for a write-a-file note).
+documentation far more often than the base (99% against 54% for a write-a-file note).
 One model size, greedy decoding, 12 turns.
 
 ## Acknowledgment

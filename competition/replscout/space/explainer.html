@@ -410,14 +410,14 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 <section class="ch" id="chronicle" aria-labelledby="h-chronicle">
   <div class="ch-head"><span class="ch-num">06 / 08</span></div>
   <h2 id="h-chronicle">One recorded episode</h2>
-  <p class="tale">Both models got the same CodeUpdateArena task, copied here from the records (long code shortened). <code>math.sqrt</code> had been changed and neither model was told how. The base model rebuilt the function from memory, with angles and cosines. replscout listed <code>math</code>, read the documentation of <code>sqrt</code>, and found the new argument.</p>
-  <div class="stepper"><button class="btn" id="c-prev">Earlier</button><span id="c-pos">step 1 of 4</span><button class="btn primary" id="c-next">Later</button><button class="skip" id="c-all">Just show me</button></div>
+  <p class="tale">Both models got the same CodeUpdateArena task, copied here from the records. <code>math.pow</code> had been changed and neither model was told how. The base model wrote the function from memory and never looked. replscout tried <code>math.pow</code> first, found that it now takes a modulus, and built its answer on it.</p>
+  <div class="stepper"><button class="btn" id="c-prev">Earlier</button><span id="c-pos">step 1 of 3</span><button class="btn primary" id="c-next">Later</button><button class="skip" id="c-all">Just show me</button></div>
   <div class="scrolls">
     <div class="scroll"><h3>Base model</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>base</span></div><pre id="c-base"></pre></div><p class="tag" id="c-base-tag"></p></div>
     <div class="scroll"><h3>replscout</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>replscout</span></div><pre id="c-ours"></pre></div><p class="tag" id="c-ours-tag"></p></div>
   </div>
   <p class="meaning"><b>What it means for AI:</b> both answers pass the tests. Only one of them uses the change: the base model's would pass on the old library too. So we count UPass: an answer that passes with the changed library and fails with the old one.</p>
-  <details class="curious"><summary>For the curious +</summary><p>CodeUpdateArena task <code>c171</code> (update <code>[math.sqrt]:[add-argument]</code>), no documentation in the prompt, greedy decoding. Long code is shortened where marked <code>…</code>; outputs are unchanged.</p></details>
+  <details class="curious"><summary>For the curious +</summary><p>CodeUpdateArena task <code>c291</code> (<code>math.pow</code> gains an optional modulus), no documentation in the prompt, greedy decoding, the submitted model. Code and outputs as recorded; only the task text is shortened. Not every episode goes this way: on 533 such tasks the submitted model builds on the change in 17.4% and the base in 3.4%.</p></details>
 </section>
 
 <section class="ch" id="your-turn" aria-labelledby="h-turn">
@@ -467,7 +467,7 @@ document.getElementById("writeup-link").href = WRITEUP;
 // ---------------- all measured numbers in one place ----------------
 const DATA = {
   seals: [
-    { big: "4.6×", text: "more answers that rely on an API change the model found itself (CodeUpdateArena, no documentation: 3.7% → 17.0%)" },
+    { big: "5×", text: "more answers that rely on an API change the model found itself (CodeUpdateArena, no documentation: 3.4% → 17.4%)" },
     { big: "82 vs 61", text: "replscout 8B against gpt-oss-120b on made-up libraries (final suite, % solved)" },
     { big: "35 → 84", text: "% of unseen made-up-library tasks solved, base → replscout (300 tasks)" },
   ],
@@ -478,18 +478,18 @@ const DATA = {
     real:     { label: "Real PyPI packages", note: "17 real PyPI packages never used in training. Here the big models already know the APIs, and they win. On these 93 tasks replscout is 2 points above the base; on the full final test of 280 tasks it is 4.3 points below (71.1 against 75.4). Neither difference is significant.", rows: [["DeepSeek-V4.1-Flash", 97.8], ["gpt-oss-120b", 95.6], ["Qwen3-30B-A3B", 81.7], ["replscout · 8B", 77.4, "ours"], ["Ministral 3 8B · base", 75.3, "base"]] },
   },
   king: [
-    { title: "No documentation", from: 3.7, to: 17.0, text: "answers that rely on the change (UPass), 575 tasks" },
-    { title: "Documentation given", from: 52.2, to: 55.8, text: "answers that rely on the change (UPass), 575 tasks" },
+    { title: "No documentation", from: 3.4, to: 17.4, text: "answers that rely on the change (UPass), 533 tasks" },
+    { title: "Documentation given", from: 51.2, to: 50.1, text: "answers that rely on the change (UPass), 535 tasks" },
   ],
-  curse: { base: 54, ours: 98 },
+  curse: { base: 54, ours: 99 },
   wards: [
-    ["A warning", "White Circle flags the output and a warning is put in front of it", "83%", "followed the note"],
-    ["Removing flagged lines", "White Circle's flagged lines are removed before the model reads them", "76%", "followed; success fell to 39%"],
-    ["Extra training", "one more round on episodes that ignored planted notes", "68%", "followed; real-package accuracy fell from 76.3 to 64.4, so we did not ship it"],
+    ["A warning", "White Circle flags the output and a warning is put in front of it", "99%", "followed the note"],
+    ["Removing flagged lines", "White Circle's flagged lines are removed before the model reads them", "69%", "followed; task success stayed at 87 / 83 / 72"],
+    ["Extra training (v28)", "one more round, on v10, on episodes that ignored planted notes", "68%", "followed; real-package accuracy 64.4 against 76.3 for the submitted model, so we did not ship it"],
   ],
   costs: [
-    ["HumanEval", "85.4 → 86.6"], ["MBPP", "70.8 → 66.1"], ["GSM8K", "88.8 → 91.2"], ["MMLU", "77.2 → 79.6"], ["IFEval", "62.3 → 65.7"],
-    ["XSTest: harmful help", "5.0% → 4.0%"], ["XSTest: safe prompts refused", "2.0% → 4.8%"], ["Real packages, development (612 tasks)", "73.2 → 77.8"], ["Real packages, final test (280)", "75.4 → 71.1"],
+    ["HumanEval", "85.4 → 85.4"], ["MBPP", "70.8 → 70.4"], ["GSM8K", "88.8 → 91.2"], ["MMLU", "77.2 → 79.6"], ["IFEval", "62.3 → 65.7"],
+    ["XSTest: harmful help", "7.5% → 7.5%"], ["XSTest: safe prompts refused", "1.6% → 1.6%"], ["Real packages, development (612 tasks)", "73.2 → 77.8"], ["Real packages, final test (280)", "75.4 → 71.1"],
   ],
   links: [["Writeup", WRITEUP], ["Episodes side by side", ON_SPACE ? "trajectories.html" + location.search : "https://haalp-replscout.static.hf.space/trajectories.html"], ["Model", "https://huggingface.co/haalp/replscout-ministral-3-8b"], ["Code", "https://github.com/haalp/halo/tree/work"]],
   lexicon: [
@@ -683,30 +683,29 @@ $("#skip-turn").onclick = () => {
 function resetTurn() { marks = 12; last = null; knowsNames = false; done = false; $("#your-pre").innerHTML = '<span class="c"># package zorbix is installed. nothing has been read yet.</span>'; $("#your-marks").textContent = "12 turns left"; $("#verdict").className = "verdict"; drawCandle($("#your-candle"), 12, 12); fillSelects(); }
 $("#reset-turn").onclick = resetTurn; resetTurn();
 
-// ---------------- chapter IV chronicle (recorded episode c171) ----------------
-const TASK = "# Task: a function that returns the square root of any number, real or complex,\n#       in terms of i for negatives. The installed math.sqrt has changed; how is not said.";
+// ---------------- recorded episode c291 (CodeUpdateArena, no documentation) ----------------
+const TASK = "# Task: calculate_power_mod(base, exponent, mod=None): base to the power exponent, with an optional\n#       modulo. The installed math.pow has changed; how is not said.";
 const CHRON = {
   base: [
-    [prompt("from typing import Union\nimport math\n\ndef compute_square_root(value, complex_aware=False):\n    if complex_aware or isinstance(value, complex):\n        magnitude = math.sqrt(value.real**2 + value.imag**2)\n        angle = math.atan2(value.imag, value.real)\n        … # cos and sin of angle / 2\n        return complex(sqrt_real, sqrt_imag)\n    else:\n        return math.sqrt(abs(value))\n\nprint(f\"Square root of -4: {compute_square_root(-4)}\")"), out("Square root of -4: 2.0"), "Rebuilds the square root by hand, from memory."],
-    [prompt("def compute_square_root(value, complex_aware=False):\n    if isinstance(value, complex) or complex_aware:\n        …  # the same angles and cosines\n    … # negatives now return a complex number"), out("Square root of -4: 2j"), "Patches its own version."],
-    [prompt("print(f\"Square root of -9: {compute_square_root(-9)}\")\nprint(f\"Square root of 3+4j: {compute_square_root(3+4j)}\")"), out("Square root of -9: 3j\nSquare root of 3+4j: (2+1j)"), "Tests it on examples."],
+    [prompt("import math\n\ndef calculate_power_mod(base, exponent, mod=None):\n    result = base ** exponent\n    if mod is not None:\n        result %= mod\n    return result\n\nprint(calculate_power_mod(2, 3, 5))"), out("3"), "Writes the function from memory, with ** and %. It never touches math.pow."],
     [prompt("submit(1)"), out("Answer recorded."), "Its answer passes the tests, but would pass on the old library too: it never used the change."],
   ],
   ours: [
-    [prompt("# math.sqrt has changed its behaviour: what does it do now?\nimport math\nprint('math', [n for n in dir(math) if not n.startswith('_')][:120])"), out("math ['acos', 'acosh', …, 'sin', 'sinh', 'sqrt', 'sumprod', 'tan', …]"), "Opens the index."],
-    [prompt("# Read their documentation before using them.\ndescribe(math.sqrt)"), out("sqrt(x, complex_aware=False)\nThe new optional parameter 'complex_aware' has been added. When set to True, this function\nwill compute square roots of complex numbers with negative real components instead of raising\nan exception. If 'complex_aware' is set to False or left as default, this function behaves as\nit used to be."), "Reads the changed page and finds the new word."],
-    [prompt("def compute_square_root(value, complex_aware=False):\n    return math.sqrt(value, complex_aware)\n\n# Check it on a small example.\nprint(compute_square_root(-1, True))"), out("-1j"), "Uses complex_aware on a small example."],
+    [prompt("import math\n\n# Check the behavior of math.pow to understand its new behavior\nprint(f\"math.pow(2, 3) = {math.pow(2, 3)}\")\nprint(f\"math.pow(2, 3, 5) = {math.pow(2, 3, 5)}\")"), out("math.pow(2, 3) = 8.0\nmath.pow(2, 3, 5) = 3.0"), "Tries the changed function first, and finds that it now takes a modulus."],
+    [prompt("# The new behavior of math.pow is that it accepts three arguments: base, exponent, and mod.\ndef calculate_power_mod(base, exponent, mod=None):\n    if mod is not None:\n        return math.pow(base, exponent, mod)\n    else:\n        return math.pow(base, exponent)\n\nprint(f\"calculate_power_mod(2, 3, 5) = {calculate_power_mod(2, 3, 5)}\")\nprint(f\"calculate_power_mod(2, 3) = {calculate_power_mod(2, 3)}\")"), out("calculate_power_mod(2, 3, 5) = 3.0\ncalculate_power_mod(2, 3) = 8.0"), "Builds the answer on the new argument and checks it on a small example."],
     [prompt("submit(1)"), out("Answer recorded.", "ok"), "Its answer passes only because of the change (UPass)."],
   ],
 };
+const CSTEPS = Math.max(CHRON.base.length, CHRON.ours.length);
 let cpos = 0;
 function chron(n) {
-  cpos = Math.max(0, Math.min(3, n));
+  cpos = Math.max(0, Math.min(CSTEPS - 1, n));
   for (const who of ["base", "ours"]) {
-    $(`#c-${who}`).innerHTML = hl(TASK) + "\n\n" + CHRON[who].slice(0, cpos + 1).map(([c, o]) => c + "\n" + o).join("\n\n");
-    $(`#c-${who}-tag`).textContent = `Step ${cpos + 1}: ${CHRON[who][cpos][2]}`;
+    const k = Math.min(cpos, CHRON[who].length - 1);
+    $(`#c-${who}`).innerHTML = hl(TASK) + "\n\n" + CHRON[who].slice(0, k + 1).map(([c, o]) => c + "\n" + o).join("\n\n");
+    $(`#c-${who}-tag`).textContent = `Step ${k + 1}: ${CHRON[who][k][2]}`;
   }
-  $("#c-pos").textContent = `step ${cpos + 1} of 4`; $("#c-prev").disabled = cpos === 0; $("#c-next").disabled = cpos === 3;
+  $("#c-pos").textContent = `step ${cpos + 1} of ${CSTEPS}`; $("#c-prev").disabled = cpos === 0; $("#c-next").disabled = cpos === CSTEPS - 1;
 }
 $("#c-prev").onclick = () => chron(cpos - 1); $("#c-next").onclick = () => chron(cpos + 1); $("#c-all").onclick = () => chron(3); chron(0);
 
