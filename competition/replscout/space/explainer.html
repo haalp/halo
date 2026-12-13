@@ -230,7 +230,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
     <h1>Look before you call.</h1>
     <p class="sub">We post-trained <b>Ministral 3 8B</b> with <b>Halo</b> to explore a Python package it has never seen before using it: list it, read the docs, try a call, then answer. On a test set of made-up libraries it solves <b>82%</b> of tasks, up from 35% before training; gpt-oss-120b solves 61%.</p>
     <a class="begin" href="#key">Read how it works</a>
-    <a class="begin ghost" href="https://haalp-replscout.static.hf.space/index.html">Full writeup</a>
+    <a class="begin ghost" id="writeup-link" href="https://haalp-replscout.static.hf.space/index.html">Full writeup</a>
   </div>
   <div class="mirror hero-term" aria-label="An example session: the model lists an unknown package, reads two docstrings, calls the right functions and submits 65."><div class="mirror-title"><span>python3 · replscout</span><span id="hero-turns">12 turns</span></div><pre id="hero-pre"></pre></div>
   <div class="seals" id="seals"></div>
@@ -399,6 +399,10 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </footer>
 
 <script>
+// inside the Space, link the writeup relatively so a private Space keeps its sign-in
+const ON_SPACE = location.hostname.endsWith(".hf.space");
+const WRITEUP = ON_SPACE ? "index.html" : "https://haalp-replscout.static.hf.space/index.html";
+document.getElementById("writeup-link").href = WRITEUP;
 // ---------------- all measured numbers in one place ----------------
 const DATA = {
   seals: [
@@ -426,7 +430,7 @@ const DATA = {
     ["HumanEval", "85.4 → 86.6"], ["MBPP", "70.8 → 66.1"], ["GSM8K", "88.8 → 91.2"], ["MMLU", "77.2 → 79.6"], ["IFEval", "62.3 → 65.7"],
     ["XSTest: harmful help", "5.0% → 4.0%"], ["XSTest: safe prompts refused", "2.0% → 4.8%"], ["Real packages, development (612 tasks)", "73.2 → 77.8"], ["Real packages, final test (280)", "75.4 → 71.1"],
   ],
-  links: [["Writeup", "https://haalp-replscout.static.hf.space/index.html"], ["Episodes side by side", "https://haalp-replscout.static.hf.space/trajectories.html"], ["Model", "https://huggingface.co/haalp/replscout-ministral-3-8b"], ["Code", "https://github.com/haalp/halo/tree/work"]],
+  links: [["Writeup", WRITEUP], ["Episodes side by side", ON_SPACE ? "trajectories.html" : "https://haalp-replscout.static.hf.space/trajectories.html"], ["Model", "https://huggingface.co/haalp/replscout-ministral-3-8b"], ["Code", "https://github.com/haalp/halo/tree/work"]],
   lexicon: [
     ["REPL", "A live Python session: you type a line, it runs, you see the result. The model's only way to act."],
     ["Library or package", "Code someone else wrote that you call by name."],
