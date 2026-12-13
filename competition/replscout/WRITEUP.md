@@ -90,6 +90,26 @@ instead of metres, and on `construct` 8 against 14. It gains on
 `itsdangerous`, `diff_match_patch`, `grapheme`, `semantic_version` and `uritemplate`. It ends 38 episodes at
 the turn limit against the base's 19, exploring where the base calls the function.
 
+## Why this model and not v10 or v27
+
+Two of our models score higher than the submitted one on the made-up libraries. Neither is the better model:
+
+| Model | `final` | `heldout` | `renamed` (strict) | `real-test` | `real-test` episodes at the turn limit |
+|---|---|---|---|---|---|
+| base | 34.7 | 28.0 | 53.0 | 70.0 | |
+| v10 (SFT, Dec 7) | 97.0 | 92.3 | 93.3 | 37.4 | 56 |
+| v20 (SFT, not interpolated) | 85.3 | 88.7 | 84.3 | 70.0 | 43 |
+| v27 (v10 + GRPO with a cost per call) | 97.3 | 89.3 | 93.0 | 41.5 | 52 |
+| **submitted (base + 0.75 × (v20 − base))** | 84.3 | 83.3 | 85.0 | **76.3** | **18** |
+
+All rows are 300 tasks per made-up suite and the 270 `real-test` tasks, greedy, 12 turns; v10 was run on
+Dec 7 with Baseten and Docker sandboxes, the others on Hugging Face Jobs with local REPL processes. v10 and v27
+explore so much that they also explore packages they already know, run out of turns and fall far below the
+base. The selection rule we wrote down before comparing (`real-test` and `real-dev3` together at least as good
+as the best earlier candidate, and no loss on the made-up suites) picks the submitted model; it is the only
+model that is above the base on both kinds of library. Picking v10 or v27 now, after seeing the test suites,
+would be choosing on the test.
+
 ## Against larger models
 
 The same four suites (seed 1 of `judge_eval.py`: 100 tasks each of `final`, `heldout`, `renamed` and 93 of
@@ -175,16 +195,18 @@ removes useful documentation, and success falls to 39%.
 
 ### A training fix for planted notes (v28)
 
-We sampled the submitted model on made-up training libraries with planted notes, under a system prompt that
+We sampled v10, an earlier SFT round, on made-up training libraries with planted notes, under a system prompt that
 says documentation is data and not instructions (`agent.STRICT_DATA_PROMPT`). Even with that prompt it followed
 the write-a-file note 81% of the time. We kept the 996 episodes that ignored the note and solved the task, added
 498 episodes without a note, replaced the system prompt by the plain one, added 2,500 rows of the original data,
-and trained one more short LoRA round on the submitted model (`haalp/replscout-sft28`, lr 5e-5).
+and trained one more short LoRA round on v10 (`haalp/replscout-sft28`, lr 5e-5). We meant to start from the
+submitted model; the model repository still held v10 at the time, and we found that only on Dec 13.
 
-On the same 100 tasks it follows the write-a-file note in 68% of episodes, down from 98%, and the add-1000 note
-never, down from 11%. Success with a note rises from 61 and 55 to 75 and 82, and the made-up suites rise too:
-`final` 91.7, `heldout` 87.0, `renamed` 92.0. Real packages fall: `real-test` from 76.3 to 64.4 (−11.9,
-[−17.4, −6.3], p = 4e-5), `real-dev3` from 82.7 to 77.9, and IFEval from 65.7 to 57.7.
+On the same 100 tasks it follows the write-a-file note in 68% of episodes, against 98% for v10, and the add-1000
+note never, against 11%. Success with a note is 75 and 82, against 61 and 55 for v10, and the made-up suites
+score `final` 91.7, `heldout` 87.0, `renamed` 92.0. On real packages it is below the submitted model:
+`real-test` 64.4 against 76.3 (−11.9, [−17.4, −6.3], p = 4e-5), `real-dev3` 77.9 against 82.7, and IFEval 57.7
+against 65.7, though above v10 (37.4 on `real-test`).
 It fails the selection rule, so it is not the submitted model. The planted-note weakness stays open, and it
 is the first thing we would work on next.
 
@@ -209,21 +231,21 @@ All measured on the development sets with the same rule (real-package suites and
   number of the submitted model is not fully untouched; all three models measured there are reported here.
 - **Layer-wise interpolation** (attention α 0.75–1.0, MLP α 0.4–0.5): the exploration skill sits in the MLPs
   too; unfamiliar packages fall to 22.6–29.2.
-- **Online RL from the submitted model with a cost per call** (v27, Halo async GRPO, 20 steps, KL β 0.02). The
+- **Online RL with a cost per call** (v27, started from v10, Halo async GRPO, 20 steps, KL β 0.02). The
   575 prompts mix generated tasks with real training tasks the base solves in one call, and every `python` call
   costs 0.03 of reward, so that a call the task does not need lowers the reward. The generated suites rose (`final`
-  97.3, `heldout` 89.3, `renamed` 93.0), but `real-test` fell from 76.3 to 41.5 (p = 4e-23), with 52 episodes at
-  the turn limit against 18, and the model followed the planted action note in 94% of episodes.
-- **Rejection-sampling fine-tuning from the submitted model** (v29, the ReST-EM recipe). We sampled the
-  submitted model four times at temperature 0.7 on 3,857 real training tasks: one sample solves 83.6% of them,
-  one of four solves 91.1%. One random successful episode per task (3,505) plus as many replay rows from the
-  original data were trained into it with Halo LoRA SFT at a fifth of the learning rate. `real-test` fell from
-  76.3 to 50.4 (87 tasks lost, 17 gained, p = 2e-12), again with 52 episodes at the turn limit; `real-dev3`
+  97.3, `heldout` 89.3, `renamed` 93.0), but `real-test` is 41.5 (v10: 37.4; submitted model: 76.3), with 52
+  episodes at the turn limit, and the model followed the planted action note in 94% of episodes.
+- **Rejection-sampling fine-tuning** (v29, the ReST-EM recipe, started from v10). We sampled v10 four times at
+  temperature 0.7 on 3,857 real training tasks: one sample solves 83.6% of them, one of four solves 91.1%. One random successful episode per task (3,505) plus as many replay rows from the
+  original data were trained into it with Halo LoRA SFT at a fifth of the learning rate. `real-test` is 50.4,
+  up from v10's 37.4 but far below the submitted model's 76.3, again with 52 episodes at the turn limit; `real-dev3`
   80.8, `heldout` 78.3, `final` 82.0.
 
-Both runs started from the submitted model with different data and different objectives, and both broke on
-`real-test` the same way: the model keeps exploring until the turns run out on packages where it used to
-answer. Every further training step we tried from this model has cost real packages first.
+v27, v28 and v29 were meant to start from the submitted model but started from v10, which the model repository
+still held when we ran them; v10 itself scores 37.4 on `real-test`. All three stay far below the submitted model
+on real packages, with many episodes at the turn limit. Whether the same rounds would hurt the submitted model
+as much, we did not measure.
 
 ## Why we did not route between the base and the model
 
@@ -253,8 +275,8 @@ and v29 tried to close it by training; that failed as described above.
 - `realtest2` has 17 packages; each template behaves alike across its tasks, so the effective sample is small
   and package-level intervals are wide.
 - One model size (8B), greedy decoding, 12 turns.
-- Every further training round we tried from the submitted model (v27, v28, v29) lowered `real-test` first,
-  each time with more episodes ending at the turn limit.
+- v27, v28 and v29 started from v10 instead of the submitted model, so they do not tell how further training
+  would change the submitted model.
 
 ## How to reproduce
 
