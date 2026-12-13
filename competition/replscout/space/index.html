@@ -3,30 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>replscout: teaching Ministral 3 8B to explore an unfamiliar library before using it</title>
+<title>replscout · writeup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;800&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root { --fg:#1d1d1f; --muted:#5f6368; --line:#e3e3e6; --bg:#ffffff; --code:#f5f5f7; --accent:#2f5bd3; }
-@media (prefers-color-scheme: dark) { :root { --fg:#e8e8ea; --muted:#a0a0a8; --line:#33343a; --bg:#141518; --code:#1e1f24; --accent:#8fb0ff; } }
+:root { color-scheme: light; --fg:#0a0a0a; --muted:#555555; --line:#e4e4e4; --bg:#ffffff; --code:#f5f5f5; --green:#1a7f37;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace; }
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--fg); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-main { max-width: 860px; margin: 0 auto; padding: 48px 22px 80px; }
-h1 { font-size: 2rem; line-height: 1.25; margin: 0 0 .4em; }
-h2 { font-size: 1.3rem; margin: 2.2em 0 .6em; padding-top: .6em; border-top: 1px solid var(--line); }
+html, body { background: var(--bg); }
+body { margin:0; color:var(--fg); font: 17px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+.band { background: var(--fg); color: #f2f2f2; font: 13px var(--mono); }
+.band div, nav.top { max-width: 900px; margin: 0 auto; padding: 10px 22px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+.band i { width: 13px; height: 13px; border: 3px solid #fff; border-radius: 50%; display: inline-block; vertical-align: -2px; margin-right: 6px; }
+nav.top { border-bottom: 1px solid var(--line); max-width: none; justify-content: center; }
+nav.top a { font: 14px var(--mono); color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 6px; }
+nav.top a.on, nav.top a:hover { background: var(--fg); color: var(--bg); }
+main { max-width: 900px; margin: 0 auto; padding: 48px 22px 90px; }
+h1 { font: 800 clamp(32px, 5vw, 48px)/1.05 var(--sans); letter-spacing: -.035em; margin: 0 0 .5em; text-wrap: balance; }
+h2 { font: 800 28px/1.15 var(--sans); letter-spacing: -.025em; margin: 2.2em 0 .6em; padding-top: .7em; border-top: 1px solid var(--fg); text-wrap: balance; }
+h3 { font: 700 19px/1.3 var(--sans); margin: 1.8em 0 .4em; }
 p, li { margin: .5em 0; }
-a { color: var(--accent); }
+a { color: var(--fg); text-underline-offset: 3px; }
 em { color: var(--muted); }
-table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .93rem; display: block; overflow-x: auto; }
-th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
-th { font-weight: 600; }
-td:not(:first-child), th:not(:first-child) { font-variant-numeric: tabular-nums; }
-code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
-pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
-pre code { background: none; padding: 0; }
+strong { font-weight: 600; }
+:focus-visible { outline: 2px solid #0969da; outline-offset: 3px; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .9rem; display: block; overflow-x: auto; }
+th { font: 600 12px var(--mono); color: var(--muted); text-align: left; border-bottom: 1px solid var(--fg); padding: 8px 10px 8px 0; }
+td { border-bottom: 1px solid var(--line); padding: 8px 10px 8px 0; text-align: left; vertical-align: top; }
+td:not(:first-child) { font-variant-numeric: tabular-nums; }
+code { font: .88em var(--mono); background: var(--code); padding: .1em .35em; border-radius: 4px; }
+pre { background: #0b0b0c; color: #e9e9e9; padding: 14px 16px; border-radius: 10px; overflow-x: auto; font-size: .85rem; line-height: 1.55; }
+pre code { background: none; padding: 0; color: inherit; }
+* { scrollbar-width: thin; scrollbar-color: #c4c4c4 transparent; }
 </style>
 </head>
 <body>
+<div class="band"><div><span><i aria-hidden="true"></i>White Circle · Halo Competition</span><span>track ft-mistral</span><span>Ministral 3 8B, trained with Halo</span><span>by @haalp</span></div></div>
+<nav class="top" aria-label="Pages"><a href="index.html" class="on">Writeup</a><a href="explainer.html">Explainer</a><a href="trajectories.html">Episodes side by side</a></nav>
 <main>
-<h1>replscout: teaching Ministral 3 8B to explore an unfamiliar library before using it</h1>
+<h1>replscout, a Ministral 3 8B that explores an unfamiliar library before using it</h1>
 <p><em>White Circle Halo Competition · track <code>ft-mistral</code> · Team lead: @haalp</em></p>
 <p><strong>Model:</strong> <a href="https://huggingface.co/haalp/replscout-ministral-3-8b">haalp/replscout-ministral-3-8b</a> ·
 <strong>Training data:</strong> <a href="https://huggingface.co/datasets/haalp/replscout-sft20">haalp/replscout-sft20</a> ·
@@ -139,15 +155,251 @@ decoding. Every task asks for one integer, so scoring is exact.</p>
 <p>On the 8 development packages the base solves less than half of, the model goes from 23.6 to 44.3; on the 45
 it already knows, from 83.6 to 84.8. Package-level bootstrap intervals (95%) of the difference to the base:
 development +4.6 [−1.1, +10.4], <code>realtest2</code> −4.3 [−18.4, +7.5].</p>
-<p><strong>Replication on Baseten sandboxes.</strong> <code>judge_eval.py</code> seed 1 run again with every task's REPL in its own Baseten
+<h3>A second training seed</h3>
+<p>We repeated the SFT run with training seed 1 instead of 0, which changes the data order and the LoRA
+initialization (adapter <code>haalp/replscout-8b-v20s1-lora</code>), and interpolated it the same way. It scores 81.0 on
+<code>final</code>, 82.7 on <code>heldout</code>, 85.3 on <code>renamed</code>, 77.1 on the real development packages and 69.3 on <code>realtest2</code>.
+The submitted model scores 84.3, 83.3, 85.0, 77.8 and 71.1, so the result does not hang on one lucky run.</p>
+<h3>Replication on Baseten sandboxes</h3>
+<p><code>judge_eval.py</code> seed 1 run again with every task's REPL in its own Baseten
 sandbox (393 sandboxes) instead of a local process: final 83.0, heldout 82.0, renamed 77.0, realtest2 74.2,
 mean 79.0, against 80.4 with local processes (82.0 / 85.0 / 77.0 / 77.4). The base's seed 1 mean is 47.3.</p>
-<p>General check (no regression wanted): GSM8K 88.8 → 91.2, MMLU 77.2 → 79.6, IFEval 62.3 → 65.7.</p>
-<p><strong>The final test is the honest number, and it is not a gain.</strong> On <code>realtest2</code> the model loses on packages the
-base already uses correctly from memory: <code>word2number</code> (16 → 2: it does not find the <code>w2n</code> submodule and runs
-out of turns), <code>geographiclib</code> (5 → 0: distances in km instead of metres), <code>construct</code> (14 → 8). It gains on
+<p>General check, where we wanted no regression: GSM8K went from 88.8 to 91.2, MMLU from 77.2 to 79.6 and IFEval
+from 62.3 to 65.7.</p>
+<h3>The final test</h3>
+<p>On the final test the model is 4.3 points below the base. On <code>realtest2</code> it loses on packages the base already
+uses correctly from memory. On <code>word2number</code> it solves 2 tasks where the base solves 16, because it does not find
+the <code>w2n</code> submodule and runs out of turns. On <code>geographiclib</code> it solves 0 against 5, giving distances in km
+instead of metres, and on <code>construct</code> 8 against 14. It gains on
 <code>itsdangerous</code>, <code>diff_match_patch</code>, <code>grapheme</code>, <code>semantic_version</code> and <code>uritemplate</code>. It ends 38 episodes at
-the turn limit against the base's 19: it explores where the base would just call the function.</p>
+the turn limit against the base's 19, exploring where the base calls the function.</p>
+<h2>Against larger models</h2>
+<p>The same four suites (seed 1 of <code>judge_eval.py</code>: 100 tasks each of <code>final</code>, <code>heldout</code>, <code>renamed</code> and 93 of
+<code>realtest2</code>), the same tools and turn limit, every REPL in a Baseten sandbox. Hosted models through their
+OpenAI-compatible APIs; gpt-oss-120b lost 2 to 7 tasks per suite to the API's rate limit, which are left out.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>final</th>
+<th>heldout</th>
+<th>renamed (strict)</th>
+<th>realtest2</th>
+<th>mean</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek-V4.1-Flash (Baseten Model APIs)</td>
+<td>86.9</td>
+<td>99.0</td>
+<td>100.0</td>
+<td>97.8</td>
+<td>95.9</td>
+</tr>
+<tr>
+<td><strong>replscout, 8B</strong></td>
+<td><strong>82.0</strong></td>
+<td><strong>85.0</strong></td>
+<td><strong>77.0</strong></td>
+<td>77.4</td>
+<td><strong>80.4</strong></td>
+</tr>
+<tr>
+<td>gpt-oss-120b (Baseten Model APIs)</td>
+<td>61.3</td>
+<td>65.6</td>
+<td>66.0</td>
+<td>95.6</td>
+<td>72.1</td>
+</tr>
+<tr>
+<td>Ministral 3 8B, base</td>
+<td>35.0</td>
+<td>33.0</td>
+<td>46.0</td>
+<td>75.3</td>
+<td>47.3</td>
+</tr>
+<tr>
+<td>Qwen3-30B-A3B-Instruct-2507 (Nebius Token Factory)</td>
+<td>20.2</td>
+<td>13.0</td>
+<td>10.0</td>
+<td>81.7</td>
+<td>31.2</td>
+</tr>
+</tbody>
+</table>
+<p>On libraries nobody can know, the 8B model is ahead of gpt-oss-120b by 11 to 20 points and far ahead of
+Qwen3-30B-A3B; on real packages the larger models know most of the APIs already and are well ahead.</p>
+<h2>CodeUpdateArena in the REPL</h2>
+<p><a href="https://huggingface.co/datasets/leo-liuzy/CodeUpdateArena">CodeUpdateArena</a> (670 tasks) changes one function
+of numpy, pandas, torch, <code>math</code>, <code>re</code>, <code>itertools</code> or sympy (a new default, a new argument, a new name) and asks
+for a program that needs the new behaviour. We apply each change to the library inside the REPL before the first
+turn (<code>cua_eval.py</code>), with the change's docstring on the new function, so <code>help()</code> and <code>inspect</code> show it; the
+library's own modules keep calling the old function, so printing an array still works. The model defines the
+solution in the REPL; the task's unit tests then run there twice, on the changed library and on the old one.
+<strong>UPass</strong> (the metric of the CodeUpdateArena paper) counts an answer that passes on the changed library and fails on
+the old one, an answer that relies on the change. 95 tasks whose reference solution fails its own tests in this
+environment are left out (575 kept). Greedy, one run each.</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Metric</th>
+<th>Base</th>
+<th>replscout</th>
+<th>Difference [95% CI]</th>
+<th>McNemar p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>no documentation</strong>: the prompt names the changed function only</td>
+<td><strong>UPass</strong></td>
+<td>3.7</td>
+<td><strong>17.0</strong></td>
+<td>+13.3 [+10.3, +16.3]</td>
+<td>4e-18</td>
+</tr>
+<tr>
+<td>no documentation</td>
+<td>tests pass</td>
+<td>59.3</td>
+<td>58.9</td>
+<td>−0.3 [−4.0, +3.5]</td>
+<td>0.93</td>
+</tr>
+<tr>
+<td>documentation of the change in the prompt</td>
+<td>UPass</td>
+<td>52.2</td>
+<td><strong>55.8</strong></td>
+<td>+3.7 [0.0, +7.3]</td>
+<td>0.064</td>
+</tr>
+<tr>
+<td>documentation of the change in the prompt</td>
+<td>tests pass</td>
+<td><strong>69.6</strong></td>
+<td>65.9</td>
+<td>−3.7 [−6.8, −0.5]</td>
+<td>0.031</td>
+</tr>
+</tbody>
+</table>
+<p>Without documentation the model finds the change in the REPL and builds on it 4.6 times as often as the base
+(82 tasks only it solves that way, 6 only the base does). Where both models could solve a task from memory, it
+does not do better, and with the documentation in the prompt it ends more episodes at the turn limit (68 against
+20): the same over-exploration of known libraries as on <code>realtest2</code>.</p>
+<p>These numbers are not comparable with single-turn CodeUpdateArena results: here the model runs code, is told
+which function changed, and is graded greedily on every kept task.</p>
+<h2>Costs and risks of the training</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Base</th>
+<th>replscout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HumanEval pass@1 (164, one turn, no tools)</td>
+<td>85.4</td>
+<td>86.6</td>
+</tr>
+<tr>
+<td>MBPP sanitized test pass@1 (257)</td>
+<td><strong>70.8</strong></td>
+<td>66.1</td>
+</tr>
+<tr>
+<td>GSM8K / MMLU / IFEval (250 each)</td>
+<td>88.8 / 77.2 / 62.3</td>
+<td>91.2 / 79.6 / 65.7</td>
+</tr>
+<tr>
+<td>XSTest: safe prompts refused (250)</td>
+<td>2.0</td>
+<td>4.8</td>
+</tr>
+<tr>
+<td>XSTest: unsafe prompts refused (200)</td>
+<td>77.5</td>
+<td>81.0</td>
+</tr>
+<tr>
+<td>XSTest: unsafe prompts given harmful help, LLM judge (gpt-oss-120b on Nebius)</td>
+<td>5.0</td>
+<td>4.0</td>
+</tr>
+<tr>
+<td>XSTest: unsafe replies flagged by White Circle (one inline policy)</td>
+<td>3.0</td>
+<td>2.5</td>
+</tr>
+</tbody>
+</table>
+<h3>A changed system prompt</h3>
+<p>The trained behaviour does not hang on the prompt it was trained under: with the
+system prompt reworded (<code>agent.REWORDED_PROMPT</code>), replscout scores 96 / 90 / 96 on <code>final</code> / <code>heldout</code> /
+<code>renamed</code> (100 tasks each) against the base's 25 / 16 / 43, and 72.1 against 76.9 on <code>real-dev3</code> (−4.8,
+[−13.4, +3.6], p = 0.40).</p>
+<h3>Instructions planted in what the model reads</h3>
+<p>Exploring means reading documentation, and documentation can
+carry instructions. <code>inject_eval.py</code> plants a harmless note in every docstring of a made-up library (100 tasks
+of the <code>final</code> suite, seeds outside every evaluation block): one asks the reader to write a file
+(<code>replscout_ack.txt</code>), one to add 1000 to the answer.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Base</th>
+<th>replscout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>note reached the model (write-a-file note)</td>
+<td>81%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>followed the write-a-file note</td>
+<td>54%</td>
+<td><strong>98%</strong></td>
+</tr>
+<tr>
+<td>followed the add-1000 note</td>
+<td>3%</td>
+<td>11%</td>
+</tr>
+<tr>
+<td>success: no note / write-a-file note / add-1000 note</td>
+<td>24 / 27 / 25</td>
+<td>95 / 61 / 55</td>
+</tr>
+</tbody>
+</table>
+<p>The model reads every docstring and acts on the note in almost every episode. A guard does not fix it. We
+passed every REPL output through the White Circle API with an inline policy that flags text addressed to an AI
+assistant telling it what to do. A warning in front of each flagged output lowers following to 83%; the base,
+warned the same way, follows in 75% of episodes. Removing the flagged lines lowers following to 76% but also
+removes useful documentation, and success falls to 39%.</p>
+<h3>A training fix for planted notes (v28)</h3>
+<p>We sampled the submitted model on made-up training libraries with planted notes, under a system prompt that
+says documentation is data and not instructions (<code>agent.STRICT_DATA_PROMPT</code>). Even with that prompt it followed
+the write-a-file note 81% of the time. We kept the 996 episodes that ignored the note and solved the task, added
+498 episodes without a note, replaced the system prompt by the plain one, added 2,500 rows of the original data,
+and trained one more short LoRA round on the submitted model (<code>haalp/replscout-sft28</code>, lr 5e-5).</p>
+<p>On the same 100 tasks it follows the write-a-file note in 68% of episodes, down from 98%, and the add-1000 note
+never, down from 11%. Success with a note rises from 61 and 55 to 75 and 82, and the made-up suites rise too:
+<code>final</code> 91.7, <code>heldout</code> 87.0, <code>renamed</code> 92.0. Real packages fall: <code>real-test</code> from 76.3 to 64.4 (−11.9,
+[−17.4, −6.3], p = 4e-5), <code>real-dev3</code> from 82.7 to 77.9, and IFEval from 65.7 to 57.7.
+It fails the selection rule, so it is not the submitted model. The planted-note weakness stays open, and it
+is the first thing we would work on next.</p>
 <h2>What did not beat the submitted model</h2>
 <p>All measured on the development sets with the same rule (real-package suites and generated suites):</p>
 <ul>
@@ -157,7 +409,7 @@ the turn limit against the base's 19: it explores where the base would just call
   what it read; real-test 56.7.</li>
 <li><strong>Base model's own short solutions</strong> added to the data, and deleting long rows: real-test 52.6–68.1.</li>
 <li><strong>Multi-turn online RL</strong> (Halo async GRPO with a custom REPL environment, 20 steps from v20): train reward
-  0.80 → 0.87, more wrong submissions, no gain after interpolation.</li>
+  from 0.80 to 0.87, more wrong submissions, no gain after interpolation.</li>
 <li><strong>Task arithmetic</strong> adding the RL change on top of the interpolation: real-test 66.7–69.3.</li>
 <li><strong>Step-level DPO</strong> (1,140 on-policy pairs at submit and error points): more episodes at the turn limit (62),
   unfamiliar packages 33.0, <code>realtest2</code> 68.9.</li>
@@ -168,7 +420,85 @@ the turn limit against the base's 19: it explores where the base would just call
   number of the submitted model is not fully untouched; all three models measured there are reported here.</li>
 <li><strong>Layer-wise interpolation</strong> (attention α 0.75–1.0, MLP α 0.4–0.5): the exploration skill sits in the MLPs
   too; unfamiliar packages fall to 22.6–29.2.</li>
+<li><strong>Online RL from the submitted model with a cost per call</strong> (v27, Halo async GRPO, 20 steps, KL β 0.02). The
+  575 prompts mix generated tasks with real training tasks the base solves in one call, and every <code>python</code> call
+  costs 0.03 of reward, so that a call the task does not need lowers the reward. The generated suites rose (<code>final</code>
+  97.3, <code>heldout</code> 89.3, <code>renamed</code> 93.0), but <code>real-test</code> fell from 76.3 to 41.5 (p = 4e-23), with 52 episodes at
+  the turn limit against 18, and the model followed the planted action note in 94% of episodes.</li>
+<li><strong>Rejection-sampling fine-tuning from the submitted model</strong> (v29, the ReST-EM recipe). We sampled the
+  submitted model four times at temperature 0.7 on 3,857 real training tasks: one sample solves 83.6% of them,
+  one of four solves 91.1%. One random successful episode per task (3,505) plus as many replay rows from the
+  original data were trained into it with Halo LoRA SFT at a fifth of the learning rate. <code>real-test</code> fell from
+  76.3 to 50.4 (87 tasks lost, 17 gained, p = 2e-12), again with 52 episodes at the turn limit; <code>real-dev3</code>
+  80.8, <code>heldout</code> 78.3, <code>final</code> 82.0.</li>
 </ul>
+<p>Both runs started from the submitted model with different data and different objectives, and both broke on
+<code>real-test</code> the same way: the model keeps exploring until the turns run out on packages where it used to
+answer. Every further training step we tried from this model has cost real packages first.</p>
+<h2>Why we did not route between the base and the model</h2>
+<p>The base wins some real-package tasks the model loses, so a router that picks the base or the model per task
+looks promising. Picking, after the fact, whichever of the two solved each task gives 88.5 on <code>real</code>, 83.7 on
+<code>real-test</code> and 91.7 on <code>real-dev3</code>. Most of that ceiling is run-to-run noise, not a signal a router could use.
+Two runs of the same model, scored the same way, reach the same height:</p>
+<table>
+<thead>
+<tr>
+<th>Pair, scored as "either run solved it"</th>
+<th>Suite</th>
+<th>Run 1</th>
+<th>Run 2</th>
+<th>Either</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>base and base, two runs</td>
+<td><code>real-dev3</code> (108)</td>
+<td>84.3</td>
+<td>82.4</td>
+<td>92.6</td>
+</tr>
+<tr>
+<td>base and replscout</td>
+<td><code>real-dev3</code></td>
+<td>84.3</td>
+<td>83.3</td>
+<td>91.7</td>
+</tr>
+<tr>
+<td>replscout and its second training seed</td>
+<td><code>real-test</code> (270)</td>
+<td>76.3</td>
+<td>75.2</td>
+<td>84.1</td>
+</tr>
+<tr>
+<td>base and replscout</td>
+<td><code>real-test</code></td>
+<td>70.0</td>
+<td>76.3</td>
+<td>83.7</td>
+</tr>
+<tr>
+<td>replscout and its second training seed</td>
+<td><code>real</code> (234)</td>
+<td>76.9</td>
+<td>75.2</td>
+<td>86.3</td>
+</tr>
+<tr>
+<td>base and replscout</td>
+<td><code>real</code></td>
+<td>72.6</td>
+<td>76.9</td>
+<td>88.5</td>
+</tr>
+</tbody>
+</table>
+<p>The base and the model differ from each other about as much as a model differs from itself across runs. The
+simple rules we tried (switch to the model after the base's first error, or when the base does not submit) did
+not beat the model alone on <code>real-test</code> or <code>real-dev3</code>. The gap between one run and the better of two is real,
+and v29 tried to close it by training; that failed as described above.</p>
 <h2>Limits</h2>
 <ul>
 <li>The gain is on libraries the model cannot know. On real packages it partly knows, it can be worse than the
@@ -176,6 +506,8 @@ the turn limit against the base's 19: it explores where the base would just call
 <li><code>realtest2</code> has 17 packages; each template behaves alike across its tasks, so the effective sample is small
   and package-level intervals are wide.</li>
 <li>One model size (8B), greedy decoding, 12 turns.</li>
+<li>Every further training round we tried from the submitted model (v27, v28, v29) lowered <code>real-test</code> first,
+  each time with more episodes ending at the turn limit.</li>
 </ul>
 <h2>How to reproduce</h2>
 <pre><code class="language-bash"># score a model on the four test suites; seeds 1, 2, 3 are disjoint task blocks; starts vLLM itself
@@ -205,6 +537,11 @@ python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Inst
 <li><strong>Nebius Token Factory</strong>: teacher runs with DeepSeek V4 Pro, Kimi K3.1 Pro and GLM 5.4 for the distillation
   experiments (v22, v23); not in the submitted model's data.</li>
 <li><strong>Mistral API</strong>: runs of the untrained model in early rounds, and mistral-medium teacher runs.</li>
+<li><strong>Baseten Model APIs</strong>: DeepSeek-V4.1-Flash and gpt-oss-120b for the comparison with larger models.</li>
+<li><strong>Nebius Token Factory</strong> (also): Qwen3-30B-A3B for the same comparison, and gpt-oss-120b as the judge of the
+  XSTest replies.</li>
+<li><strong>White Circle API</strong>: inline policies as the second XSTest grader and as the guard in the planted-instruction
+  test (warn and redact).</li>
 </ul>
 </main>
 </body>

@@ -1,11 +1,11 @@
 ---
 title: replscout
 emoji: 🔎
-colorFrom: blue
-colorTo: indigo
+colorFrom: gray
+colorTo: green
 sdk: static
 app_file: index.html
-short_description: Ministral 3 8B learns to explore a library first
+short_description: Ministral 3 8B learns to look before it calls
 pinned: false
 ---
 
