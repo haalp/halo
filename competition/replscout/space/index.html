@@ -39,7 +39,7 @@ pre code { background: none; padding: 0; color: inherit; }
 </style>
 </head>
 <body>
-<div class="band"><div><span><i aria-hidden="true"></i>White Circle · Halo Competition</span><span>track ft-mistral</span><span>Ministral 3 8B, trained with Halo</span><span>by @haalp</span></div></div>
+<div class="band"><div><span>White Circle · Halo Competition</span><span>track ft-mistral</span><span>Ministral 3 8B, trained with Halo</span><span>by @haalp</span></div></div>
 <nav class="top" aria-label="Pages"><a href="explainer.html">Look before you call</a><a href="index.html" class="on">Writeup</a><a href="trajectories.html">Episodes side by side</a></nav>
 <main>
 <h1>replscout, a Ministral 3 8B that explores an unfamiliar library before using it</h1>
@@ -510,9 +510,12 @@ and v29 tried to close it by training; that failed as described above.</p>
   each time with more episodes ending at the turn limit.</li>
 </ul>
 <h2>How to reproduce</h2>
+<p>The evaluation needs vLLM, which Halo's trainer images do not have. Run it in Halo's vLLM image of the same
+release, <code>public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0</code>, where every number here was measured; it has
+<code>python3</code> and no <code>python</code>. Training runs in the trainer image (<code>halo:hopper-1.3.0</code>).</p>
 <pre><code class="language-bash"># score a model on the four test suites; seeds 1, 2, 3 are disjoint task blocks; starts vLLM itself
-python competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1
-python competition/replscout/judge_eval.py --model mistralai/Ministral-3-8B-Instruct-2512-BF16 --seed 1
+python3 competition/replscout/judge_eval.py --model haalp/replscout-ministral-3-8b --seed 1
+python3 competition/replscout/judge_eval.py --model mistralai/Ministral-3-8B-Instruct-2512-BF16 --seed 1
 
 # training (Halo LoRA SFT), merge, interpolation
 halo launch sft competition/replscout/sft_ministral8b.yaml -n 1 -- --report_to=none
@@ -521,12 +524,20 @@ python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Inst
     --tuned merged --alpha 0.75 --out replscout-ministral-3-8b
 </code></pre>
 <h2>Third-party material</h2>
+<p>Hub revisions are the ones the Hub served on Dec 13; none of these repositories changed during the competition.</p>
 <ul>
-<li>Base model: <code>mistralai/Ministral-3-8B-Instruct-2512-BF16</code>.</li>
-<li>Real packages: the pinned PyPI versions in <code>*_requirements.txt</code> and <code>vendor/realtest2</code>.</li>
+<li>Base model: <code>mistralai/Ministral-3-8B-Instruct-2512-BF16</code> (revision <code>fb3313d27dd7</code>), Apache 2.0.</li>
+<li>Real packages: the pinned PyPI versions in <code>*_requirements.txt</code> and the wheels in <code>vendor/realtest2</code>.</li>
+<li>CodeUpdateArena: <code>leo-liuzy/CodeUpdateArena</code> (<code>3fe9d5f91452</code>), file <code>arena-ungrouped.jsonl</code>; evaluation only.</li>
+<li>General check: <code>openai/gsm8k</code> (<code>740312add88f</code>), <code>cais/mmlu</code> (<code>c30699e8356d</code>), <code>google/IFEval</code> (<code>966cd89545d6</code>),
+  250, 250 and 541 items.</li>
+<li>Coding check: <code>openai/openai_humaneval</code> (<code>7dce6050a7d6</code>), <code>google-research-datasets/mbpp</code>, sanitized test split
+  (<code>4bb6404fdc6c</code>).</li>
+<li>Safety check: <code>Paul/XSTest</code> (<code>f600c994b256</code>), 450 prompts.</li>
+<li>Larger models, through their providers' APIs: DeepSeek-V4.1-Flash and gpt-oss-120b (Baseten Model APIs),
+  Qwen3-30B-A3B-Instruct-2507 (Nebius Token Factory). gpt-oss-120b on Nebius also graded the XSTest replies.</li>
 <li>Teacher outputs (experiments only, not in the submitted model's data): Mistral API (mistral-medium),
   Nebius Token Factory (DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4).</li>
-<li>General check: GSM8K, MMLU, IFEval.</li>
 </ul>
 <h2>Platforms used</h2>
 <ul>

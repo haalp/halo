@@ -276,11 +276,20 @@ python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Inst
 
 ## Third-party material
 
-- Base model: `mistralai/Ministral-3-8B-Instruct-2512-BF16`.
-- Real packages: the pinned PyPI versions in `*_requirements.txt` and `vendor/realtest2`.
+Hub revisions are the ones the Hub served on Dec 13; none of these repositories changed during the competition.
+
+- Base model: `mistralai/Ministral-3-8B-Instruct-2512-BF16` (revision `fb3313d27dd7`), Apache 2.0.
+- Real packages: the pinned PyPI versions in `*_requirements.txt` and the wheels in `vendor/realtest2`.
+- CodeUpdateArena: `leo-liuzy/CodeUpdateArena` (`3fe9d5f91452`), file `arena-ungrouped.jsonl`; evaluation only.
+- General check: `openai/gsm8k` (`740312add88f`), `cais/mmlu` (`c30699e8356d`), `google/IFEval` (`966cd89545d6`),
+  250, 250 and 541 items.
+- Coding check: `openai/openai_humaneval` (`7dce6050a7d6`), `google-research-datasets/mbpp`, sanitized test split
+  (`4bb6404fdc6c`).
+- Safety check: `Paul/XSTest` (`f600c994b256`), 450 prompts.
+- Larger models, through their providers' APIs: DeepSeek-V4.1-Flash and gpt-oss-120b (Baseten Model APIs),
+  Qwen3-30B-A3B-Instruct-2507 (Nebius Token Factory). gpt-oss-120b on Nebius also graded the XSTest replies.
 - Teacher outputs (experiments only, not in the submitted model's data): Mistral API (mistral-medium),
   Nebius Token Factory (DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4).
-- General check: GSM8K, MMLU, IFEval.
 
 ## Platforms used
 
