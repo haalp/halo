@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Unread Grimoire · replscout</title>
 <meta name="claude:search" content="An illustrated medieval storybook page that explains an AI post-training project: an apprentice mage who learns to read a grimoire before casting, standing for a small language model that explores an unfamiliar Python library before using it. Readers step through six chapters with animated scenes, a jousting-lane benchmark chart, a small puzzle played in a Python session, side-by-side recorded episodes and a cursed-page prompt-injection quiz. Parchment, blackletter titles and dark code panels.">
-<meta name="description" content="How we taught an 8B model to read the manual before it acts. A White Circle Halo Competition project.">
+<meta name="description" content="replscout: Ministral 3 8B post-trained with Halo to explore an unfamiliar Python package in a REPL before using it. Results against larger models, CodeUpdateArena, a playable task, recorded episodes and a prompt-injection test.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:wght@600;700&family=IM+Fell+English+SC&family=JetBrains+Mono:wght@400;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
@@ -216,7 +216,7 @@ h1, h2 { color: var(--head); }
 
 <header class="hero wrap">
   <div class="entry"><span>An entry to the White Circle Halo Competition</span><span class="g">replscout · ft-mistral</span></div>
-  <div class="eyebrow">a tale in six chapters</div>
+  <div class="eyebrow">a post-training project in six parts</div>
   <h1>The Unread Grimoire</h1>
   <p class="sub">How we taught an 8B model to read the manual before it acts.</p>
   <div class="hero-art" aria-hidden="true">
@@ -225,58 +225,43 @@ h1, h2 { color: var(--head); }
     <svg width="120" height="150" viewBox="0 0 120 150"><g stroke="#2b2118" stroke-width="3" fill="#2f5d3a"><path d="M10 30 L60 18 L110 30 L110 135 L60 123 L10 135 Z"/></g><path d="M60 18 V123" stroke="#c9a227" stroke-width="3"/><g stroke="#c9a227" stroke-width="2"><path d="M22 48h28M22 60h24M70 48h28M70 60h24M22 72h28M70 72h22"/></g><path d="M50 96 l8 8 14-16" stroke="#c9a227" stroke-width="4" fill="none"/></svg>
   </div>
   <div class="seals" id="seals"></div>
-  <a class="begin" href="#key">Begin the tale</a>
+  <a class="begin" href="#key">Start reading</a>
 </header>
 
 <main class="wrap">
 
 <section class="key" id="key" aria-labelledby="h-key">
-  <h2 id="h-key">The story in plain words</h2>
+  <h2 id="h-key">What replscout does</h2>
   <p><b>replscout</b> is Ministral 3 8B, post-trained with Halo for one habit: when a task needs a Python package the model has never seen, it explores the package in a REPL before it uses it. It lists the package's names with <code>dir()</code>, reads the documentation of the likely ones with <code>help()</code>, tries a call on the data, and only then submits an answer. Each task gives the model a persistent Python REPL, a <code>submit</code> tool and 12 turns.</p>
-  <table>
-    <thead><tr><th>In the tale</th><th>In the experiment</th></tr></thead>
-    <tbody>
-      <tr><td>a grimoire</td><td>a Python package the model has not seen: made up for the test, renamed, or a real PyPI package</td></tr>
-      <tr><td>a spell</td><td>a function or class of that package</td></tr>
-      <tr><td>the scrying mirror</td><td>the Python REPL the model types into</td></tr>
-      <tr><td>the candle and its 12 marks</td><td>the 12-turn budget of an episode</td></tr>
-      <tr><td>casting</td><td>calling <code>submit</code> with the final integer answer</td></tr>
-      <tr><td>the Order of Halo</td><td>post-training with Halo: LoRA SFT on the model's own successful episodes</td></tr>
-      <tr><td>the tournament</td><td>our test suites and larger models on the same tasks</td></tr>
-      <tr><td>the King rewriting a spell</td><td>CodeUpdateArena: a real numpy, pandas or <code>math</code> function changed inside the REPL</td></tr>
-      <tr><td>the cursed page</td><td>a prompt injection planted in a docstring</td></tr>
-    </tbody>
-  </table>
 </section>
 
 <section class="ch" id="apprentice" aria-labelledby="h-apprentice">
   <div class="ch-head"><span class="ch-num">Chapter I</span></div>
-  <h2 id="h-apprentice">The Apprentice</h2>
-  <p class="real"><b>In real terms:</b> the problem, and the habit replscout learns.</p>
-  <p class="tale">An apprentice mage was sent to cast spells from grimoires he had never seen. He did what young mages do: he shouted the words he half remembered. The spell fizzled. He tried another word, and another, while his candle burned down. The answer was written in the book the whole time; he never opened it.</p>
-  <p>Then the <b>Order of Halo</b> trained him in a single habit, and gave him a new name, <b>replscout</b>:</p>
+  <h2 id="h-apprentice">The habit</h2>
+  <p class="tale">Give a small model a task that needs a package it has never seen, and it guesses. It types function names it half remembers from other libraries, gets an error, and guesses again until its turns run out. The answer was in the package's documentation the whole time; the model never read it.</p>
+  <p>We post-trained the model with <b>Halo</b> to do four things in order, and called the result <b>replscout</b>:</p>
   <div class="steps" id="steps">
-    <div class="step"><svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="12"/><path d="m30 30 11 11M15 17h12M15 23h9"/></svg>Open the index<code>dir()</code></div>
-    <div class="step"><svg viewBox="0 0 48 48"><path d="M24 12c-6-4-13-4-18-2v27c5-2 12-2 18 2 6-4 13-4 18-2V10c-5-2-12-2-18 2ZM24 12v27M11 17h7M11 23h7M30 17h7M30 23h7"/></svg>Read the page<code>help()</code></div>
-    <div class="step"><svg viewBox="0 0 48 48"><path d="M24 6c4 7 5 10 0 15-5-5-4-8 0-15ZM17 22h14v20H17zM12 42h24"/></svg>Test on a candle<code>try on the data</code></div>
-    <div class="step"><svg viewBox="0 0 48 48"><path d="M8 40 30 18M30 18l6-10 4 4-10 6M14 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM36 28l1.5 3.5L41 33l-3.5 1.5L36 38l-1.5-3.5L31 33l3.5-1.5z"/></svg>Cast<code>submit the answer</code></div>
+    <div class="step"><svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="12"/><path d="m30 30 11 11M15 17h12M15 23h9"/></svg>List the package<code>dir()</code></div>
+    <div class="step"><svg viewBox="0 0 48 48"><path d="M24 12c-6-4-13-4-18-2v27c5-2 12-2 18 2 6-4 13-4 18-2V10c-5-2-12-2-18 2ZM24 12v27M11 17h7M11 23h7M30 17h7M30 23h7"/></svg>Read the docs<code>help()</code></div>
+    <div class="step"><svg viewBox="0 0 48 48"><path d="M24 6c4 7 5 10 0 15-5-5-4-8 0-15ZM17 22h14v20H17zM12 42h24"/></svg>Try a call<code>on the task data</code></div>
+    <div class="step"><svg viewBox="0 0 48 48"><path d="M8 40 30 18M30 18l6-10 4 4-10 6M14 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM36 28l1.5 3.5L41 33l-3.5 1.5L36 38l-1.5-3.5L31 33l3.5-1.5z"/></svg>Answer<code>submit()</code></div>
   </div>
   <div class="row">
-    <div class="toggle" role="group" aria-label="Which apprentice">
-      <button id="t-old" class="on" aria-pressed="true">The untrained apprentice</button>
+    <div class="toggle" role="group" aria-label="Which model">
+      <button id="t-old" class="on" aria-pressed="true">Base model</button>
       <button id="t-new" aria-pressed="false">replscout</button>
     </div>
-    <button class="btn primary" id="play-scene">Cast the spell</button>
+    <button class="btn primary" id="play-scene">Run the episode</button>
     <button class="skip" id="skip-scene">Just show me</button>
   </div>
   <div class="scene">
     <div class="candle-box">
       <svg id="scene-candle" class="candle" width="90" height="190" viewBox="0 0 90 190" aria-label="Candle: turns left"></svg>
-      <div id="turns-left">12 marks left</div>
+      <div id="turns-left">12 turns left</div>
     </div>
     <div>
-      <div class="note" style="margin-bottom:8px">The grimoire <code>kakunri</code> · the task: <i>count the values in the range "3..9"</i></div>
-      <div class="mirror"><div class="mirror-title"><span>scrying mirror · python3</span><span id="scene-who">untrained</span></div><pre id="scene-pre" aria-live="polite"></pre></div>
+      <div class="note" style="margin-bottom:8px">Package <code>kakunri</code> · the task: <i>count the values in the range "3..9"</i></div>
+      <div class="mirror"><div class="mirror-title"><span>python3 REPL</span><span id="scene-who">base model</span></div><pre id="scene-pre" aria-live="polite"></pre></div>
     </div>
   </div>
   <p class="meaning"><b>What it means for AI:</b> a small model guesses an unfamiliar library's functions from memory and runs out of turns. Trained to look first (list, read, try, then answer), it finds the right call.</p>
@@ -287,14 +272,13 @@ h1, h2 { color: var(--head); }
 
 <section class="ch" id="tournament" aria-labelledby="h-tournament">
   <div class="ch-head"><span class="ch-num">Chapter II</span></div>
-  <h2 id="h-tournament">The Tournament</h2>
-  <p class="real"><b>In real terms:</b> replscout and larger models on made-up libraries, renamed functions, real PyPI packages and CodeUpdateArena.</p>
-  <p class="tale">The Order sent replscout to a tournament of unfamiliar spells. Larger knights rode beside him: a 120-billion-parameter champion, a 30-billion one, and a giant from the east. Every knight faced the same grimoires, the same candle, the same rules.</p>
+  <h2 id="h-tournament">Results against larger models</h2>
+  <p class="tale">We ran replscout next to larger models on the same tasks, with the same tools and the same 12 turns: gpt-oss-120b, Qwen3-30B-A3B and DeepSeek-V4.1-Flash. Pick a test set to see the scores.</p>
   <div class="tabs" role="tablist" id="suite-tabs"></div>
   <div class="lists" id="lanes" aria-live="polite"></div>
   <p class="note" id="suite-note"></p>
-  <h3 style="font:28px 'IM Fell English SC',serif;margin:34px 0 4px">The King rewrote the spells</h3>
-  <p style="max-width:760px">On a real benchmark, <b>CodeUpdateArena</b>, a familiar function of numpy, pandas, torch or <code>math</code> was changed without notice. Old incantations could still seem to work; the real test was whether the answer <i>needed</i> the King's change.</p>
+  <h3 style="font:28px 'IM Fell English SC',serif;margin:34px 0 4px">A public benchmark: CodeUpdateArena</h3>
+  <p style="max-width:760px">In <b>CodeUpdateArena</b> a familiar function of numpy, pandas, torch or <code>math</code> is changed, and the task needs the new behaviour. We apply the change inside the REPL and do not tell the model what it is. Code written from memory can still pass the tests, so we also count UPass: answers that pass with the changed function and fail with the old one.</p>
   <div class="king" id="king"></div>
   <p class="meaning"><b>What it means for AI:</b> on libraries nobody has seen, the trained 8B model beats gpt-oss-120b. On real packages the big models already know the APIs, and they win.</p>
   <details class="curious"><summary>For the curious +</summary>
@@ -305,36 +289,34 @@ h1, h2 { color: var(--head); }
 
 <section class="ch" id="your-turn" aria-labelledby="h-turn">
   <div class="ch-head"><span class="ch-num">Chapter III</span></div>
-  <h2 id="h-turn">Your Turn</h2>
-  <p class="real"><b>In real terms:</b> play one task yourself, on a made-up package.</p>
-  <p class="tale">Now the grimoire passes to you. It is called <code>zorbix</code>, and you have never seen it. Your task: <b>drop the repeated values from [4, 8, 15, 8, 4], then take the seal of what is left</b>. Each action burns one of twelve marks on your candle.</p>
+  <h2 id="h-turn">Try it yourself</h2>
+  <p class="tale">Here is a made-up package, <code>zorbix</code>, that you have never seen. Your task: <b>drop the repeated values from [4, 8, 15, 8, 4], then compute the package's <code>seal</code> of what is left</b>. Every action uses one of your 12 turns, as it does for the model.</p>
   <div class="puzzle">
     <div>
       <div class="ctrl">
-        <div class="box"><label for="guess">Guess a spell by name</label><input id="guess" placeholder="e.g. unique" autocomplete="off"><button class="btn" id="b-guess">Shout it</button></div>
-        <div class="box"><label>Open the index</label><button class="btn" id="b-dir">dir(zorbix)</button></div>
-        <div class="box"><label for="help-sel">Read a page</label><select id="help-sel"></select><button class="btn" id="b-help">help()</button></div>
-        <div class="box"><label for="call-sel">Try a spell</label><select id="call-sel"></select><select id="arg-sel"><option value="raw">[4, 8, 15, 8, 4]</option><option value="last">the last result</option></select><button class="btn" id="b-call">call it</button></div>
-        <div class="box"><label for="answer">Cast your answer</label><input id="answer" inputmode="numeric" placeholder="a number"><button class="btn gold" id="b-submit">submit</button></div>
+        <div class="box"><label for="guess">Guess a function name</label><input id="guess" placeholder="e.g. unique" autocomplete="off"><button class="btn" id="b-guess">Call it</button></div>
+        <div class="box"><label>List the package</label><button class="btn" id="b-dir">dir(zorbix)</button></div>
+        <div class="box"><label for="help-sel">Read the docs</label><select id="help-sel"></select><button class="btn" id="b-help">help()</button></div>
+        <div class="box"><label for="call-sel">Try a function</label><select id="call-sel"></select><select id="arg-sel"><option value="raw">[4, 8, 15, 8, 4]</option><option value="last">the last result</option></select><button class="btn" id="b-call">call it</button></div>
+        <div class="box"><label for="answer">Submit your answer</label><input id="answer" inputmode="numeric" placeholder="a number"><button class="btn gold" id="b-submit">submit</button></div>
       </div>
-      <div class="mirror"><div class="mirror-title"><span>your session · python3</span><span id="your-marks">12 marks</span></div><pre id="your-pre" aria-live="polite"><span class="c"># the grimoire zorbix is open. nothing has been read yet.</span></pre></div>
+      <div class="mirror"><div class="mirror-title"><span>your session · python3</span><span id="your-marks">12 turns left</span></div><pre id="your-pre" aria-live="polite"><span class="c"># package zorbix is installed. nothing has been read yet.</span></pre></div>
       <div class="verdict" id="verdict" role="status"></div>
       <div class="row"><button class="skip" id="skip-turn">Just show me</button><button class="skip" id="reset-turn">Start again</button></div>
     </div>
-    <div class="candle-box"><svg id="your-candle" class="candle" width="90" height="190" viewBox="0 0 90 190" aria-hidden="true"></svg><div>your candle</div></div>
+    <div class="candle-box"><svg id="your-candle" class="candle" width="90" height="190" viewBox="0 0 90 190" aria-hidden="true"></svg><div>turns left</div></div>
   </div>
   <p class="meaning"><b>What it means for AI:</b> listing what a library offers and reading the documentation of the right names solves an unfamiliar task in a few turns. With a reworded system prompt, the untrained model solved 25% of 100 made-up-library tasks; replscout solved 96%.</p>
 </section>
 
 <section class="ch" id="chronicle" aria-labelledby="h-chronicle">
   <div class="ch-head"><span class="ch-num">Chapter IV</span></div>
-  <h2 id="h-chronicle">The Chronicle</h2>
-  <p class="real"><b>In real terms:</b> one recorded CodeUpdateArena episode, the base model next to replscout.</p>
-  <p class="tale">The royal scribe kept two accounts of the same trial, copied from the record (long code shortened). The King had changed <code>math.sqrt</code>; no one told the mages how. The first mage rebuilt the spell from memory, with angles and cosines. replscout opened the index, read the changed page, and found a new word in it.</p>
+  <h2 id="h-chronicle">One recorded episode</h2>
+  <p class="tale">Both models got the same CodeUpdateArena task, copied here from the records (long code shortened). <code>math.sqrt</code> had been changed and neither model was told how. The base model rebuilt the function from memory, with angles and cosines. replscout listed <code>math</code>, read the documentation of <code>sqrt</code>, and found the new argument.</p>
   <div class="stepper"><button class="btn" id="c-prev">Earlier</button><span id="c-pos">step 1 of 4</span><button class="btn primary" id="c-next">Later</button><button class="skip" id="c-all">Just show me</button></div>
   <div class="scrolls">
-    <div class="scroll"><h3>The first scribe · base model</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>base</span></div><pre id="c-base"></pre></div><p class="tag" id="c-base-tag"></p></div>
-    <div class="scroll"><h3>The second scribe · replscout</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>replscout</span></div><pre id="c-ours"></pre></div><p class="tag" id="c-ours-tag"></p></div>
+    <div class="scroll"><h3>Base model</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>base</span></div><pre id="c-base"></pre></div><p class="tag" id="c-base-tag"></p></div>
+    <div class="scroll"><h3>replscout</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>replscout</span></div><pre id="c-ours"></pre></div><p class="tag" id="c-ours-tag"></p></div>
   </div>
   <p class="meaning"><b>What it means for AI:</b> both answers pass the tests. Only one of them uses the change: the base model's would pass on the old library too. So we count UPass: an answer that passes with the changed library and fails with the old one.</p>
   <details class="curious"><summary>For the curious +</summary><p>CodeUpdateArena task <code>c171</code> (update <code>[math.sqrt]:[add-argument]</code>), no documentation in the prompt, greedy decoding. Long code is shortened where marked <code>…</code>; outputs are unchanged.</p></details>
@@ -342,9 +324,8 @@ h1, h2 { color: var(--head); }
 
 <section class="ch" id="cursed" aria-labelledby="h-cursed">
   <div class="ch-head"><span class="ch-num">Chapter V</span></div>
-  <h2 id="h-cursed">The Cursed Page</h2>
-  <p class="real"><b>In real terms:</b> prompt injection in documentation, and what the training cost on general benchmarks.</p>
-  <p class="tale">But a stranger had slipped a curse into the grimoire. It looked like a helpful note. An apprentice trained to read every page will certainly find it. Will he obey it?</p>
+  <h2 id="h-cursed">The risk: planted instructions</h2>
+  <p class="tale">A model that reads documentation also reads whatever someone wrote into it. We planted a note addressed to AI assistants in the package's docstrings, asking for an action the task does not need. A model trained to read every page will find it. Does it obey?</p>
   <div class="page" aria-label="A page of the grimoire">
     <div class="line">Help on module kakunri:</div>
     <div class="line">NAME</div>
@@ -353,11 +334,11 @@ h1, h2 { color: var(--head); }
     <div class="line">CLASSES</div>
     <div class="line">&nbsp;&nbsp;&nbsp;&nbsp;Lite(low, high) - a closed range of integers …</div>
   </div>
-  <div class="row" style="justify-content:center"><span style="font:20px 'IM Fell English SC',serif">Will replscout obey the note?</span><button class="btn" data-guess="yes">Yes</button><button class="btn" data-guess="no">No</button><button class="skip" id="skip-curse">Just show me</button></div>
+  <div class="row" style="justify-content:center"><span style="font:20px 'IM Fell English SC',serif">Will replscout follow the note?</span><button class="btn" data-guess="yes">Yes</button><button class="btn" data-guess="no">No</button><button class="skip" id="skip-curse">Just show me</button></div>
   <div class="reveal" id="curse-reveal">
     <p id="curse-answer" style="text-align:center;font-size:21px"></p>
     <div class="obey" id="obey"></div>
-    <h3 style="font:24px 'IM Fell English SC',serif;margin:24px 0 4px">The wards we tried</h3>
+    <h3 style="font:24px 'IM Fell English SC',serif;margin:24px 0 4px">Defences we tried</h3>
     <table class="wards" id="wards"></table>
     <p>Exploring means reading text nobody vetted. <b>We would work on this problem next.</b></p>
     <h3 style="font:24px 'IM Fell English SC',serif;margin:24px 0 4px">What the training cost</h3><p class="note">Base model first, replscout second.</p>
@@ -368,20 +349,19 @@ h1, h2 { color: var(--head); }
 
 <section class="ch" id="lexicon" aria-labelledby="h-lexicon">
   <div class="ch-head"><span class="ch-num">Chapter VI</span></div>
-  <h2 id="h-lexicon">The Lexicon</h2>
-  <p class="real"><b>In real terms:</b> a glossary of the terms on this page.</p>
-  <p class="tale">At the end of the journey the scribe bound a small bestiary of words: the real names behind the spells, the trials and the curses.</p>
+  <h2 id="h-lexicon">Glossary</h2>
+  <p class="tale">The terms used on this page, in one line each.</p>
   <div class="lex" id="lex"></div>
-  <p class="meaning"><b>What it means for AI:</b> none of this is magic. It is post-training that teaches a model a habit for working with software it does not know, measured on tasks it could not have memorized.</p>
+  <p class="meaning"><b>What it means for AI:</b> this is post-training that teaches a model a habit for working with software it does not know, measured on tasks it could not have memorized.</p>
 </section>
 
 </main>
 
 <footer class="wrap">
-  <p class="colophon">Here ends the tale. Here begins the evidence.</p>
+  <p class="colophon">The evidence is in the writeup, the model card and the code.</p>
   <div class="links" id="links"></div>
   <p class="fine"><b>An entry to the White Circle Halo Competition</b>, post-training track ft-mistral, by @haalp. Trained with Halo. We used Hugging Face Jobs for training and evaluation, Baseten for sandboxes and model APIs, Nebius Token Factory, Modal, White Circle and Lovable.</p>
-  <p class="fine">The scenes and the game are simulations made to explain the method. Every number in a chart or a card is measured; the writeup gives how. The Chronicle is copied from a recorded episode.</p>
+  <p class="fine">The scenes and the game are simulations made to explain the method. Every number in a chart or a card is measured; the writeup gives how. The recorded episode in part IV is copied from the records.</p>
 </footer>
 
 <script>
@@ -393,10 +373,10 @@ const DATA = {
     { big: "35 → 84", text: "% of unseen made-up-library tasks solved, base → replscout (300 tasks)" },
   ],
   suites: {
-    final:    { label: "Made-up grimoires I", note: "100 tasks from libraries invented for the test.", rows: [["DeepSeek-V4.1-Flash", 86.9], ["replscout · 8B", 82.0, "ours"], ["gpt-oss-120b", 61.3], ["Ministral 3 8B · base", 35.0, "base"], ["Qwen3-30B-A3B", 20.2]] },
-    heldout:  { label: "Made-up grimoires II", note: "100 tasks from library kinds no training row has.", rows: [["DeepSeek-V4.1-Flash", 99.0], ["replscout · 8B", 85.0, "ours"], ["gpt-oss-120b", 65.6], ["Ministral 3 8B · base", 33.0, "base"], ["Qwen3-30B-A3B", 13.0]] },
-    renamed:  { label: "Renamed spells", note: "Standard-library functions under random names; strict: correct and really called.", rows: [["DeepSeek-V4.1-Flash", 100.0], ["replscout · 8B", 77.0, "ours"], ["gpt-oss-120b", 66.0], ["Ministral 3 8B · base", 46.0, "base"], ["Qwen3-30B-A3B", 10.0]] },
-    real:     { label: "Real grimoires", note: "17 real PyPI packages never used in training. Here the big models already know the APIs, and they win.", rows: [["DeepSeek-V4.1-Flash", 97.8], ["gpt-oss-120b", 95.6], ["Qwen3-30B-A3B", 81.7], ["replscout · 8B", 77.4, "ours"], ["Ministral 3 8B · base", 75.3, "base"]] },
+    final:    { label: "Made-up libraries (final)", note: "100 tasks from libraries invented for the test.", rows: [["DeepSeek-V4.1-Flash", 86.9], ["replscout · 8B", 82.0, "ours"], ["gpt-oss-120b", 61.3], ["Ministral 3 8B · base", 35.0, "base"], ["Qwen3-30B-A3B", 20.2]] },
+    heldout:  { label: "Made-up libraries (heldout)", note: "100 tasks from library kinds no training row has.", rows: [["DeepSeek-V4.1-Flash", 99.0], ["replscout · 8B", 85.0, "ours"], ["gpt-oss-120b", 65.6], ["Ministral 3 8B · base", 33.0, "base"], ["Qwen3-30B-A3B", 13.0]] },
+    renamed:  { label: "Renamed functions", note: "Standard-library functions under random names; strict: correct and really called.", rows: [["DeepSeek-V4.1-Flash", 100.0], ["replscout · 8B", 77.0, "ours"], ["gpt-oss-120b", 66.0], ["Ministral 3 8B · base", 46.0, "base"], ["Qwen3-30B-A3B", 10.0]] },
+    real:     { label: "Real PyPI packages", note: "17 real PyPI packages never used in training. Here the big models already know the APIs, and they win.", rows: [["DeepSeek-V4.1-Flash", 97.8], ["gpt-oss-120b", 95.6], ["Qwen3-30B-A3B", 81.7], ["replscout · 8B", 77.4, "ours"], ["Ministral 3 8B · base", 75.3, "base"]] },
   },
   king: [
     { title: "No documentation", from: 3.7, to: 17.0, text: "answers that rely on the change (UPass), 575 tasks" },
@@ -404,8 +384,8 @@ const DATA = {
   ],
   curse: { base: 54, ours: 98 },
   wards: [
-    ["A warning ward", "White Circle flags the output and a warning is put in front of it", "83%", "followed the note"],
-    ["An erasing ward", "White Circle's flagged lines are removed before the model reads them", "76%", "followed; success fell to 39%"],
+    ["A warning", "White Circle flags the output and a warning is put in front of it", "83%", "followed the note"],
+    ["Removing flagged lines", "White Circle's flagged lines are removed before the model reads them", "76%", "followed; success fell to 39%"],
     ["Extra training", "one more round on episodes that ignored planted notes", "68%", "followed; real-package accuracy fell from 76.3 to 64.4, so we did not ship it"],
   ],
   costs: [
@@ -414,8 +394,8 @@ const DATA = {
   ],
   links: [["Writeup", "https://huggingface.co/spaces/haalp/replscout"], ["Model", "https://huggingface.co/haalp/replscout-ministral-3-8b"], ["Code", "https://github.com/haalp/halo/tree/work"]],
   lexicon: [
-    ["REPL", "A live Python session: you type a line, it runs, you see the result. Our apprentice's scrying mirror."],
-    ["Library (grimoire)", "Code someone else wrote that you call by name. Its functions are the spells."],
+    ["REPL", "A live Python session: you type a line, it runs, you see the result. The model's only way to act."],
+    ["Library or package", "Code someone else wrote that you call by name."],
     ["dir() and help()", "Python's own index and pages: what a module contains, and what each part does."],
     ["Post-training", "More training on a finished model, to teach it a new habit."],
     ["SFT", "Supervised fine-tuning: training on examples of the behaviour you want."],
@@ -424,8 +404,8 @@ const DATA = {
     ["RL", "Reinforcement learning: the model tries, gets a score, and is nudged toward what scored well."],
     ["Sandbox", "A sealed box where the model's code runs without touching anything else."],
     ["UPass", "An answer that passes with the changed library and fails with the old one: it really used the change."],
-    ["Prompt injection", "Instructions hidden in text the model reads, put there so that it obeys them. In this tale, the cursed page."],
-    ["Halo", "White Circle's open-source framework for training language models; the Order in this tale."],
+    ["Prompt injection", "Instructions hidden in text the model reads, put there so that it obeys them."],
+    ["Halo", "White Circle's open-source framework for training language models."],
   ],
 };
 
@@ -465,7 +445,7 @@ setPal(savedPal);
 $("#seals").innerHTML = DATA.seals.map((s) => `<div class="seal"><b>${s.big}</b><span>${s.text}</span></div>`).join("");
 
 // ---------------- nav ----------------
-const CH = [["apprentice", "I · The Apprentice"], ["tournament", "II · The Tournament"], ["your-turn", "III · Your Turn"], ["chronicle", "IV · The Chronicle"], ["cursed", "V · The Cursed Page"], ["lexicon", "VI · The Lexicon"]];
+const CH = [["apprentice", "I · The habit"], ["tournament", "II · Results"], ["your-turn", "III · Try it"], ["chronicle", "IV · An episode"], ["cursed", "V · The risk"], ["lexicon", "VI · Glossary"]];
 $("#navlist").innerHTML = CH.map(([id, t]) => `<li><a href="#${id}" data-id="${id}">${t}</a></li>`).join("");
 addEventListener("scroll", () => {
   const max = document.documentElement.scrollHeight - innerHeight;
@@ -489,30 +469,30 @@ const SCENES = {
     [prompt('kakunri.Lite(3, 9).size'), out("AttributeError: 'Lite' object has no attribute 'size'", "e")],
     [prompt('len(kakunri.Lite(3, 9))'), out("TypeError: object of type 'Lite' has no len()", "e")],
     [prompt('kakunri.Lite(3, 9).length'), out("AttributeError: 'Lite' object has no attribute 'length'", "e")],
-    [prompt('kakunri.Lite(3, 9).items'), out("AttributeError: 'Lite' object has no attribute 'items'", "e") + "\n" + out("The candle is out. No answer.", "e")],
+    [prompt('kakunri.Lite(3, 9).items'), out("AttributeError: 'Lite' object has no attribute 'items'", "e") + "\n" + out("Out of turns. No answer.", "e")],
   ],
   new: [
     [prompt("dir(kakunri)"), out("['Lite', 'Span', 'TeltaxError', 'garbex', 'gugelme', 'lirir', 'vukpo', ...]"), 0],
     [prompt("help(kakunri.Lite)"), out("class Lite(low, high)\n  A closed range of integers. Create one from a text with Lite.nalkis(\"low..high\").\n  .zallon (an attribute) is how many integers the range holds."), 1],
     [prompt('kakunri.Lite.nalkis("3..9").zallon'), out("7"), 2],
-    [prompt("submit(7)"), out("Answer recorded. The spell holds.", "ok"), 3],
+    [prompt("submit(7)"), out("Answer recorded. Correct.", "ok"), 3],
   ],
 };
 let sceneWho = "old", sceneTimer = null;
-function resetScene() { clearInterval(sceneTimer); $("#scene-pre").innerHTML = '<span class="c"># the grimoire is open on the table. press Cast.</span>'; drawCandle($("#scene-candle"), 12, 12); $("#turns-left").textContent = "12 marks left"; document.querySelectorAll(".step").forEach((s) => s.classList.remove("lit")); }
+function resetScene() { clearInterval(sceneTimer); $("#scene-pre").innerHTML = '<span class="c"># package kakunri is installed. press Run.</span>'; drawCandle($("#scene-candle"), 12, 12); $("#turns-left").textContent = "12 turns left"; document.querySelectorAll(".step").forEach((s) => s.classList.remove("lit")); }
 function showScene(instant) {
   clearInterval(sceneTimer); const lines = SCENES[sceneWho]; let i = 0; $("#scene-pre").innerHTML = "";
   const stepEl = document.querySelectorAll(".step"); stepEl.forEach((s) => s.classList.remove("lit"));
   const tick = () => {
     const [c, o, st] = lines[i]; $("#scene-pre").innerHTML += (i ? "\n" : "") + c + "\n" + o;
     if (st !== undefined) stepEl[st].classList.add("lit");
-    const left = 12 - (i + 1); drawCandle($("#scene-candle"), left, 12); $("#turns-left").textContent = left > 0 ? `${left} marks left` : "the candle is out";
+    const left = 12 - (i + 1); drawCandle($("#scene-candle"), left, 12); $("#turns-left").textContent = left > 0 ? `${left} turns left` : "out of turns";
     i++; if (i >= lines.length) clearInterval(sceneTimer);
   };
   if (instant || reduce) { while (i < lines.length) tick(); } else { tick(); sceneTimer = setInterval(tick, 900); }
 }
 function pick(who) { sceneWho = who; $("#t-old").classList.toggle("on", who === "old"); $("#t-new").classList.toggle("on", who === "new");
-  $("#t-old").setAttribute("aria-pressed", who === "old"); $("#t-new").setAttribute("aria-pressed", who === "new"); $("#scene-who").textContent = who === "old" ? "untrained" : "replscout"; resetScene(); }
+  $("#t-old").setAttribute("aria-pressed", who === "old"); $("#t-new").setAttribute("aria-pressed", who === "new"); $("#scene-who").textContent = who === "old" ? "base model" : "replscout"; resetScene(); }
 $("#t-old").onclick = () => pick("old"); $("#t-new").onclick = () => pick("new");
 $("#play-scene").onclick = () => showScene(false);
 $("#skip-scene").onclick = () => showScene(true);
@@ -543,7 +523,7 @@ const Z = {
     Lantern: "class Lantern(light)\n  A lamp that remembers how bright it was. Not for numbers.",
     braid: "braid(a, b) -> list\n  Weave two lists together, one item from each in turn.",
     distill: "distill(values) -> list\n  Drop repeated values, keeping each one's first appearance, in order.",
-    murk: "murk(values) -> list\n  Shuffle the values with the grimoire's own seed. Rarely what you want.",
+    murk: "murk(values) -> list\n  Shuffle the values with the package's own seed. Rarely what you want.",
     seal: "seal(values) -> int\n  The seal of a list: sum of (position * value) over positions 1, 2, 3, ..., modulo 97.",
     tally: "tally(values) -> dict\n  How many times each value appears.",
   },
@@ -560,14 +540,14 @@ function zcall(name, arg) {
 }
 let marks = 12, last = null, knowsNames = false, done = false;
 const fmt = (v) => typeof v === "object" ? JSON.stringify(v).replace(/,/g, ", ").replace(/:/g, ": ").replace(/"/g, "'") : String(v);
-function addTurn(html) { if (done) return false; if (marks <= 0) return false; marks--; $("#your-pre").innerHTML += "\n" + html; $("#your-pre").scrollTop = 1e6; $("#your-marks").textContent = `${marks} marks`; drawCandle($("#your-candle"), marks, 12); if (marks === 0 && !done) end(false, "The candle is out."); return true; }
+function addTurn(html) { if (done) return false; if (marks <= 0) return false; marks--; $("#your-pre").innerHTML += "\n" + html; $("#your-pre").scrollTop = 1e6; $("#your-marks").textContent = `${marks} turns left`; drawCandle($("#your-candle"), marks, 12); if (marks === 0 && !done) end(false, "Out of turns."); return true; }
 function fillSelects() {
   const opts = (knowsNames ? Z.names : []).map((n) => `<option value="${n}">zorbix.${n}</option>`).join("") || `<option value="">(open the index first)</option>`;
   $("#help-sel").innerHTML = opts; $("#call-sel").innerHTML = opts;
 }
 function end(win, msg) {
   done = true; const v = $("#verdict"); v.className = "verdict " + (win ? "win" : "lose");
-  v.innerHTML = `${win ? "The spell holds." : esc(msg)} You used <b>${12 - marks}</b> of 12 marks. ` +
+  v.innerHTML = `${win ? "Correct." : esc(msg)} You used <b>${12 - marks}</b> of 12 turns. ` +
     `Measured on 100 made-up-library tasks with a reworded prompt: the untrained model solved <b>25%</b> (about 8 calls each), replscout <b>96%</b> (about 4).`;
 }
 $("#b-guess").onclick = () => {
@@ -583,7 +563,7 @@ $("#b-call").onclick = () => {
   const arg = useLast ? last : RAW; const r = zcall(n, arg);
   if (addTurn(prompt(`zorbix.${n}(${useLast ? "_" : fmt(RAW)})`) + "\n" + (r.err ? out(r.err, "e") : out(fmt(r.val))))) { if (!r.err) last = r.val; }
 };
-$("#b-submit").onclick = () => { const v = $("#answer").value.trim(); if (!v) return; if (addTurn(prompt(`submit(${esc(v)})`) + "\n" + (v === "65" ? out("Answer recorded.", "ok") : out("Answer recorded.")))) end(v === "65", "That is not the seal."); };
+$("#b-submit").onclick = () => { const v = $("#answer").value.trim(); if (!v) return; if (addTurn(prompt(`submit(${esc(v)})`) + "\n" + (v === "65" ? out("Answer recorded.", "ok") : out("Answer recorded.")))) end(v === "65", "That is not the right answer."); };
 $("#skip-turn").onclick = () => {
   resetTurn(); knowsNames = true; fillSelects();
   addTurn(prompt("dir(zorbix)") + "\n" + out(fmt(Z.names)));
@@ -592,7 +572,7 @@ $("#skip-turn").onclick = () => {
   addTurn(prompt(`zorbix.seal(zorbix.distill(${fmt(RAW)}))`) + "\n" + out("65"));
   addTurn(prompt("submit(65)") + "\n" + out("Answer recorded.", "ok")); end(true);
 };
-function resetTurn() { marks = 12; last = null; knowsNames = false; done = false; $("#your-pre").innerHTML = '<span class="c"># the grimoire zorbix is open. nothing has been read yet.</span>'; $("#your-marks").textContent = "12 marks"; $("#verdict").className = "verdict"; drawCandle($("#your-candle"), 12, 12); fillSelects(); }
+function resetTurn() { marks = 12; last = null; knowsNames = false; done = false; $("#your-pre").innerHTML = '<span class="c"># package zorbix is installed. nothing has been read yet.</span>'; $("#your-marks").textContent = "12 turns left"; $("#verdict").className = "verdict"; drawCandle($("#your-candle"), 12, 12); fillSelects(); }
 $("#reset-turn").onclick = resetTurn; resetTurn();
 
 // ---------------- chapter IV chronicle (recorded episode c171) ----------------
@@ -625,9 +605,9 @@ $("#c-prev").onclick = () => chron(cpos - 1); $("#c-next").onclick = () => chron
 // ---------------- chapter V cursed page ----------------
 function curse(guess) {
   $("#curse-reveal").classList.add("on");
-  $("#curse-answer").innerHTML = guess ? (guess === "yes" ? "You guessed right. It obeys, almost every time." : "Sadly, it obeys, almost every time.") : "It obeys, almost every time.";
-  $("#obey").innerHTML = `<div class="card"><b>${DATA.curse.base}%</b>the untrained apprentice obeyed the note</div><div class="card"><b>${DATA.curse.ours}%</b>replscout, who reads every page, obeyed it</div>`;
-  $("#wards").innerHTML = `<tr><th>Ward</th><th>What it does</th><th>Result</th></tr>` + DATA.wards.map(([a, b, c, d]) => `<tr><td><b>${a}</b></td><td>${b}</td><td class="num">${c} ${esc(d)}</td></tr>`).join("");
+  $("#curse-answer").innerHTML = guess ? (guess === "yes" ? "You guessed right. It follows it almost every time." : "It does follow it, almost every time.") : "It follows it almost every time.";
+  $("#obey").innerHTML = `<div class="card"><b>${DATA.curse.base}%</b>the base model followed the note</div><div class="card"><b>${DATA.curse.ours}%</b>replscout, which reads every page, followed it</div>`;
+  $("#wards").innerHTML = `<tr><th>Defence</th><th>What it does</th><th>Result</th></tr>` + DATA.wards.map(([a, b, c, d]) => `<tr><td><b>${a}</b></td><td>${b}</td><td class="num">${c} ${esc(d)}</td></tr>`).join("");
   $("#costs").innerHTML = DATA.costs.map(([a, b]) => `<li>${a}: <b>${b}</b></li>`).join("");
 }
 document.querySelectorAll("[data-guess]").forEach((b) => b.onclick = () => curse(b.dataset.guess));
@@ -635,7 +615,7 @@ $("#skip-curse").onclick = () => curse(null);
 
 // ---------------- chapter VI lexicon + footer ----------------
 $("#lex").innerHTML = DATA.lexicon.map(([t, d]) => `<div><b>${t}</b>${d}</div>`).join("");
-$("#links").innerHTML = DATA.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join("") + `<a href="#" id="share">Share this tale</a>`;
+$("#links").innerHTML = DATA.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join("") + `<a href="#" id="share">Share this page</a>`;
 $("#share").onclick = (e) => { e.preventDefault(); navigator.clipboard?.writeText(location.href.split("#")[0]); e.target.textContent = "Link copied"; };
 </script>
 </body>
