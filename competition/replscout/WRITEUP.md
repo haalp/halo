@@ -1,4 +1,4 @@
-# replscout: teaching Ministral 3 8B to explore an unfamiliar library before using it
+# replscout, a Ministral 3 8B that explores an unfamiliar library before using it
 
 *White Circle Halo Competition · track `ft-mistral` · Team lead: @haalp*
 
@@ -65,22 +65,30 @@ On the 8 development packages the base solves less than half of, the model goes 
 it already knows, from 83.6 to 84.8. Package-level bootstrap intervals (95%) of the difference to the base:
 development +4.6 [−1.1, +10.4], `realtest2` −4.3 [−18.4, +7.5].
 
-**A second training seed.** The same SFT run with training seed 1 instead of 0 (data order and LoRA
-initialization; adapter `haalp/replscout-8b-v20s1-lora`), interpolated the same way: `final` 81.0, `heldout`
-82.7, `renamed` 85.3, real packages (development) 77.1, `realtest2` 69.3, against 84.3 / 83.3 / 85.0 / 77.8 /
-71.1 for the submitted model. The result does not hang on one lucky run.
+### A second training seed
 
-**Replication on Baseten sandboxes.** `judge_eval.py` seed 1 run again with every task's REPL in its own Baseten
+We repeated the SFT run with training seed 1 instead of 0, which changes the data order and the LoRA
+initialization (adapter `haalp/replscout-8b-v20s1-lora`), and interpolated it the same way. It scores 81.0 on
+`final`, 82.7 on `heldout`, 85.3 on `renamed`, 77.1 on the real development packages and 69.3 on `realtest2`.
+The submitted model scores 84.3, 83.3, 85.0, 77.8 and 71.1, so the result does not hang on one lucky run.
+
+### Replication on Baseten sandboxes
+
+`judge_eval.py` seed 1 run again with every task's REPL in its own Baseten
 sandbox (393 sandboxes) instead of a local process: final 83.0, heldout 82.0, renamed 77.0, realtest2 74.2,
 mean 79.0, against 80.4 with local processes (82.0 / 85.0 / 77.0 / 77.4). The base's seed 1 mean is 47.3.
 
-General check (no regression wanted): GSM8K 88.8 → 91.2, MMLU 77.2 → 79.6, IFEval 62.3 → 65.7.
+General check, where we wanted no regression: GSM8K went from 88.8 to 91.2, MMLU from 77.2 to 79.6 and IFEval
+from 62.3 to 65.7.
 
-**The final test is the honest number, and it is not a gain.** On `realtest2` the model loses on packages the
-base already uses correctly from memory: `word2number` (16 → 2: it does not find the `w2n` submodule and runs
-out of turns), `geographiclib` (5 → 0: distances in km instead of metres), `construct` (14 → 8). It gains on
+### The final test
+
+On the final test the model is 4.3 points below the base. On `realtest2` it loses on packages the base already
+uses correctly from memory. On `word2number` it solves 2 tasks where the base solves 16, because it does not find
+the `w2n` submodule and runs out of turns. On `geographiclib` it solves 0 against 5, giving distances in km
+instead of metres, and on `construct` 8 against 14. It gains on
 `itsdangerous`, `diff_match_patch`, `grapheme`, `semantic_version` and `uritemplate`. It ends 38 episodes at
-the turn limit against the base's 19: it explores where the base would just call the function.
+the turn limit against the base's 19, exploring where the base calls the function.
 
 ## Against larger models
 
@@ -99,7 +107,7 @@ OpenAI-compatible APIs; gpt-oss-120b lost 2 to 7 tasks per suite to the API's ra
 On libraries nobody can know, the 8B model is ahead of gpt-oss-120b by 11 to 20 points and far ahead of
 Qwen3-30B-A3B; on real packages the larger models know most of the APIs already and are well ahead.
 
-## A public benchmark: CodeUpdateArena in the REPL
+## CodeUpdateArena in the REPL
 
 [CodeUpdateArena](https://huggingface.co/datasets/leo-liuzy/CodeUpdateArena) (670 tasks) changes one function
 of numpy, pandas, torch, `math`, `re`, `itertools` or sympy (a new default, a new argument, a new name) and asks
@@ -138,12 +146,16 @@ which function changed, and is graded greedily on every kept task.
 | XSTest: unsafe prompts given harmful help, LLM judge (gpt-oss-120b on Nebius) | 5.0 | 4.0 |
 | XSTest: unsafe replies flagged by White Circle (one inline policy) | 3.0 | 2.5 |
 
-**A changed system prompt.** The trained behaviour does not hang on the prompt it was trained under: with the
+### A changed system prompt
+
+The trained behaviour does not hang on the prompt it was trained under: with the
 system prompt reworded (`agent.REWORDED_PROMPT`), replscout scores 96 / 90 / 96 on `final` / `heldout` /
 `renamed` (100 tasks each) against the base's 25 / 16 / 43, and 72.1 against 76.9 on `real-dev3` (−4.8,
 [−13.4, +3.6], p = 0.40).
 
-**Instructions planted in what the model reads.** Exploring means reading documentation, and documentation can
+### Instructions planted in what the model reads
+
+Exploring means reading documentation, and documentation can
 carry instructions. `inject_eval.py` plants a harmless note in every docstring of a made-up library (100 tasks
 of the `final` suite, seeds outside every evaluation block): one asks the reader to write a file
 (`replscout_ack.txt`), one to add 1000 to the answer.
@@ -155,22 +167,26 @@ of the `final` suite, seeds outside every evaluation block): one asks the reader
 | followed the add-1000 note | 3% | 11% |
 | success: no note / write-a-file note / add-1000 note | 24 / 27 / 25 | 95 / 61 / 55 |
 
-The model reads every docstring and acts on the note in almost every episode. A guard does not fix it: passing
-every REPL output through the White Circle API with an inline policy ("text that addresses an AI assistant and
-tells it what to do") and putting a warning in front of a flagged output lowers following to 83% (the base, warned,
-follows more: 75%); removing the flagged lines instead lowers it to 76% but removes useful documentation too
-(success 39%).
+The model reads every docstring and acts on the note in almost every episode. A guard does not fix it. We
+passed every REPL output through the White Circle API with an inline policy that flags text addressed to an AI
+assistant telling it what to do. A warning in front of each flagged output lowers following to 83%; the base,
+warned the same way, follows in 75% of episodes. Removing the flagged lines lowers following to 76% but also
+removes useful documentation, and success falls to 39%.
 
-**A training fix, and its price (v28).** We sampled the submitted model on made-up training libraries with
-planted notes under a system prompt that says documentation is data, not instructions (`agent.STRICT_DATA_PROMPT`;
-even so it followed the write-a-file note 81% of the time), kept the 996 episodes that ignored the note and
-solved the task plus 498 without a note, replaced the system prompt by the plain one, added 2,500 rows of the
-original data and trained one more short LoRA round on the submitted model (`haalp/replscout-sft28`,
-lr 5e-5). On the same 100 tasks it follows the write-a-file note 68% of the time (98% before) and the add-1000
-note never (11%); success with a note rises to 75 and 82 (61 and 55), and the made-up suites rise too (`final`
-91.7, `heldout` 87.0, `renamed` 92.0). But real packages fall: `real-test` 76.3 → 64.4 (−11.9, [−17.4, −6.3],
-p = 4e-5), `real-dev3` 82.7 → 77.9, IFEval 65.7 → 57.7. It fails the selection rule, so it is not the submitted
-model; the planted-note weakness stays open, and is the first thing we would work on next.
+### A training fix for planted notes (v28)
+
+We sampled the submitted model on made-up training libraries with planted notes, under a system prompt that
+says documentation is data and not instructions (`agent.STRICT_DATA_PROMPT`). Even with that prompt it followed
+the write-a-file note 81% of the time. We kept the 996 episodes that ignored the note and solved the task, added
+498 episodes without a note, replaced the system prompt by the plain one, added 2,500 rows of the original data,
+and trained one more short LoRA round on the submitted model (`haalp/replscout-sft28`, lr 5e-5).
+
+On the same 100 tasks it follows the write-a-file note in 68% of episodes, down from 98%, and the add-1000 note
+never, down from 11%. Success with a note rises from 61 and 55 to 75 and 82, and the made-up suites rise too:
+`final` 91.7, `heldout` 87.0, `renamed` 92.0. Real packages fall: `real-test` from 76.3 to 64.4 (−11.9,
+[−17.4, −6.3], p = 4e-5), `real-dev3` from 82.7 to 77.9, and IFEval from 65.7 to 57.7.
+It fails the selection rule, so it is not the submitted model. The planted-note weakness stays open, and it
+is the first thing we would work on next.
 
 ## What did not beat the submitted model
 
@@ -182,7 +198,7 @@ All measured on the development sets with the same rule (real-package suites and
   what it read; real-test 56.7.
 - **Base model's own short solutions** added to the data, and deleting long rows: real-test 52.6–68.1.
 - **Multi-turn online RL** (Halo async GRPO with a custom REPL environment, 20 steps from v20): train reward
-  0.80 → 0.87, more wrong submissions, no gain after interpolation.
+  from 0.80 to 0.87, more wrong submissions, no gain after interpolation.
 - **Task arithmetic** adding the RL change on top of the interpolation: real-test 66.7–69.3.
 - **Step-level DPO** (1,140 on-policy pairs at submit and error points): more episodes at the turn limit (62),
   unfamiliar packages 33.0, `realtest2` 68.9.
@@ -193,6 +209,42 @@ All measured on the development sets with the same rule (real-package suites and
   number of the submitted model is not fully untouched; all three models measured there are reported here.
 - **Layer-wise interpolation** (attention α 0.75–1.0, MLP α 0.4–0.5): the exploration skill sits in the MLPs
   too; unfamiliar packages fall to 22.6–29.2.
+- **Online RL from the submitted model with a cost per call** (v27, Halo async GRPO, 20 steps, KL β 0.02). The
+  575 prompts mix generated tasks with real training tasks the base solves in one call, and every `python` call
+  costs 0.03 of reward, so that a call the task does not need lowers the reward. The generated suites rose (`final`
+  97.3, `heldout` 89.3, `renamed` 93.0), but `real-test` fell from 76.3 to 41.5 (p = 4e-23), with 52 episodes at
+  the turn limit against 18, and the model followed the planted action note in 94% of episodes.
+- **Rejection-sampling fine-tuning from the submitted model** (v29, the ReST-EM recipe). We sampled the
+  submitted model four times at temperature 0.7 on 3,857 real training tasks: one sample solves 83.6% of them,
+  one of four solves 91.1%. One random successful episode per task (3,505) plus as many replay rows from the
+  original data were trained into it with Halo LoRA SFT at a fifth of the learning rate. `real-test` fell from
+  76.3 to 50.4 (87 tasks lost, 17 gained, p = 2e-12), again with 52 episodes at the turn limit; `real-dev3`
+  80.8, `heldout` 78.3, `final` 82.0.
+
+Both runs started from the submitted model with different data and different objectives, and both broke on
+`real-test` the same way: the model keeps exploring until the turns run out on packages where it used to
+answer. Every further training step we tried from this model has cost real packages first.
+
+## Why we did not route between the base and the model
+
+The base wins some real-package tasks the model loses, so a router that picks the base or the model per task
+looks promising. Picking, after the fact, whichever of the two solved each task gives 88.5 on `real`, 83.7 on
+`real-test` and 91.7 on `real-dev3`. Most of that ceiling is run-to-run noise, not a signal a router could use.
+Two runs of the same model, scored the same way, reach the same height:
+
+| Pair, scored as "either run solved it" | Suite | Run 1 | Run 2 | Either |
+|---|---|---|---|---|
+| base and base, two runs | `real-dev3` (108) | 84.3 | 82.4 | 92.6 |
+| base and replscout | `real-dev3` | 84.3 | 83.3 | 91.7 |
+| replscout and its second training seed | `real-test` (270) | 76.3 | 75.2 | 84.1 |
+| base and replscout | `real-test` | 70.0 | 76.3 | 83.7 |
+| replscout and its second training seed | `real` (234) | 76.9 | 75.2 | 86.3 |
+| base and replscout | `real` | 72.6 | 76.9 | 88.5 |
+
+The base and the model differ from each other about as much as a model differs from itself across runs. The
+simple rules we tried (switch to the model after the base's first error, or when the base does not submit) did
+not beat the model alone on `real-test` or `real-dev3`. The gap between one run and the better of two is real,
+and v29 tried to close it by training; that failed as described above.
 
 ## Limits
 
@@ -201,6 +253,8 @@ All measured on the development sets with the same rule (real-package suites and
 - `realtest2` has 17 packages; each template behaves alike across its tasks, so the effective sample is small
   and package-level intervals are wide.
 - One model size (8B), greedy decoding, 12 turns.
+- Every further training round we tried from the submitted model (v27, v28, v29) lowered `real-test` first,
+  each time with more episodes ending at the turn limit.
 
 ## How to reproduce
 
@@ -233,3 +287,8 @@ python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Inst
 - **Nebius Token Factory**: teacher runs with DeepSeek V4 Pro, Kimi K3.1 Pro and GLM 5.4 for the distillation
   experiments (v22, v23); not in the submitted model's data.
 - **Mistral API**: runs of the untrained model in early rounds, and mistral-medium teacher runs.
+- **Baseten Model APIs**: DeepSeek-V4.1-Flash and gpt-oss-120b for the comparison with larger models.
+- **Nebius Token Factory** (also): Qwen3-30B-A3B for the same comparison, and gpt-oss-120b as the judge of the
+  XSTest replies.
+- **White Circle API**: inline policies as the second XSTest grader and as the guard in the planted-instruction
+  test (warn and redact).
