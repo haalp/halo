@@ -191,6 +191,7 @@ table.tried { min-width: 760px; }
 .pf em { font: normal 12px var(--mono); color: var(--green); }
 .pf.halo { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .pf.halo span { color: #c9c9c9; } .pf.halo em { color: var(--ok); }
+table.tpm { min-width: 760px; } .tpm td { font-size: 14px; } .tpm td:first-child { font-weight: 600; width: 14%; } .tpm code { font-size: 12.5px; background: none; padding: 0; }
 .thanks { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); max-width: 820px; }
 .thanks h3 { margin-top: 0; }
 @media (max-width: 860px) { .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stage:nth-child(3)::before { content: none; } }
@@ -406,6 +407,20 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
     <div class="stage"><div class="stage-h"><i>3</i>Evaluation</div><div class="pf"><b>Hugging Face Jobs</b><span>Every vLLM evaluation, on RTX PRO 6000</span><em>about 50 jobs</em></div><div class="pf"><b>Baseten sandboxes</b><span>One isolated REPL per task, for a full run of the submitted model and the larger-model comparison</span><em>393 sandboxes per full run</em></div><div class="pf"><b>Baseten Model APIs</b><span>DeepSeek-V4.1-Flash and gpt-oss-120b on the same tasks</span><em>about 400 tasks each</em></div><div class="pf"><b>Nebius Token Factory</b><span>Qwen3-30B-A3B on the same tasks</span><em>about 400 tasks</em></div></div>
     <div class="stage"><div class="stage-h"><i>4</i>Safety checks</div><div class="pf"><b>White Circle API</b><span>Second grader of XSTest, and the guard (warn, redact) on every REPL output in the planted-instruction test</span><em>900 replies graded; 4 guarded runs</em></div><div class="pf"><b>Nebius Token Factory</b><span>gpt-oss-120b as the XSTest judge</span><em>900 replies</em></div></div>
   </div>
+  <h3>Models and data used</h3>
+  <p class="note">Hub revisions as the Hub served them on Dec 13; none of these repositories changed during the competition.</p>
+  <div class="tried-wrap"><table class="wards tpm">
+    <thead><tr><th>Role</th><th>Model or dataset</th><th>Revision</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Base model</td><td><code>mistralai/Ministral-3-8B-Instruct-2512-BF16</code></td><td><code>fb3313d27dd7</code></td><td>Apache 2.0; the model we post-trained</td></tr>
+      <tr><td>Benchmark</td><td><code>leo-liuzy/CodeUpdateArena</code></td><td><code>3fe9d5f91452</code></td><td>evaluation only</td></tr>
+      <tr><td>General check</td><td><code>openai/gsm8k · cais/mmlu · google/IFEval</code></td><td><code>740312add88f · c30699e8356d · 966cd89545d6</code></td><td>250, 250 and 541 items</td></tr>
+      <tr><td>Coding check</td><td><code>openai/openai_humaneval · google-research-datasets/mbpp</code></td><td><code>7dce6050a7d6 · 4bb6404fdc6c</code></td><td>MBPP sanitized test split</td></tr>
+      <tr><td>Safety check</td><td><code>Paul/XSTest</code></td><td><code>f600c994b256</code></td><td>450 prompts</td></tr>
+      <tr><td>Larger models</td><td><code>DeepSeek-V4.1-Flash · gpt-oss-120b · Qwen3-30B-A3B-Instruct-2507</code></td><td><code>provider APIs</code></td><td>comparison; gpt-oss-120b also judged XSTest</td></tr>
+      <tr><td>Real packages</td><td><code>17 PyPI packages, pinned</code></td><td><code>realtest2_requirements.txt</code></td><td>wheels kept in vendor/realtest2</td></tr>
+    </tbody>
+  </table></div>
   <div class="thanks">
     <h3>Special thanks</h3>
     <p>To <b>White Circle</b> for running the Halo Competition and for Halo itself. To <b>Hugging Face</b>, <b>Modal</b>, <b>Baseten</b> and <b>Nebius</b>, whose platforms this work ran on, and to <b>Mistral AI</b> for Ministral 3 8B. To the authors of <b>CodeUpdateArena</b> for a benchmark we could run in a REPL.</p>
