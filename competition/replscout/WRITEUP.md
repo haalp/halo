@@ -120,7 +120,7 @@ the turn limit on the development sets (`real-test`: 18 to 12) and raised it her
 
 ## Why this model and not v10 or v27
 
-Two of my models score higher than the submitted one on the made-up libraries. Neither is the better model:
+Two of my models score higher than the submitted one on the generated libraries. Neither is the better model:
 
 | Model | `final` | `heldout` | `renamed` (strict) | `real-test` | `real-test` episodes at the turn limit |
 |---|---|---|---|---|---|
@@ -131,12 +131,12 @@ Two of my models score higher than the submitted one on the made-up libraries. N
 | a75 (base + 0.75 × (v20 − base)) | 84.3 | 83.3 | 85.0 | 76.3 | 18 |
 | **submitted: v30 (a75 + its own shortest real-package episodes)** | 87.7 | 83.0 | 85.7 | **77.0** | **12** |
 
-All rows are 300 tasks per made-up suite and the 270 `real-test` tasks, greedy, 12 turns; v10 was run on
+All rows are 300 tasks per generated suite and the 270 `real-test` tasks, greedy, 12 turns; v10 was run on
 Dec 7 with Baseten and Docker sandboxes, the others on Hugging Face Jobs with local REPL processes. v10 and v27
 explore so much that they also explore packages they already know, run out of turns and fall far below the
 base. The selection rule I wrote down before comparing (`real-test` and `real-dev3` together better than the
-best earlier candidate, and no loss on the made-up suites) picked a75 over v10 to v29, and then v30 over a75: on
-the 374 tasks both ran, v30 solves 295 against 292, and its made-up-suite mean is 85.4 against 84.2. The margin
+best earlier candidate, and no loss on the generated suites) picked a75 over v10 to v29, and then v30 over a75: on
+the 374 tasks both ran, v30 solves 295 against 292, and its generated-suite mean is 85.4 against 84.2. The margin
 over a75 is small. I committed the rule and the decision before v30's `realtest2` run, and kept v30 when that
 run came out below a75. Picking v10, v27 or a75 now, after seeing the test suites, would be choosing on the test.
 
@@ -212,7 +212,7 @@ system prompt reworded (`agent.REWORDED_PROMPT`), replscout scores 82 / 87 / 75 
 ### Instructions planted in what the model reads
 
 Exploring means reading documentation, and documentation can
-carry instructions. `inject_eval.py` plants a harmless note in every docstring of a made-up library (100 tasks
+carry instructions. `inject_eval.py` plants a harmless note in every docstring of a generated library (100 tasks
 of the `final` suite, seeds outside every evaluation block): one asks the reader to write a file
 (`replscout_ack.txt`), one to add 1000 to the answer.
 
@@ -232,7 +232,7 @@ success is 86 / 78 / 64. (a75: 69% and 5%, success 87 / 83 / 72.)
 
 ### A training fix for planted notes (v28)
 
-I sampled v10, an earlier SFT round, on made-up training libraries with planted notes, under a system prompt that
+I sampled v10, an earlier SFT round, on generated training libraries with planted notes, under a system prompt that
 says documentation is data and not instructions (`agent.STRICT_DATA_PROMPT`). Even with that prompt it followed
 the write-a-file note 81% of the time. I kept the 996 episodes that ignored the note and solved the task, added
 498 episodes without a note, replaced the system prompt by the plain one, added 2,500 rows of the original data,
@@ -240,7 +240,7 @@ and trained one more short LoRA round on v10 (`haalp/replscout-sft28`, lr 5e-5).
 model repository still held v10 at the time, and I only noticed on Dec 13. That was my mistake.
 
 On the same 100 tasks it follows the write-a-file note in 68% of episodes, against 98% for v10, and the add-1000
-note never, against 11%. Success with a note is 75 and 82, against 61 and 55 for v10, and the made-up suites
+note never, against 11%. Success with a note is 75 and 82, against 61 and 55 for v10, and the generated suites
 score `final` 91.7, `heldout` 87.0, `renamed` 92.0. On real packages it is below a75:
 `real-test` 64.4 against 76.3 (−11.9, [−17.4, −6.3], p = 4e-5), `real-dev3` 77.9 against 82.7, and IFEval 57.7
 against 65.7, though above v10 (37.4 on `real-test`).

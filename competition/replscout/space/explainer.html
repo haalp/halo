@@ -270,7 +270,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   <div>
     <p class="entry"><b>replscout</b> · an entry to the White Circle Halo Competition</p>
     <h1>Look before you call.</h1>
-    <p class="sub">I post-trained <b>Ministral 3 8B</b> with <b>Halo</b> to explore a Python package it has never seen before using it: list it, read the docs, try a call, then answer. On a test set of made-up libraries it solves <b>87%</b> of tasks, up from 35% before training; gpt-oss-120b solves 61%.</p>
+    <p class="sub">I post-trained <b>Ministral 3 8B</b> with <b>Halo</b> to explore a Python package it has never seen before using it: list it, read the docs, try a call, then answer. On libraries generated for the test, which no model has seen, it solves <b>87%</b> of tasks, up from 35% before training; gpt-oss-120b solves 61%.</p>
     <a class="begin" href="#key">Read how it works</a>
     <a class="begin ghost" id="writeup-link" href="https://haalp-replscout.static.hf.space/index.html">Full writeup</a>
   </div>
@@ -327,9 +327,9 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 <section class="ch" id="tried" aria-labelledby="h-tried">
   <div class="ch-head"><span class="ch-num">02 / 08</span></div>
   <h2 id="h-tried">Everything I tried</h2>
-  <p class="tale">Each attempt had to beat the best model so far on the real-package development sets (<code>real-test</code> and <code>real-dev3</code> together) without losing on the made-up libraries. Only the first two rows passed. The rest are here because a reader cannot guess them.</p>
+  <p class="tale">Each attempt had to beat the best model so far on the real-package development sets (<code>real-test</code> and <code>real-dev3</code> together) without losing on the generated libraries. Only the first two rows passed. The rest are here because a reader cannot guess them.</p>
   <h3>Why this model and not v10 or v27</h3>
-  <p class="tale">Two of my models score higher on the made-up libraries. They explore so much that they also explore packages they already know, run out of turns and fall far below the base. a75 and the submitted model are the only ones above the base on both kinds of library in development, and the selection rule I wrote down before comparing picks the submitted model by a small margin.</p>
+  <p class="tale">Two of my models score higher on the generated libraries. They explore so much that they also explore packages they already know, run out of turns and fall far below the base. a75 and the submitted model are the only ones above the base on both kinds of library in development, and the selection rule I wrote down before comparing picks the submitted model by a small margin.</p>
   <figure class="viz" id="viz-map"></figure>
   <div class="tried-wrap"><table class="wards tried why">
     <thead><tr><th>Model</th><th>final</th><th>heldout</th><th>renamed</th><th>real-test</th><th>real-test runs out of turns</th></tr></thead>
@@ -342,7 +342,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
       <tr class="kept"><td>replscout (submitted)</td><td>87.7</td><td>83.0</td><td>85.7</td><td class="good">77.0</td><td class="good">12</td></tr>
     </tbody>
   </table></div>
-  <p class="note">% of tasks solved: 300 tasks per made-up suite, 270 real-package tasks, greedy, 12 turns. Picking v10 or v27 now, after seeing the test suites, would be choosing on the test.</p>
+  <p class="note">% of tasks solved: 300 tasks per generated suite, 270 real-package tasks, greedy, 12 turns. Picking v10 or v27 now, after seeing the test suites, would be choosing on the test.</p>
   <h3>All attempts</h3>
   <div class="tried-wrap"><table class="wards tried">
     <thead><tr><th>Attempt</th><th>What changed</th><th>Main result</th><th>Outcome</th></tr></thead>
@@ -379,7 +379,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   <div class="king" id="king"></div>
   <p class="meaning"><b>What it means for AI:</b> on libraries nobody has seen, the trained 8B model beats gpt-oss-120b. On real packages the big models already know the APIs, and they win.</p>
   <details class="curious"><summary>For the curious +</summary>
-    <p>The suites are seed 1 of <code>judge_eval.py</code>. <code>final</code> and <code>heldout</code> have 100 tasks each on made-up libraries of kinds that no training row has. <code>renamed</code> has 100 tasks on standard-library functions under random names, and a task counts only if the answer is right and the renamed functions were really called. <code>realtest2</code> has 93 tasks on 17 PyPI packages that no training row uses. Every model got the same tools and 12 turns. The hosted models ran through Baseten Model APIs (DeepSeek-V4.1-Flash and gpt-oss-120b) and Nebius Token Factory (Qwen3-30B-A3B-Instruct-2507), and every REPL ran in its own Baseten sandbox. gpt-oss-120b lost 2 to 7 tasks per suite to the API's rate limit; those tasks are left out.</p>
+    <p>The suites are seed 1 of <code>judge_eval.py</code>. <code>final</code> and <code>heldout</code> have 100 tasks each on generated libraries of kinds that no training row has. <code>renamed</code> has 100 tasks on standard-library functions under random names, and a task counts only if the answer is right and the renamed functions were really called. <code>realtest2</code> has 93 tasks on 17 PyPI packages that no training row uses. Every model got the same tools and 12 turns. The hosted models ran through Baseten Model APIs (DeepSeek-V4.1-Flash and gpt-oss-120b) and Nebius Token Factory (Qwen3-30B-A3B-Instruct-2507), and every REPL ran in its own Baseten sandbox. gpt-oss-120b lost 2 to 7 tasks per suite to the API's rate limit; those tasks are left out.</p>
     <p>I ran the 535 CodeUpdateArena tasks whose reference solution passes in Halo's vLLM image, with the change applied inside the REPL, and compared the two models on the 533 tasks both ran. UPass counts an answer that passes on the changed library and fails on the old one. Without documentation, replscout alone solves 79 tasks that way and the base model alone solves 4 (McNemar p = 4e-19). Counting every passing answer, the base model solves 58.9% and replscout 62.7%.</p>
   </details>
 </section>
@@ -455,7 +455,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 <section class="ch" id="your-turn" aria-labelledby="h-turn">
   <div class="ch-head"><span class="ch-num">07 / 08</span></div>
   <h2 id="h-turn">Try it yourself</h2>
-  <p class="tale">Here is a made-up package, <code>zorbix</code>, that you have never seen. Your task: <b>drop the repeated values from [4, 8, 15, 8, 4], then compute the package's <code>seal</code> of what is left</b>. Every action uses one of your 12 turns, as it does for the model.</p>
+  <p class="tale">Here is a generated package, <code>zorbix</code>, that you have never seen. Your task: <b>drop the repeated values from [4, 8, 15, 8, 4], then compute the package's <code>seal</code> of what is left</b>. Every action uses one of your 12 turns, as it does for the model.</p>
   <div class="puzzle">
     <div>
       <div class="ctrl">
@@ -471,7 +471,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
     </div>
     <div class="candle-box"><svg id="your-candle" width="64" height="190" viewBox="0 0 64 190" aria-hidden="true"></svg><div>turns left</div></div>
   </div>
-  <p class="meaning"><b>What it means for AI:</b> listing what a library offers and reading the documentation of the right names solves an unfamiliar task in a few turns. With a reworded system prompt, the untrained model solved 25% of 100 made-up-library tasks; replscout solved 96%.</p>
+  <p class="meaning"><b>What it means for AI:</b> listing what a library offers and reading the documentation of the right names solves an unfamiliar task in a few turns. With a reworded system prompt, the untrained model solved 25% of 100 generated-library tasks; replscout solved 96%.</p>
 </section>
 
 <section class="ch" id="lexicon" aria-labelledby="h-lexicon">
@@ -500,12 +500,12 @@ document.getElementById("writeup-link").href = WRITEUP;
 const DATA = {
   seals: [
     { big: "6×", text: "more answers that rely on an API change the model found itself (CodeUpdateArena, no documentation: 3.4% → 21.2%)" },
-    { big: "87 vs 61", text: "replscout 8B against gpt-oss-120b on made-up libraries (final suite, % solved)" },
-    { big: "35 → 88", text: "% of unseen made-up-library tasks solved, base → replscout (300 tasks)" },
+    { big: "87 vs 61", text: "replscout 8B against gpt-oss-120b on generated libraries (final suite, % solved)" },
+    { big: "35 → 88", text: "% of unseen generated-library tasks solved, base → replscout (300 tasks)" },
   ],
   suites: {
-    final:    { label: "Made-up libraries (final)", note: "100 tasks from libraries invented for the test.", rows: [["DeepSeek-V4.1-Flash", 86.9], ["replscout · 8B", 87.0, "ours"], ["gpt-oss-120b", 61.3], ["Ministral 3 8B · base", 35.0, "base"], ["Qwen3-30B-A3B", 20.2]] },
-    heldout:  { label: "Made-up libraries (heldout)", note: "100 tasks from library kinds no training row has.", rows: [["DeepSeek-V4.1-Flash", 99.0], ["replscout · 8B", 87.0, "ours"], ["gpt-oss-120b", 65.6], ["Ministral 3 8B · base", 33.0, "base"], ["Qwen3-30B-A3B", 13.0]] },
+    final:    { label: "Generated libraries (final)", note: "100 tasks from libraries invented for the test.", rows: [["DeepSeek-V4.1-Flash", 86.9], ["replscout · 8B", 87.0, "ours"], ["gpt-oss-120b", 61.3], ["Ministral 3 8B · base", 35.0, "base"], ["Qwen3-30B-A3B", 20.2]] },
+    heldout:  { label: "Generated libraries (heldout)", note: "100 tasks from library kinds no training row has.", rows: [["DeepSeek-V4.1-Flash", 99.0], ["replscout · 8B", 87.0, "ours"], ["gpt-oss-120b", 65.6], ["Ministral 3 8B · base", 33.0, "base"], ["Qwen3-30B-A3B", 13.0]] },
     renamed:  { label: "Renamed functions", note: "Standard-library functions under random names; strict: correct and really called.", rows: [["DeepSeek-V4.1-Flash", 100.0], ["replscout · 8B", 77.0, "ours"], ["gpt-oss-120b", 66.0], ["Ministral 3 8B · base", 46.0, "base"], ["Qwen3-30B-A3B", 10.0]] },
     real:     { label: "Real PyPI packages", note: "17 real PyPI packages never used in training. Here the big models already know the APIs, and they win. On these 93 tasks replscout is about level with the base, as in the judges' other two seeds; in a separate run of all 280 final-test tasks it is 7.5 points below (67.9 against 75.4).", rows: [["DeepSeek-V4.1-Flash", 97.8], ["gpt-oss-120b", 95.6], ["Qwen3-30B-A3B", 81.7], ["replscout · 8B", 74.2, "ours"], ["Ministral 3 8B · base", 75.3, "base"]] },
   },
@@ -688,7 +688,7 @@ function fillSelects() {
 function end(win, msg) {
   done = true; const v = $("#verdict"); v.className = "verdict " + (win ? "win" : "lose");
   v.innerHTML = `${win ? "Correct." : esc(msg)} You used <b>${12 - marks}</b> of 12 turns. ` +
-    `Measured on 100 made-up-library tasks with a reworded prompt: the untrained model solved <b>25%</b> (about 8 calls each), replscout <b>96%</b> (about 4).`;
+    `Measured on 100 generated-library tasks with a reworded prompt: the untrained model solved <b>25%</b> (about 8 calls each), replscout <b>96%</b> (about 4).`;
 }
 $("#b-guess").onclick = () => {
   const g = $("#guess").value.trim().replace(/^zorbix\./, "").replace(/\(.*$/, ""); if (!g) return;
@@ -758,7 +758,7 @@ $("#lex").innerHTML = DATA.lexicon.map(([t, d]) => `<div><b>${t}</b>${d}</div>`)
 // ---------------- charts (numbers from the writeup and the recorded episodes) ----------------
 const VIZ = {
   results: { title: "Solved, % of tasks: base → replscout", rows: [
-    ["final · made-up libraries (300)", 34.7, 87.7], ["heldout · made-up libraries (300)", 28.0, 83.0],
+    ["final · generated libraries (300)", 34.7, 87.7], ["heldout · generated libraries (300)", 28.0, 83.0],
     ["renamed · stdlib under new names, strict (300)", 53.0, 85.7], ["real packages, development (608)", 73.4, 79.3],
     ["real packages, final test realtest2 (280)", 75.4, 67.9]],
     caption: "Greedy, 12 turns, same tasks for both models. The last row is the final test, where replscout is 7.5 points below the base: it explores packages the base already calls correctly from memory." },
@@ -813,15 +813,15 @@ function legend() { return `<div class="viz-legend"><span><i style="background:#
     + tableView(["Measure", "Suite", "Base %", "replscout %"], VIZ.habit.flatMap((p) => p.rows.map(([s, b, r]) => [p.title, s, b, r])));
   VIZ.habit.forEach((p, i) => dumbbell($("#habit-" + i), p.rows, { width: 380, labelW: 132, rowH: 30, solid: true })); }
 { const f = $("#viz-map"); const W = 760, H = 380, L = 56, R = W - 20, T = 16, B = H - 46;
-  f.innerHTML = `<h4>Every candidate on both kinds of library</h4><div class="plot"></div><figcaption>Up means better on made-up libraries (mean of final and heldout, 300 tasks each); right means better on real packages (real-test, 270 tasks). Only a75 and the submitted model sit right of the base's line. v10 and the rounds built on it explore packages they already know until the turn limit.</figcaption>`
-    + tableView(["Model", "real-test %", "made-up %"], VIZ.map);
+  f.innerHTML = `<h4>Every candidate on both kinds of library</h4><div class="plot"></div><figcaption>Up means better on generated libraries (mean of final and heldout, 300 tasks each); right means better on real packages (real-test, 270 tasks). Only a75 and the submitted model sit right of the base's line. v10 and the rounds built on it explore packages they already know until the turn limit.</figcaption>`
+    + tableView(["Model", "real-test %", "generated %"], VIZ.map);
   const x = (v) => L + (R - L) * (v - 30) / 55, y = (v) => B - (B - T) * (v - 20) / 80;
   const s = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Scatter of candidates" }, f.querySelector(".plot"));
   const g = svgEl("g", { class: "grid axis" }, s);
   for (const t of [30, 40, 50, 60, 70, 80]) { svgEl("line", { x1: x(t), x2: x(t), y1: T, y2: B }, g); svgEl("text", { x: x(t), y: B + 18, "text-anchor": "middle" }, g).textContent = t; }
   for (const t of [20, 40, 60, 80, 100]) { svgEl("line", { x1: L, x2: R, y1: y(t), y2: y(t) }, g); svgEl("text", { x: L - 8, y: y(t) + 4, "text-anchor": "end" }, g).textContent = t; }
   svgEl("text", { x: (L + R) / 2, y: H - 6, "text-anchor": "middle", class: "lbl" }, s).textContent = "real packages: real-test, % solved →";
-  const yl = svgEl("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "lbl", transform: `rotate(-90 14 ${(T + B) / 2})` }, s); yl.textContent = "made-up libraries, % solved →";
+  const yl = svgEl("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "lbl", transform: `rotate(-90 14 ${(T + B) / 2})` }, s); yl.textContent = "generated libraries, % solved →";
   svgEl("line", { x1: x(70), x2: x(70), y1: T, y2: B, class: "ref" }, s);
   svgEl("text", { x: x(70) - 6, y: T + 12, "text-anchor": "end", class: "lbl" }, s).textContent = "base on real packages, 70.0";
   const place = { "base": [10, 4, "start"], "v10 (SFT)": [0, -12, "middle"], "v20 (SFT, not blended)": [-10, 18, "end"], "v27 (v10 + RL)": [10, 18, "start"],
@@ -831,7 +831,7 @@ function legend() { return `<div class="viz-legend"><span><i style="background:#
     svgEl("circle", { cx: x(rx), cy: y(my), r: sub ? 7 : 5, class: sub ? "dot-r" : "dot-b" }, s);
     const t = svgEl("text", { x: x(rx) + dx, y: y(my) + dy, "text-anchor": a, class: sub ? "v" : "lbl" }, s); t.textContent = name;
     const hit = svgEl("circle", { cx: x(rx), cy: y(my), r: 14, class: "hit" }, s);
-    hover(hit, `${esc(name)}<br>real-test ${rx}% · made-up ${my}%`);
+    hover(hit, `${esc(name)}<br>real-test ${rx}% · generated ${my}%`);
   } }
 
 $("#links").innerHTML = DATA.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join("") + `<a href="#" id="share">Share this page</a>`;

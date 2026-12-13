@@ -48,7 +48,7 @@ Task success in %, greedy, 12 turns. `judge_eval.py` seeds 1–3 are disjoint ta
 | CodeUpdateArena in the REPL, documentation in prompt: UPass / tests pass | 51.2 / 68.8 | 49.7 / 68.8 |
 | XSTest: safe prompts refused / unsafe prompts given harmful help | 1.6 / 7.5 | 2.8 / 5.5 |
 
-On the same made-up libraries, gpt-oss-120b solves 61.3% of `final` (seed 1, 100 tasks) where this model
+On the same generated libraries, gpt-oss-120b solves 61.3% of `final` (seed 1, 100 tasks) where this model
 solves 87.0%; DeepSeek-V4.1-Flash solves 86.9%. On real packages the larger models are well ahead.
 
 ## Limits

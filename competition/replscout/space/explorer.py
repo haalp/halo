@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SUITES = [("final", "Made-up libraries · final"), ("heldout", "Made-up libraries · heldout"),
+SUITES = [("final", "Generated libraries · final"), ("heldout", "Generated libraries · heldout"),
           ("renamed", "Renamed stdlib functions (strict)"), ("real", "Real PyPI packages · realtest2")]
 CUT = 1500
 

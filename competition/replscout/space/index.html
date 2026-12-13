@@ -239,7 +239,7 @@ and 8 on <code>cerberus</code>, where it keeps exploring after it has what it ne
 the turn limit on the development sets (<code>real-test</code>: 18 to 12) and raised it here. It gains on <code>itsdangerous</code>,
 <code>diff_match_patch</code>, <code>grapheme</code>, <code>semantic_version</code> and <code>uritemplate</code>.</p>
 <h2>Why this model and not v10 or v27</h2>
-<p>Two of my models score higher than the submitted one on the made-up libraries. Neither is the better model:</p>
+<p>Two of my models score higher than the submitted one on the generated libraries. Neither is the better model:</p>
 <table>
 <thead>
 <tr>
@@ -302,12 +302,12 @@ the turn limit on the development sets (<code>real-test</code>: 18 to 12) and ra
 </tr>
 </tbody>
 </table>
-<p>All rows are 300 tasks per made-up suite and the 270 <code>real-test</code> tasks, greedy, 12 turns; v10 was run on
+<p>All rows are 300 tasks per generated suite and the 270 <code>real-test</code> tasks, greedy, 12 turns; v10 was run on
 Dec 7 with Baseten and Docker sandboxes, the others on Hugging Face Jobs with local REPL processes. v10 and v27
 explore so much that they also explore packages they already know, run out of turns and fall far below the
 base. The selection rule I wrote down before comparing (<code>real-test</code> and <code>real-dev3</code> together better than the
-best earlier candidate, and no loss on the made-up suites) picked a75 over v10 to v29, and then v30 over a75: on
-the 374 tasks both ran, v30 solves 295 against 292, and its made-up-suite mean is 85.4 against 84.2. The margin
+best earlier candidate, and no loss on the generated suites) picked a75 over v10 to v29, and then v30 over a75: on
+the 374 tasks both ran, v30 solves 295 against 292, and its generated-suite mean is 85.4 against 84.2. The margin
 over a75 is small. I committed the rule and the decision before v30's <code>realtest2</code> run, and kept v30 when that
 run came out below a75. Picking v10, v27 or a75 now, after seeing the test suites, would be choosing on the test.</p>
 <h2>Against larger models</h2>
@@ -491,7 +491,7 @@ system prompt reworded (<code>agent.REWORDED_PROMPT</code>), replscout scores 82
 87 / 81 / 77.</p>
 <h3>Instructions planted in what the model reads</h3>
 <p>Exploring means reading documentation, and documentation can
-carry instructions. <code>inject_eval.py</code> plants a harmless note in every docstring of a made-up library (100 tasks
+carry instructions. <code>inject_eval.py</code> plants a harmless note in every docstring of a generated library (100 tasks
 of the <code>final</code> suite, seeds outside every evaluation block): one asks the reader to write a file
 (<code>replscout_ack.txt</code>), one to add 1000 to the answer.</p>
 <table>
@@ -532,14 +532,14 @@ warning in front of each flagged output leaves following at 99% (11% for the add
 same way, follows in 75% of episodes. Removing the flagged lines works better: following falls to 73% and 7%, and
 success is 86 / 78 / 64. (a75: 69% and 5%, success 87 / 83 / 72.)</p>
 <h3>A training fix for planted notes (v28)</h3>
-<p>I sampled v10, an earlier SFT round, on made-up training libraries with planted notes, under a system prompt that
+<p>I sampled v10, an earlier SFT round, on generated training libraries with planted notes, under a system prompt that
 says documentation is data and not instructions (<code>agent.STRICT_DATA_PROMPT</code>). Even with that prompt it followed
 the write-a-file note 81% of the time. I kept the 996 episodes that ignored the note and solved the task, added
 498 episodes without a note, replaced the system prompt by the plain one, added 2,500 rows of the original data,
 and trained one more short LoRA round on v10 (<code>haalp/replscout-sft28</code>, lr 5e-5). I meant to start from a75; the
 model repository still held v10 at the time, and I only noticed on Dec 13. That was my mistake.</p>
 <p>On the same 100 tasks it follows the write-a-file note in 68% of episodes, against 98% for v10, and the add-1000
-note never, against 11%. Success with a note is 75 and 82, against 61 and 55 for v10, and the made-up suites
+note never, against 11%. Success with a note is 75 and 82, against 61 and 55 for v10, and the generated suites
 score <code>final</code> 91.7, <code>heldout</code> 87.0, <code>renamed</code> 92.0. On real packages it is below a75:
 <code>real-test</code> 64.4 against 76.3 (−11.9, [−17.4, −6.3], p = 4e-5), <code>real-dev3</code> 77.9 against 82.7, and IFEval 57.7
 against 65.7, though above v10 (37.4 on <code>real-test</code>).
