@@ -20,7 +20,7 @@ Ministral 3 8B Instruct in two stages. Stage 1: LoRA SFT on 16,170 REPL episodes
 then interpolated with the base: a75 = base + 0.75 × (fine-tuned − base). Stage 2: LoRA SFT from a75 on its own
 shortest successful episodes on real-package training tasks plus as many stage-1 rows (`haalp/replscout-sft30`),
 merged. The repository's history keeps a75 in its earlier commits. Code, recipe and evaluation:
-`competition/replscout/` in the team's public fork of Halo.
+[`competition/replscout/`](https://github.com/haalp/halo/tree/work/competition/replscout) in the team's public fork of Halo.
 
 ## Use
 

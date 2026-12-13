@@ -5,7 +5,7 @@
 **Model:** [haalp/replscout-ministral-3-8b](https://huggingface.co/haalp/replscout-ministral-3-8b) ·
 **Training data:** [haalp/replscout-sft20](https://huggingface.co/datasets/haalp/replscout-sft20) (stage 1),
 [haalp/replscout-sft30](https://huggingface.co/datasets/haalp/replscout-sft30) (stage 2) ·
-**Code:** `competition/replscout/` in the public fork
+**Code:** [github.com/haalp/halo, branch `work`, `competition/replscout/`](https://github.com/haalp/halo/tree/work/competition/replscout)
 
 ## What and why
 
