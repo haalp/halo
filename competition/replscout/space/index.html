@@ -544,5 +544,11 @@ python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Inst
   test (warn and redact).</li>
 </ul>
 </main>
+<script>
+// A private Space signs the page address; carry that signature to the other pages of the Space.
+(() => { if (!location.hostname.endsWith(".hf.space") || !location.search) return;
+  document.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href");
+    if (/^(\.\/)?[\w.-]+\.html$/.test(h)) a.setAttribute("href", h + location.search); }); })();
+</script>
 </body>
 </html>

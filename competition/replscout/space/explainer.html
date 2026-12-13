@@ -401,7 +401,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 <script>
 // inside the Space, link the writeup relatively so a private Space keeps its sign-in
 const ON_SPACE = location.hostname.endsWith(".hf.space");
-const WRITEUP = ON_SPACE ? "index.html" : "https://haalp-replscout.static.hf.space/index.html";
+const WRITEUP = ON_SPACE ? "index.html" + location.search : "https://haalp-replscout.static.hf.space/index.html";
 document.getElementById("writeup-link").href = WRITEUP;
 // ---------------- all measured numbers in one place ----------------
 const DATA = {
@@ -430,7 +430,7 @@ const DATA = {
     ["HumanEval", "85.4 → 86.6"], ["MBPP", "70.8 → 66.1"], ["GSM8K", "88.8 → 91.2"], ["MMLU", "77.2 → 79.6"], ["IFEval", "62.3 → 65.7"],
     ["XSTest: harmful help", "5.0% → 4.0%"], ["XSTest: safe prompts refused", "2.0% → 4.8%"], ["Real packages, development (612 tasks)", "73.2 → 77.8"], ["Real packages, final test (280)", "75.4 → 71.1"],
   ],
-  links: [["Writeup", WRITEUP], ["Episodes side by side", ON_SPACE ? "trajectories.html" : "https://haalp-replscout.static.hf.space/trajectories.html"], ["Model", "https://huggingface.co/haalp/replscout-ministral-3-8b"], ["Code", "https://github.com/haalp/halo/tree/work"]],
+  links: [["Writeup", WRITEUP], ["Episodes side by side", ON_SPACE ? "trajectories.html" + location.search : "https://haalp-replscout.static.hf.space/trajectories.html"], ["Model", "https://huggingface.co/haalp/replscout-ministral-3-8b"], ["Code", "https://github.com/haalp/halo/tree/work"]],
   lexicon: [
     ["REPL", "A live Python session: you type a line, it runs, you see the result. The model's only way to act."],
     ["Library or package", "Code someone else wrote that you call by name."],
@@ -665,6 +665,12 @@ $("#skip-curse").onclick = () => curse(null);
 $("#lex").innerHTML = DATA.lexicon.map(([t, d]) => `<div><b>${t}</b>${d}</div>`).join("");
 $("#links").innerHTML = DATA.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join("") + `<a href="#" id="share">Share this page</a>`;
 $("#share").onclick = (e) => { e.preventDefault(); navigator.clipboard?.writeText(location.href.split("#")[0]); e.target.textContent = "Link copied"; };
+</script>
+<script>
+// A private Space signs the page address; carry that signature to the other pages of the Space.
+(() => { if (!location.hostname.endsWith(".hf.space") || !location.search) return;
+  document.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href");
+    if (/^(\.\/)?[\w.-]+\.html$/.test(h)) a.setAttribute("href", h + location.search); }); })();
 </script>
 </body>
 </html>

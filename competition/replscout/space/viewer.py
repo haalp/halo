@@ -33,6 +33,13 @@ nav button.on { background: var(--fg); color: var(--bg); }
 .say { white-space: pre-wrap; } pre { background: var(--code); padding: 8px 10px; border-radius: 6px; overflow-x: auto; margin: 6px 0; font-size: .85rem; }
 .out { color: var(--muted); max-height: 220px; overflow: auto; }
 """
+KEEP = r"""<script>
+// A private Space signs the page address; carry that signature to the other pages of the Space.
+(() => { if (!location.hostname.endsWith(".hf.space") || !location.search) return;
+  document.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href");
+    if (/^(\.\/)?[\w.-]+\.html$/.test(h)) a.setAttribute("href", h + location.search); }); })();
+</script>
+"""
 SCRIPT = """
 const pairs = JSON.parse(document.getElementById('data').textContent);
 const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -91,7 +98,8 @@ def main() -> None:
         "<h1>Episodes side by side</h1><p class=\"muted\">The base model and replscout on the same task, with the same REPL "
         "and the same tools, greedy decoding. Every python call and every REPL answer is shown. "
         "<a href=\"./index.html\">Back to the writeup</a></p><nav></nav><div id=\"view\"></div>"
-        f"<script type=\"application/json\" id=\"data\">{data}</script><script>{SCRIPT}</script></main></body></html>\n")
+        f"<script type=\"application/json\" id=\"data\">{data}</script><script>{SCRIPT}</script></main>"
+        + KEEP + "</body></html>\n")
     print(args.out, len(pairs), "pairs")
 
 
