@@ -96,7 +96,7 @@ def main() -> None:
         f"<title>replscout: episodes side by side</title><link href=\"https://fonts.googleapis.com/css2?family=Geist:wght@400;600;800&family=Geist+Mono:wght@400;600&display=swap\" rel=\"stylesheet\"><style>{STYLE}</style></head><body><main>"
         "<h1>Episodes side by side</h1><p class=\"muted\">The base model and replscout (the submitted model) on the same task, with the same REPL "
         "and the same tools, greedy decoding. Every python call and every REPL answer is shown. "
-        "<a href=\"./explainer.html\">Back to the overview</a> · <a href=\"./index.html\">Writeup</a></p><nav></nav><div id=\"view\"></div>"
+        "<a href=\"./explainer.html\">Back to the overview</a> · <a href=\"./index.html\">Writeup</a> · <a href=\"./episodes.html\">All 393 episodes</a></p><nav></nav><div id=\"view\"></div>"
         f"<script type=\"application/json\" id=\"data\">{data}</script><script>{SCRIPT}</script></main>"
         + KEEP + "</body></html>\n")
     print(args.out, len(pairs), "pairs")
