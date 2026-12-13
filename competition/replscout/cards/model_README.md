@@ -12,7 +12,8 @@ datasets:
 
 # replscout-ministral-3-8b
 
-Made for the **White Circle Halo Competition** (track `ft-mistral`). Post-trained with
+Made for the **White Circle Halo Competition** (track `ft-mistral`). Writeup and explainer:
+[huggingface.co/spaces/haalp/replscout](https://huggingface.co/spaces/haalp/replscout). Post-trained with
 [Halo](https://github.com/whitecircle/halo) to explore an unfamiliar Python library in a REPL before using it.
 
 Ministral 3 8B Instruct, LoRA SFT on 16,170 REPL episodes (`haalp/replscout-sft20`), merged, then interpolated

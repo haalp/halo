@@ -10,7 +10,8 @@ tags:
 
 # replscout-sft20
 
-Made for the **White Circle Halo Competition** (track `ft-mistral`). The training set of
+Made for the **White Circle Halo Competition** (track `ft-mistral`). Writeup and explainer:
+[huggingface.co/spaces/haalp/replscout](https://huggingface.co/spaces/haalp/replscout). The training set of
 [haalp/replscout-ministral-3-8b](https://huggingface.co/haalp/replscout-ministral-3-8b).
 
 16,170 chat rows with tool calls (`messages`, `tools`), one per solved REPL episode. Tools: `python` (a
