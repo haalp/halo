@@ -8,7 +8,7 @@
 <meta name="description" content="How we taught an 8B model to read the manual before it acts. A White Circle Halo Competition project.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English+SC&family=JetBrains+Mono:wght@400;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:wght@600;700&family=IM+Fell+English+SC&family=JetBrains+Mono:wght@400;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 <style>
 :root {
   --parch: #f3e9d2; --parch2: #e9dbb8; --ink: #2b2118; --muted: #6b5a45; --gold: #c9a227; --gold2: #a9831a;
@@ -28,6 +28,17 @@ button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
 
+/* competition band */
+.wc { background: #0d0d0f; color: #f2f2f2; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; position: relative; z-index: 2; }
+.wc .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: center; padding: 10px 22px; }
+.wc .mark { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .02em; }
+.wc .mark i { width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; display: inline-block; }
+.wc .pill { border: 1px solid #555; border-radius: 999px; padding: 2px 10px; color: #ddd; }
+.wc a { color: #fff; }
+.entry { display: inline-flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0 4px; }
+.entry span { font: 600 15px system-ui, sans-serif; padding: 5px 12px; border-radius: 999px; background: #0d0d0f; color: #f3e9d2; }
+.entry span.g { background: var(--gold); color: var(--ink); }
+
 /* navigation */
 nav.chapters { position: sticky; top: 0; z-index: 20; background: rgba(243,233,210,.93); backdrop-filter: blur(6px); border-bottom: 1px solid #d8c69c; }
 nav.chapters ol { list-style: none; display: flex; gap: 4px; margin: 0 auto; padding: 8px 16px; max-width: 1040px; overflow-x: auto; }
@@ -38,7 +49,7 @@ nav.chapters a.on { background: var(--ink); color: var(--parch); }
 /* hero */
 .hero { text-align: center; padding: 70px 0 40px; }
 .eyebrow { font: 17px "IM Fell English SC", serif; letter-spacing: .08em; color: var(--muted); }
-h1 { font: 400 clamp(52px, 10vw, 112px)/1.02 "UnifrakturMaguntia", serif; margin: 14px 0 10px; color: var(--ink); text-shadow: 0 2px 0 rgba(201,162,39,.25); }
+h1 { font: 700 clamp(50px, 9vw, 104px)/1.02 "Cormorant Garamond", "EB Garamond", serif; letter-spacing: -.01em; margin: 14px 0 10px; color: var(--ink); text-shadow: 0 2px 0 rgba(201,162,39,.25); }
 .sub { font-size: clamp(20px, 2.6vw, 26px); font-style: italic; color: var(--muted); max-width: 720px; margin: 0 auto 26px; }
 .hero-art { display: flex; justify-content: center; align-items: flex-end; gap: 28px; margin: 18px 0 26px; }
 .seals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 900px; margin: 24px auto 0; }
@@ -51,7 +62,7 @@ h1 { font: 400 clamp(52px, 10vw, 112px)/1.02 "UnifrakturMaguntia", serif; margin
 section.ch { padding: 70px 0 30px; border-top: 1px solid #d8c69c; }
 .ch-head { display: flex; align-items: baseline; gap: 16px; }
 .ch-num { font: 26px "IM Fell English SC", serif; color: var(--gold2); }
-h2 { font: 400 clamp(38px, 6vw, 60px)/1.1 "UnifrakturMaguntia", serif; margin: 0; }
+h2 { font: 700 clamp(36px, 5.5vw, 56px)/1.1 "Cormorant Garamond", "EB Garamond", serif; margin: 0; }
 .tale { max-width: 760px; font-size: 21px; }
 .tale::first-letter { float: left; font: 400 84px/.8 "UnifrakturMaguntia", serif; color: var(--ox); padding: 8px 10px 0 0;
   text-shadow: 2px 2px 0 var(--gold); }
@@ -143,7 +154,7 @@ table.wards { width: 100%; border-collapse: collapse; margin: 12px 0; font: 16px
 .lex b { display: block; font: 20px "IM Fell English SC", serif; margin-bottom: 2px; color: var(--ox); }
 
 footer { border-top: 1px solid #d8c69c; padding: 46px 0 70px; margin-top: 50px; text-align: center; }
-.colophon { font: 30px "UnifrakturMaguntia", serif; margin: 0 0 12px; }
+.colophon { font: italic 600 30px "Cormorant Garamond", serif; margin: 0 0 12px; }
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px 0; }
 .links a { padding: 8px 16px; border: 2px solid var(--ink); border-radius: 999px; text-decoration: none; color: var(--ink); font: 17px "IM Fell English SC", serif; }
 .fine { font: 14px/1.6 system-ui, sans-serif; color: var(--muted); max-width: 760px; margin: 10px auto; }
@@ -169,13 +180,15 @@ footer { border-top: 1px solid #d8c69c; padding: 46px 0 70px; margin-top: 50px; 
 </head>
 <body>
 
+<div class="wc" role="note"><div class="wrap"><span class="mark"><i aria-hidden="true"></i>White Circle · Halo Competition</span><span class="pill">post-training track · ft-mistral</span><span class="pill">model: Ministral 3 8B</span><span class="pill">trained with Halo</span><span>by @haalp</span></div></div>
 <nav class="chapters" aria-label="Chapters">
   <ol id="navlist"></ol>
   <div class="progress" id="progress"></div>
 </nav>
 
 <header class="hero wrap">
-  <div class="eyebrow">A tale of replscout · White Circle Halo Competition · ft-mistral</div>
+  <div class="entry"><span>An entry to the White Circle Halo Competition</span><span class="g">replscout · ft-mistral</span></div>
+  <div class="eyebrow">a tale in six chapters</div>
   <h1>The Unread Grimoire</h1>
   <p class="sub">How we taught an 8B model to read the manual before it acts.</p>
   <div class="hero-art" aria-hidden="true">
@@ -314,7 +327,7 @@ footer { border-top: 1px solid #d8c69c; padding: 46px 0 70px; margin-top: 50px; 
 <footer class="wrap">
   <p class="colophon">Here ends the tale. Here begins the evidence.</p>
   <div class="links" id="links"></div>
-  <p class="fine">Built for the White Circle Halo Competition (track ft-mistral) by @haalp. Trained with Halo. Platforms: Hugging Face Jobs (training, evaluation), Baseten (sandboxes, model APIs), Nebius Token Factory, Modal, White Circle, Lovable.</p>
+  <p class="fine"><b>An entry to the White Circle Halo Competition</b>, post-training track ft-mistral, by @haalp. Trained with Halo. Platforms: Hugging Face Jobs (training, evaluation), Baseten (sandboxes, model APIs), Nebius Token Factory, Modal, White Circle, Lovable.</p>
   <p class="fine">The scenes and the game are simulations made to explain the method. Every number in a chart or a card is measured; the writeup gives how. The Chronicle is copied from a recorded episode.</p>
 </footer>
 
