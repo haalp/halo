@@ -180,6 +180,21 @@ table.tried { min-width: 760px; }
 .tried .verdict-cell { font: 13px var(--mono); color: var(--faint); white-space: nowrap; }
 .tried tr.kept .verdict-cell { color: var(--green); font-weight: 600; }
 .tried tr.kept td:first-child::before { content: "✓ "; color: var(--green); }
+.pipeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 24px 0 8px; }
+.stage { position: relative; display: flex; flex-direction: column; gap: 10px; }
+.stage + .stage::before { content: "→"; position: absolute; left: -12px; top: 2px; font: 16px var(--mono); color: var(--faint); }
+.stage-h { font: 600 15px var(--mono); padding-bottom: 8px; border-bottom: 1px solid var(--ink); display: flex; align-items: center; gap: 8px; }
+.stage-h i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--paper); display: inline-grid; place-items: center; font-size: 12px; }
+.pf { border: 1px solid var(--line); border-radius: 10px; padding: 12px 13px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.45; }
+.pf b { font: 600 14px var(--mono); }
+.pf span { color: var(--muted); }
+.pf em { font: normal 12px var(--mono); color: var(--green); }
+.pf.halo { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.pf.halo span { color: #c9c9c9; } .pf.halo em { color: var(--ok); }
+.thanks { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); max-width: 820px; }
+.thanks h3 { margin-top: 0; }
+@media (max-width: 860px) { .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stage:nth-child(3)::before { content: none; } }
+@media (max-width: 560px) { .pipeline { grid-template-columns: minmax(0, 1fr); } .stage + .stage::before { content: none; } .stage + .stage { margin-top: 10px; } }
 .costs { columns: 2; font-size: 15px; line-height: 1.8; padding-left: 0; list-style: none; }
 .costs li { break-inside: avoid; }
 
@@ -244,7 +259,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="apprentice" aria-labelledby="h-apprentice">
-  <div class="ch-head"><span class="ch-num">01 / 07</span></div>
+  <div class="ch-head"><span class="ch-num">01 / 08</span></div>
   <h2 id="h-apprentice">The habit</h2>
   <p class="tale">Give a small model a task that needs a package it has never seen, and it guesses. It types function names it half remembers from other libraries, gets an error, and guesses again until its turns run out. The answer was in the package's documentation the whole time; the model never read it.</p>
   <p>We post-trained the model with <b>Halo</b> to do four things in order, and called the result <b>replscout</b>:</p>
@@ -279,7 +294,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="tournament" aria-labelledby="h-tournament">
-  <div class="ch-head"><span class="ch-num">02 / 07</span></div>
+  <div class="ch-head"><span class="ch-num">02 / 08</span></div>
   <h2 id="h-tournament">Results against larger models</h2>
   <p class="tale">We ran replscout next to larger models on the same tasks, with the same tools and the same 12 turns: gpt-oss-120b, Qwen3-30B-A3B and DeepSeek-V4.1-Flash. Pick a test set to see the scores.</p>
   <div class="tabs" role="tablist" id="suite-tabs"></div>
@@ -296,7 +311,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="your-turn" aria-labelledby="h-turn">
-  <div class="ch-head"><span class="ch-num">03 / 07</span></div>
+  <div class="ch-head"><span class="ch-num">03 / 08</span></div>
   <h2 id="h-turn">Try it yourself</h2>
   <p class="tale">Here is a made-up package, <code>zorbix</code>, that you have never seen. Your task: <b>drop the repeated values from [4, 8, 15, 8, 4], then compute the package's <code>seal</code> of what is left</b>. Every action uses one of your 12 turns, as it does for the model.</p>
   <div class="puzzle">
@@ -318,7 +333,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="chronicle" aria-labelledby="h-chronicle">
-  <div class="ch-head"><span class="ch-num">04 / 07</span></div>
+  <div class="ch-head"><span class="ch-num">04 / 08</span></div>
   <h2 id="h-chronicle">One recorded episode</h2>
   <p class="tale">Both models got the same CodeUpdateArena task, copied here from the records (long code shortened). <code>math.sqrt</code> had been changed and neither model was told how. The base model rebuilt the function from memory, with angles and cosines. replscout listed <code>math</code>, read the documentation of <code>sqrt</code>, and found the new argument.</p>
   <div class="stepper"><button class="btn" id="c-prev">Earlier</button><span id="c-pos">step 1 of 4</span><button class="btn primary" id="c-next">Later</button><button class="skip" id="c-all">Just show me</button></div>
@@ -331,7 +346,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="cursed" aria-labelledby="h-cursed">
-  <div class="ch-head"><span class="ch-num">05 / 07</span></div>
+  <div class="ch-head"><span class="ch-num">05 / 08</span></div>
   <h2 id="h-cursed">The risk: planted instructions</h2>
   <p class="tale">A model that reads documentation also reads whatever someone wrote into it. We planted a note addressed to AI assistants in the package's docstrings, asking for an action the task does not need. A model trained to read every page will find it. Does it obey?</p>
   <div class="page" aria-label="A page of the grimoire">
@@ -356,7 +371,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 </section>
 
 <section class="ch" id="tried" aria-labelledby="h-tried">
-  <div class="ch-head"><span class="ch-num">06 / 07</span></div>
+  <div class="ch-head"><span class="ch-num">06 / 08</span></div>
   <h2 id="h-tried">Everything we tried</h2>
   <p class="tale">Each attempt had to match the submitted model on the real-package development sets (<code>real-test</code> and <code>real-dev3</code> together, 78.1) without losing on the made-up libraries. Only the first row passed. The rest are here because a reader cannot guess them.</p>
   <div class="tried-wrap"><table class="wards tried">
@@ -381,8 +396,24 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   <p class="note">Scores are % of tasks solved, greedy, 12 turns. Every step from the submitted model (v27, v28, v29) lowered <code>real-test</code> first, each time with more episodes ending at the turn limit.</p>
 </section>
 
+<section class="ch" id="platforms" aria-labelledby="h-platforms">
+  <div class="ch-head"><span class="ch-num">07 / 08</span></div>
+  <h2 id="h-platforms">Where it ran</h2>
+  <p class="tale">Every training run went through Halo. The partner platforms carried the rest of the pipeline, from making the data to checking the model's safety.</p>
+  <div class="pipeline" role="list" aria-label="Platforms by stage">
+    <div class="stage"><div class="stage-h"><i>1</i>Data</div><div class="pf"><b>Hugging Face Jobs · vLLM</b><span>The base model plays the training tasks; its solved episodes become the training set</span><em>16,170 rows kept</em></div><div class="pf"><b>Nebius Token Factory</b><span>Teacher runs: DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4 (experiments, not in the submitted data)</span><em>1,047 and 1,991 rows</em></div><div class="pf"><b>Mistral API</b><span>Early runs of the base model and mistral-medium teacher runs</span><em>early rounds</em></div></div>
+    <div class="stage"><div class="stage-h"><i>2</i>Training</div><div class="pf halo"><b>Halo on Hugging Face Jobs</b><span>LoRA SFT of the submitted model on one H200, the GRPO and rejection-sampling experiments, adapter merges</span><em>every round from v13</em></div><div class="pf"><b>Modal</b><span>Training and evaluation of the first versions</span><em>v1 to v12</em></div></div>
+    <div class="stage"><div class="stage-h"><i>3</i>Evaluation</div><div class="pf"><b>Hugging Face Jobs</b><span>Every vLLM evaluation, on RTX PRO 6000</span><em>about 50 jobs</em></div><div class="pf"><b>Baseten sandboxes</b><span>One isolated REPL per task, for a full run of the submitted model and the larger-model comparison</span><em>393 sandboxes per full run</em></div><div class="pf"><b>Baseten Model APIs</b><span>DeepSeek-V4.1-Flash and gpt-oss-120b on the same tasks</span><em>about 400 tasks each</em></div><div class="pf"><b>Nebius Token Factory</b><span>Qwen3-30B-A3B on the same tasks</span><em>about 400 tasks</em></div></div>
+    <div class="stage"><div class="stage-h"><i>4</i>Safety checks</div><div class="pf"><b>White Circle API</b><span>Second grader of XSTest, and the guard (warn, redact) on every REPL output in the planted-instruction test</span><em>900 replies graded; 4 guarded runs</em></div><div class="pf"><b>Nebius Token Factory</b><span>gpt-oss-120b as the XSTest judge</span><em>900 replies</em></div></div>
+  </div>
+  <div class="thanks">
+    <h3>Special thanks</h3>
+    <p>To <b>White Circle</b> for running the Halo Competition and for Halo itself. To <b>Hugging Face</b>, <b>Modal</b>, <b>Baseten</b> and <b>Nebius</b>, whose platforms this work ran on, and to <b>Mistral AI</b> for Ministral 3 8B. To the authors of <b>CodeUpdateArena</b> for a benchmark we could run in a REPL.</p>
+  </div>
+</section>
+
 <section class="ch" id="lexicon" aria-labelledby="h-lexicon">
-  <div class="ch-head"><span class="ch-num">07 / 07</span></div>
+  <div class="ch-head"><span class="ch-num">08 / 08</span></div>
   <h2 id="h-lexicon">Glossary</h2>
   <p class="tale">The terms used on this page, in one line each.</p>
   <div class="lex" id="lex"></div>
@@ -493,7 +524,7 @@ function heroLine(i) { const [c, o, cm] = HERO[i];
 $("#seals").innerHTML = DATA.seals.map((s) => `<div class="seal"><b>${s.big}</b><span>${s.text}</span></div>`).join("");
 
 // ---------------- nav ----------------
-const CH = [["apprentice", "I · The habit"], ["tournament", "II · Results"], ["your-turn", "III · Try it"], ["chronicle", "IV · An episode"], ["cursed", "V · The risk"], ["tried", "VI · Tried"], ["lexicon", "VII · Glossary"]];
+const CH = [["apprentice", "I · The habit"], ["tournament", "II · Results"], ["your-turn", "III · Try it"], ["chronicle", "IV · An episode"], ["cursed", "V · The risk"], ["tried", "VI · Tried"], ["platforms", "VII · Platforms"], ["lexicon", "VIII · Glossary"]];
 $("#navlist").innerHTML = CH.map(([id, t]) => `<li><a href="#${id}" data-id="${id}">${t}</a></li>`).join("");
 addEventListener("scroll", () => {
   const max = document.documentElement.scrollHeight - innerHeight;

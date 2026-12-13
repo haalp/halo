@@ -292,3 +292,7 @@ python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Inst
   XSTest replies.
 - **White Circle API**: inline policies as the second XSTest grader and as the guard in the planted-instruction
   test (warn and redact).
+
+Thanks to White Circle for running the Halo Competition and for Halo; to Hugging Face, Modal, Baseten and
+Nebius, whose platforms this work ran on; to Mistral AI for Ministral 3 8B; and to the authors of
+CodeUpdateArena for a benchmark we could run in a REPL.
