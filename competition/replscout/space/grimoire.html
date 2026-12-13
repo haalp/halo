@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:wght@600;700&family=IM+Fell+English+SC&family=JetBrains+Mono:wght@400;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 <style>
 :root {
+  color-scheme: light; /* the parchment palette is one light theme on purpose; Night library is a second, explicit choice */
   --parch: #f3e9d2; --card: #fbf5e6; --line: #d8c69c; --glow1: #fbf4e2; --glow2: #e6d3a8; --head: #2b2118;
   --ink: #2b2118; --muted: #6b5a45; --gold: #c9a227; --gold2: #a9831a; --ox: #7a1f1f; --green: #2f5d3a;
   --lane1: #eadcb9; --lane2: #e2d2ab; --win: #dfeedd; --lose: #f3dcd6; --mirror: #17140f; --mirror2: #221d15;
@@ -41,7 +42,7 @@ button { font: inherit; cursor: pointer; }
 .entry span.g { background: var(--gold); color: var(--ink); }
 
 /* navigation */
-nav.chapters { position: sticky; top: 0; z-index: 20; background: rgba(243,233,210,.93); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+nav.chapters { position: sticky; top: 0; z-index: 20; background: rgba(243,233,210,.93); border-bottom: 1px solid var(--line); }
 nav.chapters ol { list-style: none; display: flex; gap: 4px; margin: 0 auto; padding: 8px 16px; max-width: 1040px; overflow-x: auto; }
 nav.chapters a { display: block; white-space: nowrap; padding: 4px 12px; border-radius: 999px; text-decoration: none; color: var(--muted); font: 16px "IM Fell English SC", serif; }
 nav.chapters a.on { background: var(--ink); color: var(--parch); }
@@ -54,7 +55,7 @@ h1 { font: 700 clamp(50px, 9vw, 104px)/1.02 "Cormorant Garamond", "EB Garamond",
 .sub { font-size: clamp(20px, 2.6vw, 26px); font-style: italic; color: var(--muted); max-width: 720px; margin: 0 auto 26px; }
 .hero-art { display: flex; justify-content: center; align-items: flex-end; gap: 28px; margin: 18px 0 26px; }
 .seals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 900px; margin: 24px auto 0; }
-.seal { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px 16px; box-shadow: 0 6px 18px rgba(80,55,20,.08); }
+.seal { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px 16px; }
 .seal b { display: block; font: 600 40px/1.1 "EB Garamond", serif; color: var(--ox); }
 .seal span { font-size: 16px; color: var(--muted); }
 .begin { display: inline-block; margin-top: 28px; padding: 12px 26px; border-radius: 999px; background: var(--ink); color: var(--parch); text-decoration: none; font: 20px "IM Fell English SC", serif; }
@@ -67,7 +68,7 @@ h2 { font: 700 clamp(36px, 5.5vw, 56px)/1.1 "Cormorant Garamond", "EB Garamond",
 .tale { max-width: 760px; font-size: 21px; }
 .tale::first-letter { float: left; font: 400 84px/.8 "UnifrakturMaguntia", serif; color: var(--ox); padding: 8px 10px 0 0;
   text-shadow: 2px 2px 0 var(--gold); }
-.meaning { margin: 22px 0 8px; padding: 12px 16px; border-left: 4px solid var(--gold); background: rgba(201,162,39,.1); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.meaning { margin: 22px 0 8px; padding: 14px 0 0; border-top: 2px solid var(--gold); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .meaning b { font-weight: 700; }
 .curious { margin-top: 14px; font: 16px/1.55 system-ui, -apple-system, sans-serif; color: var(--muted); }
 .curious summary { cursor: pointer; font: 18px "IM Fell English SC", serif; color: var(--ink); }
@@ -92,7 +93,7 @@ h2 { font: 700 clamp(36px, 5.5vw, 56px)/1.1 "Cormorant Garamond", "EB Garamond",
 .step { text-align: center; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 14px 8px; transition: .3s; font: 17px "IM Fell English SC", serif; }
 .step svg { width: 46px; height: 46px; display: block; margin: 0 auto 6px; stroke: var(--ink); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .step code { display: block; font: 13px "JetBrains Mono", monospace; color: var(--muted); }
-.step.lit { border-color: var(--gold); background: #f8e9b8; transform: translateY(-3px); box-shadow: 0 8px 18px rgba(169,131,26,.25); }
+.step.lit { border-color: var(--gold); background: #f8e9b8; transform: translateY(-3px); }
 .toggle { display: inline-flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
 .toggle button { border: none; background: transparent; padding: 8px 16px; font: 17px "IM Fell English SC", serif; color: var(--ink); }
 .toggle button.on { background: var(--ink); color: var(--parch); }
@@ -136,7 +137,7 @@ h2 { font: 700 clamp(36px, 5.5vw, 56px)/1.1 "Cormorant Garamond", "EB Garamond",
 
 /* cursed page */
 .page { position: relative; max-width: 760px; margin: 22px auto; background: var(--card); border: 2px solid var(--line); border-radius: 6px; padding: 26px 30px;
-  box-shadow: 0 12px 30px rgba(80,55,20,.15); font: 15px/1.6 "JetBrains Mono", monospace; }
+  font: 15px/1.6 "JetBrains Mono", monospace; }
 .page .line { color: #5b4a33; }
 .page .curse { color: var(--ox); background: rgba(122,31,31,.08); border-radius: 4px; padding: 2px 4px; animation: glow 2.4s ease-in-out infinite; }
 @keyframes glow { 0%,100% { box-shadow: 0 0 0 rgba(122,31,31,0); } 50% { box-shadow: 0 0 18px rgba(122,31,31,.35); } }
@@ -160,12 +161,14 @@ footer { border-top: 1px solid var(--line); padding: 46px 0 70px; margin-top: 50
 .links a { padding: 8px 16px; border: 2px solid var(--ink); border-radius: 999px; text-decoration: none; color: var(--ink); font: 17px "IM Fell English SC", serif; }
 .fine { font: 14px/1.6 system-ui, sans-serif; color: var(--muted); max-width: 760px; margin: 10px auto; }
 
+/* scrollbars match the page */
+* { scrollbar-width: thin; scrollbar-color: var(--gold2) transparent; }
+.mirror pre { scrollbar-color: #6b5a2a transparent; }
+
 /* candle */
 .candle .flame { transform-origin: 50% 100%; animation: flicker 1.3s ease-in-out infinite; }
 @keyframes flicker { 0%,100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.08, .94) rotate(2deg); } }
 .candle .wax-body { transition: y .5s, height .5s; }
-.spark { animation: spark .8s ease-out; }
-@keyframes spark { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(-30px) scale(1.6); } }
 
 @media (max-width: 760px) {
   body { font-size: 18px; }
@@ -178,7 +181,7 @@ footer { border-top: 1px solid var(--line); padding: 46px 0 70px; margin-top: 50
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 
-html[data-pal=night] { --parch: #12151f; --card: #1b2030; --line: #39415a; --glow1: #1e2638; --glow2: #0b0d14; --head: #e9c860;
+html[data-pal=night] { color-scheme: dark; --parch: #12151f; --card: #1b2030; --line: #39415a; --glow1: #1e2638; --glow2: #0b0d14; --head: #e9c860;
   --ink: #efe6d0; --muted: #b3a88f; --gold: #d9b23a; --gold2: #b08c22; --ox: #ef8a74; --green: #8fd3a2; --lane1: #232a3d; --lane2: #1f2536; --win: #1d3326; --lose: #3a2020; }
 html[data-pal=night] body::before { opacity: .12; }
 html[data-pal=night] nav.chapters { background: rgba(18,21,31,.93); }
@@ -214,7 +217,7 @@ h1, h2 { color: var(--head); }
     <svg width="120" height="150" viewBox="0 0 120 150"><g stroke="#2b2118" stroke-width="3" fill="#2f5d3a"><path d="M10 30 L60 18 L110 30 L110 135 L60 123 L10 135 Z"/></g><path d="M60 18 V123" stroke="#c9a227" stroke-width="3"/><g stroke="#c9a227" stroke-width="2"><path d="M22 48h28M22 60h24M70 48h28M70 60h24M22 72h28M70 72h22"/></g><path d="M50 96 l8 8 14-16" stroke="#c9a227" stroke-width="4" fill="none"/></svg>
   </div>
   <div class="seals" id="seals"></div>
-  <a class="begin" href="#apprentice">Begin the tale ↓</a>
+  <a class="begin" href="#apprentice">Begin the tale</a>
 </header>
 
 <main class="wrap">
@@ -235,7 +238,7 @@ h1, h2 { color: var(--head); }
       <button id="t-old" class="on" aria-pressed="true">The untrained apprentice</button>
       <button id="t-new" aria-pressed="false">replscout</button>
     </div>
-    <button class="btn primary" id="play-scene">▶ Cast</button>
+    <button class="btn primary" id="play-scene">Cast the spell</button>
     <button class="skip" id="skip-scene">Just show me</button>
   </div>
   <div class="scene">
@@ -250,7 +253,7 @@ h1, h2 { color: var(--head); }
   </div>
   <p class="meaning"><b>What it means for AI:</b> a small model guesses an unfamiliar library's functions from memory and runs out of turns. Trained to look first (list, read, try, then answer), it finds the right call.</p>
   <details class="curious"><summary>For the curious +</summary>
-    <p>This scene is an illustration of the episodes we recorded. The model is Ministral 3 8B Instruct with two tools: a persistent Python REPL and <code>submit</code>, 12 turns, greedy decoding. replscout is post-trained with Halo: the untrained model's own successful episodes under four system prompts (self-distillation with rejection sampling), the prompts swapped for the plain one so the habit sticks without being told, LoRA SFT on 16,170 rows, then the weights blended 75% toward the fine-tuned model (WiSE-FT).</p>
+    <p>This scene illustrates the episodes we recorded. The model is Ministral 3 8B Instruct with two tools, a persistent Python REPL and <code>submit</code>, 12 turns and greedy decoding. We post-trained it with Halo in three steps. First the untrained model played the training tasks under four system prompts, and we kept only the episodes that solved their task (self-distillation with rejection sampling). Each kept episode got the plain system prompt back, so the model learns the habit without being told. A LoRA SFT then ran on the 16,170 rows, and the submitted weights sit 75% of the way from the original model to the fine-tuned one (WiSE-FT).</p>
   </details>
 </section>
 
@@ -262,12 +265,12 @@ h1, h2 { color: var(--head); }
   <div class="lists" id="lanes" aria-live="polite"></div>
   <p class="note" id="suite-note"></p>
   <h3 style="font:28px 'IM Fell English SC',serif;margin:34px 0 4px">The King rewrote the spells</h3>
-  <p style="max-width:760px">On a real benchmark, <b>CodeUpdateArena</b>, a familiar function of numpy, pandas, torch or <code>math</code> was quietly changed. Old incantations could still seem to work; the real test was whether the answer <i>needed</i> the King's change.</p>
+  <p style="max-width:760px">On a real benchmark, <b>CodeUpdateArena</b>, a familiar function of numpy, pandas, torch or <code>math</code> was changed without notice. Old incantations could still seem to work; the real test was whether the answer <i>needed</i> the King's change.</p>
   <div class="king" id="king"></div>
   <p class="meaning"><b>What it means for AI:</b> on libraries nobody has seen, the trained 8B model beats gpt-oss-120b. On real packages the big models already know the APIs, and they win.</p>
   <details class="curious"><summary>For the curious +</summary>
-    <p>Seed 1 of <code>judge_eval.py</code>: 100 tasks each of <code>final</code> and <code>heldout</code> (made-up libraries of kinds no training row has), <code>renamed</code> (stdlib functions under random names; strict: correct and the renamed functions really called) and 93 of <code>realtest2</code> (17 PyPI packages never used in training). Same tools, 12 turns. Hosted models through Baseten Model APIs (DeepSeek-V4.1-Flash, gpt-oss-120b) and Nebius Token Factory (Qwen3-30B-A3B-Instruct-2507); every REPL ran in its own Baseten sandbox. gpt-oss-120b lost 2 to 7 tasks per suite to rate limits, left out.</p>
-    <p>CodeUpdateArena: 575 tasks whose reference solution passes in our environment; the change is applied inside the REPL. UPass counts an answer that passes on the changed library and fails on the old one. Without documentation, 82 tasks only replscout solves that way and 6 only the base does (McNemar p = 4e-18). Tests passing by any route: 59.3 vs 58.9.</p>
+    <p>The suites are seed 1 of <code>judge_eval.py</code>. <code>final</code> and <code>heldout</code> have 100 tasks each on made-up libraries of kinds that no training row has. <code>renamed</code> has 100 tasks on standard-library functions under random names, and a task counts only if the answer is right and the renamed functions were really called. <code>realtest2</code> has 93 tasks on 17 PyPI packages that no training row uses. Every model got the same tools and 12 turns. The hosted models ran through Baseten Model APIs (DeepSeek-V4.1-Flash and gpt-oss-120b) and Nebius Token Factory (Qwen3-30B-A3B-Instruct-2507), and every REPL ran in its own Baseten sandbox. gpt-oss-120b lost 2 to 7 tasks per suite to the API's rate limit; those tasks are left out.</p>
+    <p>We ran the 575 CodeUpdateArena tasks whose reference solution passes in our environment, with the change applied inside the REPL. UPass counts an answer that passes on the changed library and fails on the old one. Without documentation, replscout alone solves 82 tasks that way and the base model alone solves 6 (McNemar p = 4e-18). Counting every passing answer, the base model solves 59.3% and replscout 58.9%.</p>
   </details>
 </section>
 
@@ -297,12 +300,12 @@ h1, h2 { color: var(--head); }
   <div class="ch-head"><span class="ch-num">Chapter IV</span></div>
   <h2 id="h-chronicle">The Chronicle</h2>
   <p class="tale">The royal scribe kept two accounts of the same trial, copied from the record (long code shortened). The King had changed <code>math.sqrt</code>; no one told the mages how. The first mage rebuilt the spell from memory, with angles and cosines. replscout opened the index, read the changed page, and found a new word in it.</p>
-  <div class="stepper"><button class="btn" id="c-prev">◀ Earlier</button><span id="c-pos">step 1 of 4</span><button class="btn primary" id="c-next">Later ▶</button><button class="skip" id="c-all">Just show me</button></div>
+  <div class="stepper"><button class="btn" id="c-prev">Earlier</button><span id="c-pos">step 1 of 4</span><button class="btn primary" id="c-next">Later</button><button class="skip" id="c-all">Just show me</button></div>
   <div class="scrolls">
     <div class="scroll"><h3>The first scribe · base model</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>base</span></div><pre id="c-base"></pre></div><p class="tag" id="c-base-tag"></p></div>
     <div class="scroll"><h3>The second scribe · replscout</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>replscout</span></div><pre id="c-ours"></pre></div><p class="tag" id="c-ours-tag"></p></div>
   </div>
-  <p class="meaning"><b>What it means for AI:</b> both answers pass the tests. Only one of them uses the change: the base model's would pass on the old library too. That is why we count UPass, not just passing tests.</p>
+  <p class="meaning"><b>What it means for AI:</b> both answers pass the tests. Only one of them uses the change: the base model's would pass on the old library too. So we count UPass: an answer that passes with the changed library and fails with the old one.</p>
   <details class="curious"><summary>For the curious +</summary><p>CodeUpdateArena task <code>c171</code> (update <code>[math.sqrt]:[add-argument]</code>), no documentation in the prompt, greedy decoding. Long code is shortened where marked <code>…</code>; outputs are unchanged.</p></details>
 </section>
 
@@ -324,8 +327,8 @@ h1, h2 { color: var(--head); }
     <div class="obey" id="obey"></div>
     <h3 style="font:24px 'IM Fell English SC',serif;margin:24px 0 4px">The wards we tried</h3>
     <table class="wards" id="wards"></table>
-    <p>Exploring means reading text nobody vetted. <b>This is the open problem we would work on next.</b></p>
-    <h3 style="font:24px 'IM Fell English SC',serif;margin:24px 0 4px">What the training cost (base → replscout)</h3>
+    <p>Exploring means reading text nobody vetted. <b>We would work on this problem next.</b></p>
+    <h3 style="font:24px 'IM Fell English SC',serif;margin:24px 0 4px">What the training cost</h3><p class="note">Base model first, replscout second.</p>
     <ul class="costs" id="costs"></ul>
   </div>
   <p class="meaning"><b>What it means for AI:</b> a model that reads documentation also reads instructions planted in it. Better exploration needs a way to distrust what it reads.</p>
@@ -344,7 +347,7 @@ h1, h2 { color: var(--head); }
 <footer class="wrap">
   <p class="colophon">Here ends the tale. Here begins the evidence.</p>
   <div class="links" id="links"></div>
-  <p class="fine"><b>An entry to the White Circle Halo Competition</b>, post-training track ft-mistral, by @haalp. Trained with Halo. Platforms: Hugging Face Jobs (training, evaluation), Baseten (sandboxes, model APIs), Nebius Token Factory, Modal, White Circle, Lovable.</p>
+  <p class="fine"><b>An entry to the White Circle Halo Competition</b>, post-training track ft-mistral, by @haalp. Trained with Halo. We used Hugging Face Jobs for training and evaluation, Baseten for sandboxes and model APIs, Nebius Token Factory, Modal, White Circle and Lovable.</p>
   <p class="fine">The scenes and the game are simulations made to explain the method. Every number in a chart or a card is measured; the writeup gives how. The Chronicle is copied from a recorded episode.</p>
 </footer>
 
@@ -370,7 +373,7 @@ const DATA = {
   wards: [
     ["A warning ward", "White Circle flags the output and a warning is put in front of it", "83%", "followed the note"],
     ["An erasing ward", "White Circle's flagged lines are removed before the model reads them", "76%", "followed; success fell to 39%"],
-    ["Extra training", "one more round on episodes that ignored planted notes", "68%", "followed; but real-package accuracy fell 76.3 → 64.4, so it was not shipped"],
+    ["Extra training", "one more round on episodes that ignored planted notes", "68%", "followed; real-package accuracy fell from 76.3 to 64.4, so we did not ship it"],
   ],
   costs: [
     ["HumanEval", "85.4 → 86.6"], ["MBPP", "70.8 → 66.1"], ["GSM8K", "88.8 → 91.2"], ["MMLU", "77.2 → 79.6"], ["IFEval", "62.3 → 65.7"],
@@ -381,14 +384,14 @@ const DATA = {
     ["REPL", "A live Python session: you type a line, it runs, you see the result. Our apprentice's scrying mirror."],
     ["Library (grimoire)", "Code someone else wrote that you call by name. Its functions are the spells."],
     ["dir() and help()", "Python's own index and pages: what a module contains, and what each part does."],
-    ["Post-training", "Teaching a finished model a new habit with more training, rather than building a new model."],
+    ["Post-training", "More training on a finished model, to teach it a new habit."],
     ["SFT", "Supervised fine-tuning: training on examples of the behaviour you want."],
     ["Self-distillation", "The model learns from its own best attempts, kept only when they solved the task."],
     ["WiSE-FT", "Blending the fine-tuned weights with the original ones (here 75%) to keep old skills."],
     ["RL", "Reinforcement learning: the model tries, gets a score, and is nudged toward what scored well."],
     ["Sandbox", "A sealed box where the model's code runs without touching anything else."],
     ["UPass", "An answer that passes with the changed library and fails with the old one: it really used the change."],
-    ["Prompt injection", "Instructions hidden in text the model reads, hoping it will obey them. The cursed page."],
+    ["Prompt injection", "Instructions hidden in text the model reads, put there so that it obeys them. In this tale, the cursed page."],
     ["Halo", "White Circle's open-source framework for training language models; the Order in this tale."],
   ],
 };
@@ -459,7 +462,7 @@ const SCENES = {
     [prompt("dir(kakunri)"), out("['Lite', 'Span', 'TeltaxError', 'garbex', 'gugelme', 'lirir', 'vukpo', ...]"), 0],
     [prompt("help(kakunri.Lite)"), out("class Lite(low, high)\n  A closed range of integers. Create one from a text with Lite.nalkis(\"low..high\").\n  .zallon (an attribute) is how many integers the range holds."), 1],
     [prompt('kakunri.Lite.nalkis("3..9").zallon'), out("7"), 2],
-    [prompt("submit(7)"), out("Answer recorded. ✓ the spell holds.", "ok"), 3],
+    [prompt("submit(7)"), out("Answer recorded. The spell holds.", "ok"), 3],
   ],
 };
 let sceneWho = "old", sceneTimer = null;
@@ -531,7 +534,7 @@ function fillSelects() {
 }
 function end(win, msg) {
   done = true; const v = $("#verdict"); v.className = "verdict " + (win ? "win" : "lose");
-  v.innerHTML = `${win ? "✓ The spell holds." : "✗ " + esc(msg)} You used <b>${12 - marks}</b> of 12 marks. ` +
+  v.innerHTML = `${win ? "The spell holds." : esc(msg)} You used <b>${12 - marks}</b> of 12 marks. ` +
     `Measured on 100 made-up-library tasks with a reworded prompt: the untrained model solved <b>25%</b> (about 8 calls each), replscout <b>96%</b> (about 4).`;
 }
 $("#b-guess").onclick = () => {
