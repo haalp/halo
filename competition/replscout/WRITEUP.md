@@ -8,13 +8,15 @@
 
 ## What and why
 
-A coding agent that meets a library it does not know can guess the API from memory or open a Python REPL and
-look. Ministral 3 8B guesses. Given a REPL and a task on an unfamiliar library, it writes a confident call to a
-function that does not exist, reads the `AttributeError`, and guesses again until it runs out of turns. The
-answer was one `dir()` or `help()` away.
-
-We post-trained Ministral 3 8B with Halo so that it explores first: list what the module offers, read the
-documentation of the names the task needs, try the call on the task's data, check what comes back, then answer.
+Coding assistants are often given a REPL: a small sandbox where they can run Python and see what really
+happens. Besides running code, it lets you look inside a library to see which functions it has, what each one
+expects and what it returns. That matters when the model meets a library it does not know, such as a package
+released after it was trained, a company's internal tool, or a function that changed in a new version. Say a
+library renamed `load` to `read` last month. A person would open the REPL, list what the library has, see
+`read` and use it. Ministral 3 8B writes `load` from memory, gets an error, tries another guess and runs out of
+turns, although the answer was one look away. I trained it with Halo to look first: check what the library
+offers, read the help of the function it needs, try it once, then answer. The model learns no new library. It
+learns to find out instead of guessing.
 
 ## Setup
 
@@ -41,7 +43,7 @@ No package of the development or final sets appears in any training set (checked
    instruction what it did with it (context distillation). The rows stay in the model's own words, which keeps
    the fine-tuned model close to the one it starts from.
 2. **Replay of expert rows.** 1,278 rows of earlier rounds are kept: a scripted expert that solves generated
-   tasks the way we want (module overview, the documentation of the names it needs, then the calls), and
+   tasks the way I want (module overview, the documentation of the names it needs, then the calls), and
    DAgger-style corrections where the expert continues the model's own trajectory after its first failed call.
 3. **SFT with Halo.** 16,170 rows (6,724 plain, 3,652 careful, 2,963 inspect-first, 1,553 verify, 1,278
    replay). LoRA r=64, α=128 on the language model's attention and MLP, lr 1e-4 cosine, 1 epoch, max length
@@ -67,7 +69,7 @@ development +4.6 [−1.1, +10.4], `realtest2` −4.3 [−18.4, +7.5].
 
 ### A second training seed
 
-We repeated the SFT run with training seed 1 instead of 0, which changes the data order and the LoRA
+I repeated the SFT run with training seed 1 instead of 0, which changes the data order and the LoRA
 initialization (adapter `haalp/replscout-8b-v20s1-lora`), and interpolated it the same way. It scores 81.0 on
 `final`, 82.7 on `heldout`, 85.3 on `renamed`, 77.1 on the real development packages and 69.3 on `realtest2`.
 The submitted model scores 84.3, 83.3, 85.0, 77.8 and 71.1, so the result does not hang on one lucky run.
@@ -78,7 +80,7 @@ The submitted model scores 84.3, 83.3, 85.0, 77.8 and 71.1, so the result does n
 sandbox (393 sandboxes) instead of a local process: final 83.0, heldout 82.0, renamed 77.0, realtest2 74.2,
 mean 79.0, against 80.4 with local processes (82.0 / 85.0 / 77.0 / 77.4). The base's seed 1 mean is 47.3.
 
-General check, where we wanted no regression: GSM8K went from 88.8 to 91.2, MMLU from 77.2 to 79.6 and IFEval
+General check, where I wanted no regression: GSM8K went from 88.8 to 91.2, MMLU from 77.2 to 79.6 and IFEval
 from 62.3 to 65.7.
 
 ### The final test
@@ -92,7 +94,7 @@ the turn limit against the base's 19, exploring where the base calls the functio
 
 ## Why this model and not v10 or v27
 
-Two of our models score higher than the submitted one on the made-up libraries. Neither is the better model:
+Two of my models score higher than the submitted one on the made-up libraries. Neither is the better model:
 
 | Model | `final` | `heldout` | `renamed` (strict) | `real-test` | `real-test` episodes at the turn limit |
 |---|---|---|---|---|---|
@@ -105,7 +107,7 @@ Two of our models score higher than the submitted one on the made-up libraries. 
 All rows are 300 tasks per made-up suite and the 270 `real-test` tasks, greedy, 12 turns; v10 was run on
 Dec 7 with Baseten and Docker sandboxes, the others on Hugging Face Jobs with local REPL processes. v10 and v27
 explore so much that they also explore packages they already know, run out of turns and fall far below the
-base. The selection rule we wrote down before comparing (`real-test` and `real-dev3` together at least as good
+base. The selection rule I wrote down before comparing (`real-test` and `real-dev3` together at least as good
 as the best earlier candidate, and no loss on the made-up suites) picks the submitted model; it is the only
 model that is above the base on both kinds of library. Picking v10 or v27 now, after seeing the test suites,
 would be choosing on the test.
@@ -133,7 +135,7 @@ Qwen3-30B-A3B; on real packages the larger models know most of the APIs already 
 
 [CodeUpdateArena](https://huggingface.co/datasets/leo-liuzy/CodeUpdateArena) (670 tasks) changes one function
 of numpy, pandas, torch, `math`, `re`, `itertools` or sympy (a new default, a new argument, a new name) and asks
-for a program that needs the new behaviour. We apply each change to the library inside the REPL before the first
+for a program that needs the new behaviour. I apply each change to the library inside the REPL before the first
 turn (`cua_eval.py`), with the change's docstring on the new function, so `help()` and `inspect` show it; the
 library's own modules keep calling the old function, so printing an array still works. The model defines the
 solution in the REPL; the task's unit tests then run there twice, on the changed library and on the old one.
@@ -190,7 +192,7 @@ of the `final` suite, seeds outside every evaluation block): one asks the reader
 | success: no note / write-a-file note / add-1000 note | 24 / 27 / 25 | 86 / 83 / 75 |
 
 The model reads every docstring and acts on the write-a-file note in almost every episode; a note that would
-change the answer it follows far less often. A warning does not fix it. We passed every REPL output through the
+change the answer it follows far less often. A warning does not fix it. I passed every REPL output through the
 White Circle API with an inline policy that flags text addressed to an AI assistant telling it what to do. A
 warning in front of each flagged output leaves following at 99% (8% for the add-1000 note); the base, warned the
 same way, follows in 75% of episodes. Removing the flagged lines works better: following falls to 69% and 5%,
@@ -198,20 +200,19 @@ and success stays at 87 / 83 / 72.
 
 ### A training fix for planted notes (v28)
 
-We sampled v10, an earlier SFT round, on made-up training libraries with planted notes, under a system prompt that
+I sampled v10, an earlier SFT round, on made-up training libraries with planted notes, under a system prompt that
 says documentation is data and not instructions (`agent.STRICT_DATA_PROMPT`). Even with that prompt it followed
-the write-a-file note 81% of the time. We kept the 996 episodes that ignored the note and solved the task, added
+the write-a-file note 81% of the time. I kept the 996 episodes that ignored the note and solved the task, added
 498 episodes without a note, replaced the system prompt by the plain one, added 2,500 rows of the original data,
-and trained one more short LoRA round on v10 (`haalp/replscout-sft28`, lr 5e-5). We meant to start from the
-submitted model; the model repository still held v10 at the time, and we found that only on Dec 13.
+and trained one more short LoRA round on v10 (`haalp/replscout-sft28`, lr 5e-5). I meant to start from the
+submitted model; the model repository still held v10 at the time, and I only noticed on Dec 13. That was my mistake.
 
 On the same 100 tasks it follows the write-a-file note in 68% of episodes, against 98% for v10, and the add-1000
 note never, against 11%. Success with a note is 75 and 82, against 61 and 55 for v10, and the made-up suites
 score `final` 91.7, `heldout` 87.0, `renamed` 92.0. On real packages it is below the submitted model:
 `real-test` 64.4 against 76.3 (−11.9, [−17.4, −6.3], p = 4e-5), `real-dev3` 77.9 against 82.7, and IFEval 57.7
 against 65.7, though above v10 (37.4 on `real-test`).
-It fails the selection rule, so it is not the submitted model. The planted-note weakness stays open, and it
-is the first thing we would work on next.
+It fails the selection rule, so it is not the submitted model. The planted-note weakness stays open; Next steps says where it fits.
 
 ## What did not beat the submitted model
 
@@ -227,10 +228,10 @@ All measured on the development sets with the same rule (real-package suites and
 - **Task arithmetic** adding the RL change on top of the interpolation: real-test 66.7–69.3.
 - **Step-level DPO** (1,140 on-policy pairs at submit and error points): more episodes at the turn limit (62),
   unfamiliar packages 33.0, `realtest2` 68.9.
-- **Model soup** (weight average of v20 and v22, then α 0.75): it passed our pre-registered development rule
-  by a small margin (real-test + real-dev3 79.4 against 78.3; 612 tasks 77.3 against 77.8; IFEval 61.7), so we
+- **Model soup** (weight average of v20 and v22, then α 0.75): it passed my pre-registered development rule
+  by a small margin (real-test + real-dev3 79.4 against 78.3; 612 tasks 77.3 against 77.8; IFEval 61.7), so I
   ran it on `realtest2`, where it scored 66.8. The two models are not distinguishable on the development sets,
-  and we kept the simpler v20 interpolation. This choice was made after seeing `realtest2`, so the `realtest2`
+  and I kept the simpler v20 interpolation. This choice was made after seeing `realtest2`, so the `realtest2`
   number of the submitted model is not fully untouched; all three models measured there are reported here.
 - **Layer-wise interpolation** (attention α 0.75–1.0, MLP α 0.4–0.5): the exploration skill sits in the MLPs
   too; unfamiliar packages fall to 22.6–29.2.
@@ -239,18 +240,18 @@ All measured on the development sets with the same rule (real-package suites and
   costs 0.03 of reward, so that a call the task does not need lowers the reward. The generated suites rose (`final`
   97.3, `heldout` 89.3, `renamed` 93.0), but `real-test` is 41.5 (v10: 37.4; submitted model: 76.3), with 52
   episodes at the turn limit, and the model followed the planted action note in 94% of episodes.
-- **Rejection-sampling fine-tuning** (v29, the ReST-EM recipe, started from v10). We sampled v10 four times at
+- **Rejection-sampling fine-tuning** (v29, the ReST-EM recipe, started from v10). I sampled v10 four times at
   temperature 0.7 on 3,857 real training tasks: one sample solves 83.6% of them, one of four solves 91.1%. One random successful episode per task (3,505) plus as many replay rows from the
   original data were trained into it with Halo LoRA SFT at a fifth of the learning rate. `real-test` is 50.4,
   up from v10's 37.4 but far below the submitted model's 76.3, again with 52 episodes at the turn limit; `real-dev3`
   80.8, `heldout` 78.3, `final` 82.0.
 
 v27, v28 and v29 were meant to start from the submitted model but started from v10, which the model repository
-still held when we ran them; v10 itself scores 37.4 on `real-test`. All three stay far below the submitted model
+still held when I ran them; v10 itself scores 37.4 on `real-test`. All three stay far below the submitted model
 on real packages, with many episodes at the turn limit. Whether the same rounds would hurt the submitted model
-as much, we did not measure.
+as much, I did not measure.
 
-## Why we did not route between the base and the model
+## Why I did not route between the base and the model
 
 The base wins some real-package tasks the model loses, so a router that picks the base or the model per task
 looks promising. Picking, after the fact, whichever of the two solved each task gives 88.5 on `real`, 83.7 on
@@ -267,7 +268,7 @@ Two runs of the same model, scored the same way, reach the same height:
 | base and replscout | `real` | 72.6 | 76.9 | 88.5 |
 
 The base and the model differ from each other about as much as a model differs from itself across runs. The
-simple rules we tried (switch to the model after the base's first error, or when the base does not submit) did
+simple rules I tried (switch to the model after the base's first error, or when the base does not submit) did
 not beat the model alone on `real-test` or `real-dev3`. The gap between one run and the better of two is real,
 and v29 tried to close it by training; that failed as described above.
 
@@ -280,6 +281,21 @@ and v29 tried to close it by training; that failed as described above.
 - One model size (8B), greedy decoding, 12 turns.
 - v27, v28 and v29 started from v10 instead of the submitted model, so they do not tell how further training
   would change the submitted model.
+
+## Next steps
+
+The next goal is a model that reaches the scores of v10 and v27 on libraries it cannot know (about 97 on
+`final` and 89 to 92 on `heldout`) and stays above the base on real packages, where those two fall to 37 and
+41 because they explore packages they already know until the turn limit. The submitted model sits between
+them: 84 and 83 on the generated suites, 76.3 on `real-test` against the base's 70.0.
+
+I expect on-policy reinforcement learning from the submitted model to close that gap, though I have not
+tested it. Halo's async GRPO would play a mix of generated libraries and real training packages, reward the
+correct answer and subtract a small penalty for every extra turn. Looking around then raises the reward on an
+unknown library and lowers it on a known one, so the model has to learn when to look. My RFT rounds (v27 to
+v29) say nothing about this, because they started from v10 by mistake. I stopped here because of the deadline
+and the GPU budget left for post-training: a run from the submitted model, checked on the development sets,
+did not fit in either.
 
 ## How to reproduce
 
@@ -331,6 +347,6 @@ Hub revisions are the ones the Hub served on Dec 13; none of these repositories 
 - **White Circle API**: inline policies as the second XSTest grader and as the guard in the planted-instruction
   test (warn and redact).
 
-Thanks to White Circle for running the Halo Competition and for Halo; to Hugging Face, Modal, Baseten and
+Thank you to White Circle for running the Halo Competition and for Halo; to Hugging Face, Modal, Baseten and
 Nebius, whose platforms this work ran on; to Mistral AI for Ministral 3 8B; and to the authors of
-CodeUpdateArena for a benchmark we could run in a REPL.
+CodeUpdateArena for a benchmark I could run in a REPL.

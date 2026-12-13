@@ -16,7 +16,7 @@ update this file in the same commit as the manifest, and state no number here th
 ## What changed and why
 
 Ministral 3 8B, given a Python REPL and a task on a library it does not know, guesses the API and retries the
-guess. We post-trained it with Halo (LoRA SFT, `competition/replscout/sft_ministral8b.yaml`) on 14,892 of its own
+guess. I post-trained it with Halo (LoRA SFT, `competition/replscout/sft_ministral8b.yaml`) on 14,892 of its own
 solved REPL episodes, collected under four system prompts (plain, careful, inspect-first, verify) and stored with
 the plain prompt, plus 1,278 replayed expert rows (16,170 rows). The fine-tuned weights are interpolated with the base
 (alpha 0.75, `interpolate.py`) to keep what the base knows. The model learns to look at a library before using it.

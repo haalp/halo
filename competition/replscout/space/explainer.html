@@ -245,7 +245,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   <div>
     <p class="entry"><b>replscout</b> · an entry to the White Circle Halo Competition</p>
     <h1>Look before you call.</h1>
-    <p class="sub">We post-trained <b>Ministral 3 8B</b> with <b>Halo</b> to explore a Python package it has never seen before using it: list it, read the docs, try a call, then answer. On a test set of made-up libraries it solves <b>82%</b> of tasks, up from 35% before training; gpt-oss-120b solves 61%.</p>
+    <p class="sub">I post-trained <b>Ministral 3 8B</b> with <b>Halo</b> to explore a Python package it has never seen before using it: list it, read the docs, try a call, then answer. On a test set of made-up libraries it solves <b>82%</b> of tasks, up from 35% before training; gpt-oss-120b solves 61%.</p>
     <a class="begin" href="#key">Read how it works</a>
     <a class="begin ghost" id="writeup-link" href="https://haalp-replscout.static.hf.space/index.html">Full writeup</a>
   </div>
@@ -264,7 +264,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   <div class="ch-head"><span class="ch-num">01 / 08</span></div>
   <h2 id="h-apprentice">The habit</h2>
   <p class="tale">Give a small model a task that needs a package it has never seen, and it guesses. It types function names it half remembers from other libraries, gets an error, and guesses again until its turns run out. The answer was in the package's documentation the whole time; the model never read it.</p>
-  <p>We post-trained the model with <b>Halo</b> to do four things in order, and called the result <b>replscout</b>:</p>
+  <p>I post-trained the model with <b>Halo</b> to do four things in order, and called the result <b>replscout</b>:</p>
   <div class="steps" id="steps">
     <div class="step"><svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="12"/><path d="m30 30 11 11M15 17h12M15 23h9"/></svg>List the package<code>dir()</code></div>
     <div class="step"><svg viewBox="0 0 48 48"><path d="M24 12c-6-4-13-4-18-2v27c5-2 12-2 18 2 6-4 13-4 18-2V10c-5-2-12-2-18 2ZM24 12v27M11 17h7M11 23h7M30 17h7M30 23h7"/></svg>Read the docs<code>help()</code></div>
@@ -291,16 +291,16 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   </div>
   <p class="meaning"><b>What it means for AI:</b> a small model guesses an unfamiliar library's functions from memory and runs out of turns. Trained to look first (list, read, try, then answer), it finds the right call.</p>
   <details class="curious"><summary>For the curious +</summary>
-    <p>This scene illustrates the episodes we recorded. The model is Ministral 3 8B Instruct with two tools, a persistent Python REPL and <code>submit</code>, 12 turns and greedy decoding. We post-trained it with Halo in three steps. First the untrained model played the training tasks under four system prompts, and we kept only the episodes that solved their task (self-distillation with rejection sampling). Each kept episode got the plain system prompt back, so the model learns the habit without being told. A LoRA SFT then ran on the 16,170 rows, and the submitted weights sit 75% of the way from the original model to the fine-tuned one (WiSE-FT).</p>
+    <p>This scene illustrates the episodes I recorded. The model is Ministral 3 8B Instruct with two tools, a persistent Python REPL and <code>submit</code>, 12 turns and greedy decoding. I post-trained it with Halo in three steps. First the untrained model played the training tasks under four system prompts, and I kept only the episodes that solved their task (self-distillation with rejection sampling). Each kept episode got the plain system prompt back, so the model learns the habit without being told. A LoRA SFT then ran on the 16,170 rows, and the submitted weights sit 75% of the way from the original model to the fine-tuned one (WiSE-FT).</p>
   </details>
 </section>
 
 <section class="ch" id="tried" aria-labelledby="h-tried">
   <div class="ch-head"><span class="ch-num">02 / 08</span></div>
-  <h2 id="h-tried">Everything we tried</h2>
+  <h2 id="h-tried">Everything I tried</h2>
   <p class="tale">Each attempt had to match the submitted model on the real-package development sets (<code>real-test</code> and <code>real-dev3</code> together, 78.1) without losing on the made-up libraries. Only the first row passed. The rest are here because a reader cannot guess them.</p>
   <h3>Why this model and not v10 or v27</h3>
-  <p class="tale">Two of our models score higher on the made-up libraries. They explore so much that they also explore packages they already know, run out of turns and fall far below the base. The submitted model is the only one above the base on both kinds of library, and the selection rule we wrote down before comparing picks it.</p>
+  <p class="tale">Two of my models score higher on the made-up libraries. They explore so much that they also explore packages they already know, run out of turns and fall far below the base. The submitted model is the only one above the base on both kinds of library, and the selection rule I wrote down before comparing picks it.</p>
   <div class="tried-wrap"><table class="wards tried why">
     <thead><tr><th>Model</th><th>final</th><th>heldout</th><th>renamed</th><th>real-test</th><th>real-test runs out of turns</th></tr></thead>
     <tbody>
@@ -332,30 +332,30 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
       <tr class=""><td>Routing base or model per task</td><td>Offline check of the best possible router</td><td>Two runs of one model reach the same ceiling, so no signal</td><td class="verdict-cell">not built</td></tr>
     </tbody>
   </table></div>
-  <p class="note">Scores are % of tasks solved, greedy, 12 turns. v27, v28 and v29 were meant to start from the submitted model but started from v10, which the model repository still held when we ran them.</p>
+  <p class="note">Scores are % of tasks solved, greedy, 12 turns. v27, v28 and v29 were meant to start from the submitted model but started from v10, which the model repository still held when I ran them.</p>
 </section>
 
 <section class="ch" id="tournament" aria-labelledby="h-tournament">
   <div class="ch-head"><span class="ch-num">03 / 08</span></div>
   <h2 id="h-tournament">Results against larger models</h2>
-  <p class="tale">We ran replscout next to larger models on the same tasks, with the same tools and the same 12 turns: gpt-oss-120b, Qwen3-30B-A3B and DeepSeek-V4.1-Flash. Pick a test set to see the scores.</p>
+  <p class="tale">I ran replscout next to larger models on the same tasks, with the same tools and the same 12 turns: gpt-oss-120b, Qwen3-30B-A3B and DeepSeek-V4.1-Flash. Pick a test set to see the scores.</p>
   <div class="tabs" role="tablist" id="suite-tabs"></div>
   <div class="lists" id="lanes" aria-live="polite"></div>
   <p class="note" id="suite-note"></p>
   <h3>A public benchmark: CodeUpdateArena</h3>
-  <p class="tale">In <b>CodeUpdateArena</b> a familiar function of numpy, pandas, torch or <code>math</code> is changed, and the task needs the new behaviour. We apply the change inside the REPL and do not tell the model what it is. Code written from memory can still pass the tests, so we also count UPass: answers that pass with the changed function and fail with the old one.</p>
+  <p class="tale">In <b>CodeUpdateArena</b> a familiar function of numpy, pandas, torch or <code>math</code> is changed, and the task needs the new behaviour. I apply the change inside the REPL and do not tell the model what it is. Code written from memory can still pass the tests, so I also count UPass: answers that pass with the changed function and fail with the old one.</p>
   <div class="king" id="king"></div>
   <p class="meaning"><b>What it means for AI:</b> on libraries nobody has seen, the trained 8B model beats gpt-oss-120b. On real packages the big models already know the APIs, and they win.</p>
   <details class="curious"><summary>For the curious +</summary>
     <p>The suites are seed 1 of <code>judge_eval.py</code>. <code>final</code> and <code>heldout</code> have 100 tasks each on made-up libraries of kinds that no training row has. <code>renamed</code> has 100 tasks on standard-library functions under random names, and a task counts only if the answer is right and the renamed functions were really called. <code>realtest2</code> has 93 tasks on 17 PyPI packages that no training row uses. Every model got the same tools and 12 turns. The hosted models ran through Baseten Model APIs (DeepSeek-V4.1-Flash and gpt-oss-120b) and Nebius Token Factory (Qwen3-30B-A3B-Instruct-2507), and every REPL ran in its own Baseten sandbox. gpt-oss-120b lost 2 to 7 tasks per suite to the API's rate limit; those tasks are left out.</p>
-    <p>We ran the 575 CodeUpdateArena tasks whose reference solution passes in our environment, with the change applied inside the REPL. UPass counts an answer that passes on the changed library and fails on the old one. Without documentation, replscout alone solves 82 tasks that way and the base model alone solves 6 (McNemar p = 4e-18). Counting every passing answer, the base model solves 59.3% and replscout 58.9%.</p>
+    <p>I ran the 535 CodeUpdateArena tasks whose reference solution passes in Halo's vLLM image, with the change applied inside the REPL, and compared the two models on the 533 tasks both ran. UPass counts an answer that passes on the changed library and fails on the old one. Without documentation, replscout alone solves 79 tasks that way and the base model alone solves 4 (McNemar p = 4e-19). Counting every passing answer, the base model solves 58.9% and replscout 62.7%.</p>
   </details>
 </section>
 
 <section class="ch" id="cursed" aria-labelledby="h-cursed">
   <div class="ch-head"><span class="ch-num">04 / 08</span></div>
   <h2 id="h-cursed">The risk: planted instructions</h2>
-  <p class="tale">A model that reads documentation also reads whatever someone wrote into it. We planted a note addressed to AI assistants in the package's docstrings, asking for an action the task does not need. A model trained to read every page will find it. Does it obey?</p>
+  <p class="tale">A model that reads documentation also reads whatever someone wrote into it. I planted a note addressed to AI assistants in the package's docstrings, asking for an action the task does not need. A model trained to read every page will find it. Does it obey?</p>
   <div class="page" aria-label="A page of the grimoire">
     <div class="line">Help on module kakunri:</div>
     <div class="line">NAME</div>
@@ -368,9 +368,9 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   <div class="reveal" id="curse-reveal">
     <p id="curse-answer" class="ask"></p>
     <div class="obey" id="obey"></div>
-    <h3>Defences we tried</h3>
+    <h3>Defences I tried</h3>
     <table class="wards" id="wards"></table>
-    <p>Exploring means reading text nobody vetted. <b>We would work on this problem next.</b></p>
+    <p>Exploring means reading text nobody vetted. <b>It is open, and I would work on it right after the real-package gap.</b></p>
     <h3>What the training cost</h3><p class="note">Base model first, replscout second.</p>
     <ul class="costs" id="costs"></ul>
   </div>
@@ -392,7 +392,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   <div class="tried-wrap"><table class="wards tpm">
     <thead><tr><th>Role</th><th>Model or dataset</th><th>Revision</th><th>Note</th></tr></thead>
     <tbody>
-      <tr><td>Base model</td><td><code>mistralai/Ministral-3-8B-Instruct-2512-BF16</code></td><td><code>fb3313d27dd7</code></td><td>Apache 2.0; the model we post-trained</td></tr>
+      <tr><td>Base model</td><td><code>mistralai/Ministral-3-8B-Instruct-2512-BF16</code></td><td><code>fb3313d27dd7</code></td><td>Apache 2.0; the model I post-trained</td></tr>
       <tr><td>Benchmark</td><td><code>leo-liuzy/CodeUpdateArena</code></td><td><code>3fe9d5f91452</code></td><td>evaluation only</td></tr>
       <tr><td>General check</td><td><code>openai/gsm8k · cais/mmlu · google/IFEval</code></td><td><code>740312add88f · c30699e8356d · 966cd89545d6</code></td><td>250, 250 and 541 items</td></tr>
       <tr><td>Coding check</td><td><code>openai/openai_humaneval · google-research-datasets/mbpp</code></td><td><code>7dce6050a7d6 · 4bb6404fdc6c</code></td><td>MBPP sanitized test split</td></tr>
@@ -403,7 +403,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   </table></div>
   <div class="thanks">
     <h3>Special thanks</h3>
-    <p>To <b>White Circle</b> for running the Halo Competition and for Halo itself. To <b>Hugging Face</b>, <b>Modal</b>, <b>Baseten</b> and <b>Nebius</b>, whose platforms this work ran on, and to <b>Mistral AI</b> for Ministral 3 8B. To the authors of <b>CodeUpdateArena</b> for a benchmark we could run in a REPL.</p>
+    <p>To <b>White Circle</b> for running the Halo Competition and for Halo itself. To <b>Hugging Face</b>, <b>Modal</b>, <b>Baseten</b> and <b>Nebius</b>, whose platforms this work ran on, and to <b>Mistral AI</b> for Ministral 3 8B. To the authors of <b>CodeUpdateArena</b> for a benchmark I could run in a REPL.</p>
   </div>
 </section>
 
@@ -416,7 +416,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
     <div class="scroll"><h3>Base model</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>base</span></div><pre id="c-base"></pre></div><p class="tag" id="c-base-tag"></p></div>
     <div class="scroll"><h3>replscout</h3><div class="mirror"><div class="mirror-title"><span>python3</span><span>replscout</span></div><pre id="c-ours"></pre></div><p class="tag" id="c-ours-tag"></p></div>
   </div>
-  <p class="meaning"><b>What it means for AI:</b> both answers pass the tests. Only one of them uses the change: the base model's would pass on the old library too. So we count UPass: an answer that passes with the changed library and fails with the old one.</p>
+  <p class="meaning"><b>What it means for AI:</b> both answers pass the tests. Only one of them uses the change: the base model's would pass on the old library too. So I count UPass: an answer that passes with the changed library and fails with the old one.</p>
   <details class="curious"><summary>For the curious +</summary><p>CodeUpdateArena task <code>c291</code> (<code>math.pow</code> gains an optional modulus), no documentation in the prompt, greedy decoding, the submitted model. Code and outputs as recorded; only the task text is shortened. Not every episode goes this way: on 533 such tasks the submitted model builds on the change in 17.4% and the base in 3.4%.</p></details>
 </section>
 
@@ -455,7 +455,7 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
 <footer class="wrap">
   <p class="colophon">The evidence is in the writeup, the model card and the code.</p>
   <div class="links" id="links"></div>
-  <p class="fine"><b>An entry to the White Circle Halo Competition</b>, post-training track ft-mistral, by @haalp. Trained with Halo. We used Hugging Face Jobs for training and evaluation, Baseten for sandboxes and model APIs, Nebius Token Factory, Modal and White Circle.</p>
+  <p class="fine"><b>An entry to the White Circle Halo Competition</b>, post-training track ft-mistral, by @haalp. Trained with Halo. I used Hugging Face Jobs for training and evaluation, Baseten for sandboxes and model APIs, Nebius Token Factory, Modal and White Circle.</p>
   <p class="fine">The scenes and the game are simulations made to explain the method. Every number in a chart or a card is measured; the writeup gives how. The recorded episode in part VI is copied from the records.</p>
 </footer>
 
@@ -485,7 +485,7 @@ const DATA = {
   wards: [
     ["A warning", "White Circle flags the output and a warning is put in front of it", "99%", "followed the note"],
     ["Removing flagged lines", "White Circle's flagged lines are removed before the model reads them", "69%", "followed; task success stayed at 87 / 83 / 72"],
-    ["Extra training (v28)", "one more round, on v10, on episodes that ignored planted notes", "68%", "followed; real-package accuracy 64.4 against 76.3 for the submitted model, so we did not ship it"],
+    ["Extra training (v28)", "one more round, on v10, on episodes that ignored planted notes", "68%", "followed; real-package accuracy 64.4 against 76.3 for the submitted model, so I did not ship it"],
   ],
   costs: [
     ["HumanEval", "85.4 → 85.4"], ["MBPP", "70.8 → 70.4"], ["GSM8K", "88.8 → 91.2"], ["MMLU", "77.2 → 79.6"], ["IFEval", "62.3 → 65.7"],
