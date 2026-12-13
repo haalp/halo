@@ -140,10 +140,10 @@ class ReplSession:
             return
         elif backend == "local":
             # One interpreter per package set where a job installed them in separate environments (hf_job.py).
-            python = os.environ.get("REPLSCOUT_PYTHON_" + "".join(c if c.isalnum() else "_" for c in (image or "")), "python3")
-            command = [python, "-u", str(self.dir / "repl_server.py")]
+            own = os.environ.get("REPLSCOUT_PYTHON_" + "".join(c if c.isalnum() else "_" for c in (image or "")))
+            command = [own or "python3", "-u", str(self.dir / "repl_server.py")]
             path = [str(self.dir / "lib")]
-            if image in vendor.IMAGES:  # real packages from pinned wheels kept in the repository (vendor.py)
+            if image in vendor.IMAGES and not own:  # real packages from pinned wheels kept in the repository (vendor.py)
                 path.append(str(vendor.site_dir(vendor.IMAGES[image])))
             # The model's code must not see this process's environment: it holds tokens (HF_TOKEN, API keys), and
             # whatever the code prints ends up in records that are later published.

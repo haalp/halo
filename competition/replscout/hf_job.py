@@ -33,6 +33,7 @@ ENVIRONMENTS = {  # image name in the task files -> requirements file installed 
     "replscout-realtrain3:1": "realtrain3_requirements.txt",
     "replscout-realtest:1": "realtest_requirements.txt",
     "replscout-realgen:1": "realgen_requirements.txt",
+    "replscout-realtest2:1": "realtest2_requirements.txt",  # elsewhere from the wheels in vendor/ (vendor.py)
 }
 
 
