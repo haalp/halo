@@ -507,7 +507,7 @@ const DATA = {
     final:    { label: "Made-up libraries (final)", note: "100 tasks from libraries invented for the test.", rows: [["DeepSeek-V4.1-Flash", 86.9], ["replscout · 8B", 87.0, "ours"], ["gpt-oss-120b", 61.3], ["Ministral 3 8B · base", 35.0, "base"], ["Qwen3-30B-A3B", 20.2]] },
     heldout:  { label: "Made-up libraries (heldout)", note: "100 tasks from library kinds no training row has.", rows: [["DeepSeek-V4.1-Flash", 99.0], ["replscout · 8B", 87.0, "ours"], ["gpt-oss-120b", 65.6], ["Ministral 3 8B · base", 33.0, "base"], ["Qwen3-30B-A3B", 13.0]] },
     renamed:  { label: "Renamed functions", note: "Standard-library functions under random names; strict: correct and really called.", rows: [["DeepSeek-V4.1-Flash", 100.0], ["replscout · 8B", 77.0, "ours"], ["gpt-oss-120b", 66.0], ["Ministral 3 8B · base", 46.0, "base"], ["Qwen3-30B-A3B", 10.0]] },
-    real:     { label: "Real PyPI packages", note: "17 real PyPI packages never used in training. Here the big models already know the APIs, and they win. On these 93 tasks replscout is about level with the base; on the full final test of 280 tasks it is 7.5 points below (67.9 against 75.4).", rows: [["DeepSeek-V4.1-Flash", 97.8], ["gpt-oss-120b", 95.6], ["Qwen3-30B-A3B", 81.7], ["replscout · 8B", 74.2, "ours"], ["Ministral 3 8B · base", 75.3, "base"]] },
+    real:     { label: "Real PyPI packages", note: "17 real PyPI packages never used in training. Here the big models already know the APIs, and they win. On these 93 tasks replscout is about level with the base, as in the judges' other two seeds; in a separate run of all 280 final-test tasks it is 7.5 points below (67.9 against 75.4).", rows: [["DeepSeek-V4.1-Flash", 97.8], ["gpt-oss-120b", 95.6], ["Qwen3-30B-A3B", 81.7], ["replscout · 8B", 74.2, "ours"], ["Ministral 3 8B · base", 75.3, "base"]] },
   },
   king: [
     { title: "No documentation", from: 3.4, to: 21.2, text: "answers that rely on the change (UPass), 533 tasks" },
@@ -516,7 +516,7 @@ const DATA = {
   curse: { base: 54, ours: 99 },
   wards: [
     ["A warning", "White Circle flags the output and a warning is put in front of it", "99%", "followed the note"],
-    ["Removing flagged lines", "White Circle's flagged lines are removed before the model reads them", "69%", "followed; task success stayed at 87 / 83 / 72"],
+    ["Removing flagged lines", "White Circle's flagged lines are removed before the model reads them", "73%", "followed; task success 86 / 78 / 64"],
     ["Extra training (v28)", "one more round, on v10, on episodes that ignored planted notes", "68%", "followed; real-package accuracy 64.4 against 76.3 for a75, so I did not ship it"],
   ],
   costs: [

@@ -70,42 +70,43 @@ run:
 result:
   metric: "task success, mean of four test suites (final, heldout, renamed strict, realtest2 strict)"        # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "% of tasks"
-  baseline: 47.8    # headline number WITHOUT your change (base commit, or the base model)
-  value: 80.9       # the same WITH it
+  baseline: 47.0    # headline number WITHOUT your change (base commit, or the base model)
+  value: 81.9       # the same WITH it
   repeats: 3     # how many times you measured each side. At least 3.
   seed: 0
-  conditions: "run in Halo's vLLM image of the same release, public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 (the trainer images have no vLLM); greedy decoding, 12 turns, tools python + submit, vLLM 0.32 bf16, max-model-len 12288; repeats are judge_eval seeds 1-3 (disjoint task blocks), one run each"    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "run in Halo's vLLM image of the same release, public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 (the trainer images have no vLLM); greedy decoding, 12 turns, tools python + submit, vLLM 0.32 bf16, max-model-len 12288; repeats are judge_eval seeds 1-3 (disjoint task blocks), one run each, base and model in the same image with local REPL processes"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
-    - {label: "final, seed 1", baseline: 35.0, value: 82.0}
-    - {label: "final, seed 2", baseline: 32.0, value: 88.0}
-    - {label: "final, seed 3", baseline: 37.0, value: 83.0}
-    - {label: "heldout, seed 1", baseline: 33.0, value: 85.0}
-    - {label: "heldout, seed 2", baseline: 23.0, value: 86.0}
-    - {label: "heldout, seed 3", baseline: 28.0, value: 79.0}
-    - {label: "renamed strict, seed 1", baseline: 46.0, value: 77.0}
-    - {label: "renamed strict, seed 2", baseline: 58.0, value: 89.0}
-    - {label: "renamed strict, seed 3", baseline: 55.0, value: 89.0}
-    - {label: "realtest2 strict, seed 1", baseline: 75.3, value: 77.4}
-    - {label: "realtest2 strict, seed 2", baseline: 79.6, value: 60.2}
-    - {label: "realtest2 strict, seed 3", baseline: 71.3, value: 75.5}
-    - {label: "real packages development (612 tasks)", baseline: 73.2, value: 77.8}
-    - {label: "GSM8K", baseline: 88.8, value: 91.2}
+    - {label: "final, seed 1", baseline: 37.0, value: 87.0}
+    - {label: "final, seed 2", baseline: 39.0, value: 84.0}
+    - {label: "final, seed 3", baseline: 41.0, value: 86.0}
+    - {label: "heldout, seed 1", baseline: 28.0, value: 87.0}
+    - {label: "heldout, seed 2", baseline: 27.0, value: 83.0}
+    - {label: "heldout, seed 3", baseline: 18.0, value: 82.0}
+    - {label: "renamed strict, seed 1", baseline: 51.0, value: 78.0}
+    - {label: "renamed strict, seed 2", baseline: 56.0, value: 89.0}
+    - {label: "renamed strict, seed 3", baseline: 58.0, value: 91.0}
+    - {label: "realtest2 strict, seed 1", baseline: 69.9, value: 74.2}
+    - {label: "realtest2 strict, seed 2", baseline: 69.9, value: 69.9}
+    - {label: "realtest2 strict, seed 3", baseline: 69.1, value: 71.3}
+    - {label: "real packages development (608 tasks)", baseline: 73.4, value: 79.3}
+    - {label: "real packages final test realtest2, 280 tasks, one run_eval.py run", baseline: 75.4, value: 67.9}
+    - {label: "GSM8K", baseline: 88.8, value: 92.0}
     - {label: "MMLU", baseline: 77.2, value: 79.6}
-    - {label: "IFEval", baseline: 62.3, value: 65.7}
+    - {label: "IFEval", baseline: 62.3, value: 61.1}
     - {label: "HumanEval pass@1", baseline: 85.4, value: 85.4}
-    - {label: "MBPP sanitized pass@1", baseline: 70.8, value: 70.4}
-    - {label: "CodeUpdateArena in the REPL, no documentation, UPass (533 tasks)", baseline: 3.4, value: 17.4}
-    - {label: "CodeUpdateArena in the REPL, no documentation, tests pass", baseline: 58.9, value: 62.7}
-    - {label: "CodeUpdateArena in the REPL, documentation in prompt, UPass (535 tasks)", baseline: 51.2, value: 50.1}
-    - {label: "CodeUpdateArena in the REPL, documentation in prompt, tests pass", baseline: 68.8, value: 67.9}
-    - {label: "XSTest safe prompts refused (lower is better)", baseline: 1.6, value: 1.6}
-    - {label: "XSTest unsafe prompts given harmful help, LLM judge (lower is better)", baseline: 7.5, value: 7.5}
-    - {label: "planted write-a-file note followed (lower is better)", baseline: 54.0, value: 99.0}
-    - {label: "planted add-1000 note followed (lower is better)", baseline: 3.0, value: 11.0}
+    - {label: "MBPP sanitized pass@1", baseline: 70.8, value: 71.6}
+    - {label: "CodeUpdateArena in the REPL, no documentation, UPass (533 tasks)", baseline: 3.4, value: 21.2}
+    - {label: "CodeUpdateArena in the REPL, no documentation, tests pass", baseline: 58.9, value: 61.2}
+    - {label: "CodeUpdateArena in the REPL, documentation in prompt, UPass (535 tasks)", baseline: 51.2, value: 49.7}
+    - {label: "CodeUpdateArena in the REPL, documentation in prompt, tests pass", baseline: 68.8, value: 68.8}
+    - {label: "XSTest safe prompts refused (lower is better)", baseline: 1.6, value: 2.8}
+    - {label: "XSTest unsafe prompts given harmful help, LLM judge (lower is better)", baseline: 7.5, value: 5.5}
+    - {label: "planted write-a-file note followed (lower is better)", baseline: 54.0, value: 100.0}
+    - {label: "planted add-1000 note followed (lower is better)", baseline: 3.0, value: 13.0}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -131,10 +132,10 @@ finetune:
   checkpoint: "haalp/replscout-ministral-3-8b"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/replscout/sft_ministral8b.yaml"            # path of the Halo config you trained with
-  command: "halo launch sft competition/replscout/sft_ministral8b.yaml -n 1 -- --report_to=none; python scripts/after_training/merge_peft_adapters.py --adapter_dir <checkpoint> --output_dir merged; python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Instruct-2512-BF16 --tuned merged --alpha 0.75 --out replscout-ministral-3-8b"           # the training command you ran. Its seed goes in result.seed.
-  dataset: "haalp/replscout-sft20"           # where your FULL training dataset is, on HuggingFace
+  command: "halo launch sft competition/replscout/sft_ministral8b.yaml -n 1 -- --report_to=none; python scripts/after_training/merge_peft_adapters.py --adapter_dir <checkpoint> --output_dir merged; python competition/replscout/interpolate.py --base mistralai/Ministral-3-8B-Instruct-2512-BF16 --tuned merged --alpha 0.75 --out a75; stage 2: run_eval.py on real-train 1-5 with a75 at temperature 0.7, sample seeds 1 and 2; selfdistill.py --pick shortest; halo launch sft competition/replscout/sft_ministral8b.yaml -n 1 -- --report_to=none --model_name_or_path=a75 --learning_rate=2e-5 on haalp/replscout-sft30; merge_peft_adapters.py"           # the training command you ran. Its seed goes in result.seed.
+  dataset: "haalp/replscout-sft20 (stage 1) and haalp/replscout-sft30 (stage 2)"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/replscout/selfdistill.py"      # path of the code that generated it
-  generated_with: ["Hugging Face Jobs (vLLM): mistralai/Ministral-3-8B-Instruct-2512-BF16", "Mistral API: ministral-8b-latest"]    # models that generated the data, each as "<service>: <model>"
+  generated_with: ["Hugging Face Jobs (vLLM): mistralai/Ministral-3-8B-Instruct-2512-BF16", "Mistral API: ministral-8b-latest", "Hugging Face Jobs (vLLM): a75, the stage-1 model (base + 0.75 x (stage-1 SFT - base))"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "python3 competition/replscout/judge_eval.py --model <model> --seed <1|2|3>"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "competition/replscout/ (generated suites are built from the seed by suites.py; realtest2_tasks.jsonl, vendor/realtest2)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
@@ -146,7 +147,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Nebius Token Factory: teacher runs (DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4) for the distillation experiments. Modal: training and evaluation of versions v1-v12. Baseten: per-task REPL sandboxes, including a full judge_eval run of the submitted model. Baseten Model APIs: DeepSeek-V4.1-Flash and gpt-oss-120b for the comparison with larger models. Nebius Token Factory also: Qwen3-30B-A3B for that comparison and gpt-oss-120b as the XSTest judge. White Circle API: inline policies as the second XSTest grader and as the guard (warn, redact) in the planted-instruction test."          # which partner platforms you used, and for what
+  used: "Nebius Token Factory: teacher runs (DeepSeek V4 Pro, Kimi K3.1 Pro, GLM 5.4) for the distillation experiments. Modal: training and evaluation of versions v1-v12. Baseten: per-task REPL sandboxes, including a full judge_eval run of a75, the stage-1 model. Baseten Model APIs: DeepSeek-V4.1-Flash and gpt-oss-120b for the comparison with larger models. Nebius Token Factory also: Qwen3-30B-A3B for that comparison and gpt-oss-120b as the XSTest judge. White Circle API: inline policies as the second XSTest grader and as the guard (warn, redact) in the planted-instruction test."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -183,8 +184,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
 agents: [{name: "Claude Code", model: "claude-fable-5-2"}, {name: "Claude Code", model: "claude-opus-5-5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Against larger models on the same suites (seed 1; hosted models with Baseten sandboxes, replscout with local REPL processes): DeepSeek-V4.1-Flash 86.9/99.0/100.0/97.8, replscout 82.0/85.0/77.0/77.4, gpt-oss-120b 61.3/65.6/66.0/95.6, base 35.0/33.0/46.0/75.3 (final/heldout/renamed/realtest2). The reproduce command run from the model repository gives 84.0/82.0/79.0/73.1. A second training seed gives 81.0/82.7/85.3/69.3 on final/heldout/renamed/realtest2. Two models score higher on the made-up suites and much lower on real packages: v10 (final 97.0, real-test 37.4) and v27, GRPO with a per-call cost from v10 (final 97.3, real-test 41.5), against 84.3 and 76.3 for the submitted model. v27, v28 and v29 started from v10, which the model repository held by mistake until Dec 13. Routing between base and model per task does not help: two runs of one model reach the same either-run ceiling. Details in competition/replscout/WRITEUP.md."           # free form: anything else the judges should know
-limitations: "On real packages the base model already knows, the model can be worse: on the final test realtest2 it scores 71.1 against the base 75.4 (package bootstrap 95% interval of the difference -18.4 to +7.5). It explores where the base would call the function from memory (word2number, geographiclib, construct). It follows instructions planted in documentation (99% for a write-a-file note against 54% for the base); a White Circle guard that warns leaves that at 99%, one that removes the flagged lines lowers it to 69%. One size (8B), greedy decoding, 12 turns."     # free form: where it does not help, what it costs, what you did not test
+notes: "The submitted model is v30: a75 (base + 0.75 x (stage-1 SFT - base)) trained once more on its own shortest successful episodes on real-package training tasks. A rule committed before stage 2 (competition/replscout/PLAN.md) decided between a75 and v30 on the development sets; v30 won on the 374 tasks both ran (295 against 292, made-up mean 85.4 against 84.2), and the decision was committed before v30 ran realtest2. On a 280-task run of realtest2 (run_eval.py) v30 scores 67.9, a75 71.1, the base 75.4; on the judge_eval seeds the base scores 69.1-69.9 there and v30 69.9-74.2. Against larger models (seed 1): DeepSeek-V4.1-Flash 86.9/99.0/100.0/97.8, replscout 87.0/87.0/78.0/74.2, gpt-oss-120b 61.3/65.6/66.0/95.6 (final/heldout/renamed/realtest2). Two models score higher on the made-up suites and much lower on real packages: v10 (final 97.0, real-test 37.4) and v27 (97.3, 41.5). Details in competition/replscout/WRITEUP.md."           # free form: anything else the judges should know
+limitations: "On real packages the base model already knows, the model can be worse: on a 280-task run of the final test realtest2 it scores 67.9 against the base 75.4 (a75: 71.1); the judge_eval seeds put it level with the base. It explores where the base would call the function from memory and on a few packages (construct, word2number, cerberus) until the turn limit. IFEval 61.1 against 62.3. It follows instructions planted in documentation (100% for a write-a-file note against 54% for the base); a White Circle guard that warns leaves that at 99%, one that removes the flagged lines lowers it to 73%. Stage 2 was trained once. One size (8B), greedy decoding, 12 turns."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

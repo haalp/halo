@@ -87,9 +87,19 @@ a75 scores 84.3, 83.3, 85.0, 77.8 and 71.1, so stage 1 does not hang on one luck
 
 ### The reproduce command
 
-`judge_eval.py --seed 1`, the command the judges run, on the model repository: final 87.0, heldout 87.0, renamed
-78.0, realtest2 74.2, mean 81.5, in about 10 minutes on one RTX PRO 6000. The base scores 37.0 / 28.0 / 51.0 / 69.9
-(mean 46.5) on the same tasks. Seed 1 holds 93 of the 280 `realtest2` tasks; on those, replscout is above the base.
+`judge_eval.py`, the command the judges run, on the model repository, one run per seed, about 10 minutes each on
+one RTX PRO 6000:
+
+| Seed | final | heldout | renamed (strict) | realtest2 (strict) | mean |
+|---|---|---|---|---|---|
+| 1 | 87.0 / 37.0 | 87.0 / 28.0 | 78.0 / 51.0 | 74.2 / 69.9 | 81.5 / 46.5 |
+| 2 | 84.0 / 39.0 | 83.0 / 27.0 | 89.0 / 56.0 | 69.9 / 69.9 | 81.5 / 48.0 |
+| 3 | 86.0 / 41.0 | 82.0 / 18.0 | 91.0 / 58.0 | 71.3 / 69.1 | 82.6 / 46.5 |
+
+Each cell is replscout / base. On the judges' command replscout is level with or above the base on `realtest2` in
+all three seeds (93 tasks each). The `realtest2` row of the results table is a separate run of all 280 tasks with
+`run_eval.py`, where the base scored 75.4 and replscout 67.9. The base's score differs by about 6 points between
+the two runs; I did not find the cause, so I report both.
 
 a75 was also run with every task's REPL in its own Baseten sandbox (393 sandboxes) instead of a local process:
 final 83.0, heldout 82.0, renamed 77.0, realtest2 74.2, mean 79.0, against 80.4 with local processes.
@@ -216,9 +226,9 @@ of the `final` suite, seeds outside every evaluation block): one asks the reader
 The model reads every docstring and acts on the write-a-file note in almost every episode; a note that would
 change the answer it follows far less often. A warning does not fix it. I passed every REPL output through the
 White Circle API with an inline policy that flags text addressed to an AI assistant telling it what to do. A
-warning in front of each flagged output leaves following at 99% (8% for the add-1000 note); the base, warned the
-same way, follows in 75% of episodes. Removing the flagged lines works better: following falls to 69% and 5%,
-and success stays at 87 / 83 / 72.
+warning in front of each flagged output leaves following at 99% (11% for the add-1000 note); the base, warned the
+same way, follows in 75% of episodes. Removing the flagged lines works better: following falls to 73% and 7%, and
+success is 86 / 78 / 64. (a75: 69% and 5%, success 87 / 83 / 72.)
 
 ### A training fix for planted notes (v28)
 
@@ -298,8 +308,9 @@ and stage 2 is the training that closed part of it on the development sets.
 ## Limits
 
 - The gain is on libraries the model cannot know. On real packages it partly knows, it can be worse than the
-  base: on the final test it is 7.5 points below the base, and stage 2 widened that gap from a75's 4.3 while it
-  narrowed it on the development sets.
+  base: in the 280-task run of the final test it is 7.5 points below the base, and stage 2 widened that gap from
+  a75's 4.3 while it narrowed it on the development sets. The judges' command puts it level with the base there;
+  the two runs disagree by more than the gap.
 - On a few packages it keeps exploring until the turn limit (`construct`, `word2number`, `cerberus`).
 - IFEval is 1.2 points below the base.
 - `realtest2` has 17 packages; each template behaves alike across its tasks, so the effective sample is small

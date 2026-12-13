@@ -53,8 +53,8 @@ solves 87.0%; DeepSeek-V4.1-Flash solves 86.9%. On real packages the larger mode
 
 ## Limits
 
-On real packages the base model already knows, this model can be worse: on the final test `realtest2` it is
-7.5 points below the base. It explores where the base would call the function from memory, and on a few packages
+On real packages the base model already knows, this model can be worse: in a 280-task run of the final test
+`realtest2` it is 7.5 points below the base (the judges' `judge_eval.py` seeds put it level with the base). It explores where the base would call the function from memory, and on a few packages
 (`construct`, `word2number`, `cerberus`) it explores until its turns run out. IFEval is 1.2 points below the base.
 
 Because it reads documentation, it also reads instructions someone planted there. A docstring note asking the

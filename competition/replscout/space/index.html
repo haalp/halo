@@ -181,9 +181,50 @@ initialization (adapter <code>haalp/replscout-8b-v20s1-lora</code>), and interpo
 <code>final</code>, 82.7 on <code>heldout</code>, 85.3 on <code>renamed</code>, 77.1 on the real development packages and 69.3 on <code>realtest2</code>.
 a75 scores 84.3, 83.3, 85.0, 77.8 and 71.1, so stage 1 does not hang on one lucky run. Stage 2 was run once.</p>
 <h3>The reproduce command</h3>
-<p><code>judge_eval.py --seed 1</code>, the command the judges run, on the model repository: final 87.0, heldout 87.0, renamed
-78.0, realtest2 74.2, mean 81.5, in about 10 minutes on one RTX PRO 6000. The base scores 37.0 / 28.0 / 51.0 / 69.9
-(mean 46.5) on the same tasks. Seed 1 holds 93 of the 280 <code>realtest2</code> tasks; on those, replscout is above the base.</p>
+<p><code>judge_eval.py</code>, the command the judges run, on the model repository, one run per seed, about 10 minutes each on
+one RTX PRO 6000:</p>
+<table>
+<thead>
+<tr>
+<th>Seed</th>
+<th>final</th>
+<th>heldout</th>
+<th>renamed (strict)</th>
+<th>realtest2 (strict)</th>
+<th>mean</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>87.0 / 37.0</td>
+<td>87.0 / 28.0</td>
+<td>78.0 / 51.0</td>
+<td>74.2 / 69.9</td>
+<td>81.5 / 46.5</td>
+</tr>
+<tr>
+<td>2</td>
+<td>84.0 / 39.0</td>
+<td>83.0 / 27.0</td>
+<td>89.0 / 56.0</td>
+<td>69.9 / 69.9</td>
+<td>81.5 / 48.0</td>
+</tr>
+<tr>
+<td>3</td>
+<td>86.0 / 41.0</td>
+<td>82.0 / 18.0</td>
+<td>91.0 / 58.0</td>
+<td>71.3 / 69.1</td>
+<td>82.6 / 46.5</td>
+</tr>
+</tbody>
+</table>
+<p>Each cell is replscout / base. On the judges' command replscout is level with or above the base on <code>realtest2</code> in
+all three seeds (93 tasks each). The <code>realtest2</code> row of the results table is a separate run of all 280 tasks with
+<code>run_eval.py</code>, where the base scored 75.4 and replscout 67.9. The base's score differs by about 6 points between
+the two runs; I did not find the cause, so I report both.</p>
 <p>a75 was also run with every task's REPL in its own Baseten sandbox (393 sandboxes) instead of a local process:
 final 83.0, heldout 82.0, renamed 77.0, realtest2 74.2, mean 79.0, against 80.4 with local processes.</p>
 <p>General check, where I wanted no regression: GSM8K went from 88.8 to 92.0 and MMLU from 77.2 to 79.6. IFEval went
@@ -487,9 +528,9 @@ of the <code>final</code> suite, seeds outside every evaluation block): one asks
 <p>The model reads every docstring and acts on the write-a-file note in almost every episode; a note that would
 change the answer it follows far less often. A warning does not fix it. I passed every REPL output through the
 White Circle API with an inline policy that flags text addressed to an AI assistant telling it what to do. A
-warning in front of each flagged output leaves following at 99% (8% for the add-1000 note); the base, warned the
-same way, follows in 75% of episodes. Removing the flagged lines works better: following falls to 69% and 5%,
-and success stays at 87 / 83 / 72.</p>
+warning in front of each flagged output leaves following at 99% (11% for the add-1000 note); the base, warned the
+same way, follows in 75% of episodes. Removing the flagged lines works better: following falls to 73% and 7%, and
+success is 86 / 78 / 64. (a75: 69% and 5%, success 87 / 83 / 72.)</p>
 <h3>A training fix for planted notes (v28)</h3>
 <p>I sampled v10, an earlier SFT round, on made-up training libraries with planted notes, under a system prompt that
 says documentation is data and not instructions (<code>agent.STRICT_DATA_PROMPT</code>). Even with that prompt it followed
@@ -606,8 +647,9 @@ and stage 2 is the training that closed part of it on the development sets.</p>
 <h2>Limits</h2>
 <ul>
 <li>The gain is on libraries the model cannot know. On real packages it partly knows, it can be worse than the
-  base: on the final test it is 7.5 points below the base, and stage 2 widened that gap from a75's 4.3 while it
-  narrowed it on the development sets.</li>
+  base: in the 280-task run of the final test it is 7.5 points below the base, and stage 2 widened that gap from
+  a75's 4.3 while it narrowed it on the development sets. The judges' command puts it level with the base there;
+  the two runs disagree by more than the gap.</li>
 <li>On a few packages it keeps exploring until the turn limit (<code>construct</code>, <code>word2number</code>, <code>cerberus</code>).</li>
 <li>IFEval is 1.2 points below the base.</li>
 <li><code>realtest2</code> has 17 packages; each template behaves alike across its tasks, so the effective sample is small
