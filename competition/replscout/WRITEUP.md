@@ -115,7 +115,7 @@ for a program that needs the new behaviour. We apply each change to the library 
 turn (`cua_eval.py`), with the change's docstring on the new function, so `help()` and `inspect` show it; the
 library's own modules keep calling the old function, so printing an array still works. The model defines the
 solution in the REPL; the task's unit tests then run there twice, on the changed library and on the old one.
-**UPass** (the metric Docs over Priors reports) counts an answer that passes on the changed library and fails on
+**UPass** (the metric of the CodeUpdateArena paper) counts an answer that passes on the changed library and fails on
 the old one, an answer that relies on the change. 95 tasks whose reference solution fails its own tests in this
 environment are left out (575 kept). Greedy, one run each.
 

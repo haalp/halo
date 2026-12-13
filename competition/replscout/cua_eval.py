@@ -12,7 +12,7 @@ conditions differ only in the user message:
   docs  also gives the change's documentation and new signature, as the benchmark's usual setting does.
 The model defines the solution in the REPL and calls submit; the task's unit tests then run in that REPL, and the
 task counts as solved when all of them pass. They run a second time with the function as it was before the change:
-UPass (as Docs over Priors reports it) counts a task solved with the change that fails without it, that is, an answer
+UPass (the benchmark paper's metric) counts a task solved with the change that fails without it, that is, an answer
 that relies on the new behaviour. Tasks whose reference solution does not pass its own tests in this
 environment are left out (--validate writes the list) and the count is printed.
 """
