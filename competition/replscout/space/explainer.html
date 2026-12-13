@@ -177,6 +177,7 @@ table.wards { width: 100%; border-collapse: collapse; margin: 12px 0; font-size:
 .tried-wrap { overflow-x: auto; }
 table.tried { min-width: 760px; }
 .tried td:first-child { font-weight: 600; width: 20%; } .tried td:nth-child(2) { width: 34%; color: var(--muted); }
+table.why { min-width: 640px; } .why td:nth-child(2) { color: var(--ink); } .why td:first-child { width: 30%; } .why td:not(:first-child), .why th:not(:first-child) { text-align: right; font-family: var(--mono); width: auto; } .why td.bad { color: var(--red); } .why td.good { color: var(--green); font-weight: 600; }
 .tried .verdict-cell { font: 13px var(--mono); color: var(--faint); white-space: nowrap; }
 .tried tr.kept .verdict-cell { color: var(--green); font-weight: 600; }
 .tried tr.kept td:first-child::before { content: "✓ "; color: var(--green); }
@@ -375,6 +376,20 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
   <div class="ch-head"><span class="ch-num">06 / 08</span></div>
   <h2 id="h-tried">Everything we tried</h2>
   <p class="tale">Each attempt had to match the submitted model on the real-package development sets (<code>real-test</code> and <code>real-dev3</code> together, 78.1) without losing on the made-up libraries. Only the first row passed. The rest are here because a reader cannot guess them.</p>
+  <h3>Why this model and not v10 or v27</h3>
+  <p class="tale">Two of our models score higher on the made-up libraries. They explore so much that they also explore packages they already know, run out of turns and fall far below the base. The submitted model is the only one above the base on both kinds of library, and the selection rule we wrote down before comparing picks it.</p>
+  <div class="tried-wrap"><table class="wards tried why">
+    <thead><tr><th>Model</th><th>final</th><th>heldout</th><th>renamed</th><th>real-test</th><th>real-test runs out of turns</th></tr></thead>
+    <tbody>
+      <tr><td>Ministral 3 8B, base</td><td>34.7</td><td>28.0</td><td>53.0</td><td>70.0</td><td></td></tr>
+      <tr><td>v10 (SFT, Dec 7)</td><td>97.0</td><td>92.3</td><td>93.3</td><td class="bad">37.4</td><td class="bad">56</td></tr>
+      <tr><td>v20 (SFT, not interpolated)</td><td>85.3</td><td>88.7</td><td>84.3</td><td>70.0</td><td>43</td></tr>
+      <tr><td>v27 (v10 + GRPO, cost per call)</td><td>97.3</td><td>89.3</td><td>93.0</td><td class="bad">41.5</td><td class="bad">52</td></tr>
+      <tr class="kept"><td>replscout (submitted)</td><td>84.3</td><td>83.3</td><td>85.0</td><td class="good">76.3</td><td class="good">18</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">% of tasks solved: 300 tasks per made-up suite, 270 real-package tasks, greedy, 12 turns. Picking v10 or v27 now, after seeing the test suites, would be choosing on the test.</p>
+  <h3>All attempts</h3>
   <div class="tried-wrap"><table class="wards tried">
     <thead><tr><th>Attempt</th><th>What changed</th><th>Main result</th><th>Outcome</th></tr></thead>
     <tbody>
@@ -388,13 +403,13 @@ footer { border-top: 1px solid var(--ink); padding: 40px 0 70px; margin-top: 60p
       <tr class=""><td>Step-level DPO</td><td>1,140 on-policy pairs at submit and error points</td><td>62 episodes at the turn limit; <code>realtest2</code> 68.9</td><td class="verdict-cell">dropped</td></tr>
       <tr class=""><td>Model soup</td><td>Weight average of two SFT runs, then 75% interpolation</td><td>Passed the development rule narrowly (79.4 vs 78.3); <code>realtest2</code> 66.8</td><td class="verdict-cell">dropped</td></tr>
       <tr class=""><td>Layer-wise interpolation</td><td>Different blend for attention and MLP layers</td><td>Unfamiliar packages fall to 22.6 to 29.2</td><td class="verdict-cell">dropped</td></tr>
-      <tr class=""><td>Planted-note fix (v28)</td><td>Trained on episodes that ignored a planted note</td><td>Note followed 98% → 68%; <code>real-test</code> 76.3 → 64.4</td><td class="verdict-cell">dropped</td></tr>
-      <tr class=""><td>RL with a cost per call (v27)</td><td>GRPO from the submitted model; each Python call costs reward</td><td><code>final</code> 97.3; <code>real-test</code> 76.3 → 41.5</td><td class="verdict-cell">dropped</td></tr>
-      <tr class=""><td>Rejection-sampling fine-tuning (v29)</td><td>4 samples per real training task, one random success kept, short SFT</td><td><code>real-test</code> 76.3 → 50.4</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Planted-note fix (v28)</td><td>v10 trained on its episodes that ignored a planted note</td><td>Note followed 98% (v10) → 68%; <code>real-test</code> 64.4</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>RL with a cost per call (v27)</td><td>GRPO from v10; each Python call costs reward</td><td><code>final</code> 97.3; <code>real-test</code> 41.5</td><td class="verdict-cell">dropped</td></tr>
+      <tr class=""><td>Rejection-sampling fine-tuning (v29)</td><td>v10 sampled 4 times per real training task, one random success kept, short SFT</td><td><code>real-test</code> 50.4</td><td class="verdict-cell">dropped</td></tr>
       <tr class=""><td>Routing base or model per task</td><td>Offline check of the best possible router</td><td>Two runs of one model reach the same ceiling, so no signal</td><td class="verdict-cell">not built</td></tr>
     </tbody>
   </table></div>
-  <p class="note">Scores are % of tasks solved, greedy, 12 turns. Every step from the submitted model (v27, v28, v29) lowered <code>real-test</code> first, each time with more episodes ending at the turn limit.</p>
+  <p class="note">Scores are % of tasks solved, greedy, 12 turns. v27, v28 and v29 were meant to start from the submitted model but started from v10, which the model repository still held when we ran them.</p>
 </section>
 
 <section class="ch" id="platforms" aria-labelledby="h-platforms">
